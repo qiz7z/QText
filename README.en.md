@@ -3,6 +3,8 @@
 [![CI](https://github.com/qiz7z/QText/actions/workflows/ci.yml/badge.svg)](https://github.com/qiz7z/QText/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
+[Repository](https://github.com/qiz7z/QText) · [Releases](https://github.com/qiz7z/QText/releases) · [User guide (Chinese)](./guide/README.md) · [Issues](https://github.com/qiz7z/QText/issues)
+
 **English** · [简体中文](./README.md)
 
 A calm, modern **Markdown editor** — a Typora alternative built around the one

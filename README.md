@@ -3,6 +3,8 @@
 [![CI](https://github.com/qiz7z/QText/actions/workflows/ci.yml/badge.svg)](https://github.com/qiz7z/QText/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
+[项目仓库](https://github.com/qiz7z/QText) · [版本下载](https://github.com/qiz7z/QText/releases) · [使用教程](./guide/README.md) · [问题反馈](https://github.com/qiz7z/QText/issues)
+
 [English](./README.en.md) · **简体中文**
 
 一款温暖、现代的 **Markdown 编辑器** —— 一个更顺手的 Typora 替代品，核心理念是
