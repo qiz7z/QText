@@ -1,0 +1,11 @@
+# Copy this file to android/key.properties (gitignored) and fill in your values.
+# Generate the keystore once (see docs/mobile.md):
+#   keytool -genkeypair -v -keystore android/app/qtext.keystore \
+#     -alias qtext -keyalg RSA -keysize 2048 -validity 10000 \
+#     -dname "CN=QText, O=QText, C=CN"
+#
+# storeFile is resolved relative to android/app/.
+storeFile=qtext.keystore
+storePassword=YOUR_KEYSTORE_PASSWORD
+keyAlias=qtext
+keyPassword=YOUR_KEY_PASSWORD

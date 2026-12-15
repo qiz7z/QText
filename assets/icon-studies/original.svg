@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title description">
+  <title id="title">QText application icon</title>
+  <desc id="description">A deep ink Q shaped like a page, with editorial text lines on warm ivory and a sage accent.</desc>
+
+  <rect width="1024" height="1024" rx="224" fill="#F5F1E8" />
+  <rect x="24" y="24" width="976" height="976" rx="204" fill="none" stroke="#E7E0D3" stroke-width="8" />
+
+  <circle cx="472" cy="454" r="260" fill="none" stroke="#24363A" stroke-width="84" />
+  <path d="M654 638 786 770" fill="none" stroke="#24363A" stroke-width="92" stroke-linecap="round" />
+
+  <path d="M381 377h183" fill="none" stroke="#879A83" stroke-width="34" stroke-linecap="round" />
+  <path d="M381 455h142" fill="none" stroke="#24363A" stroke-width="34" stroke-linecap="round" />
+  <path d="M381 533h104" fill="none" stroke="#24363A" stroke-width="34" stroke-linecap="round" />
+
+  <path d="m753 737 57 57-79 22 22-79Z" fill="#C77E62" />
+</svg>

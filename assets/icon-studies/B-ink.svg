@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">
+  <title>QText B-ink</title>
+  <rect width="100" height="100" rx="23" fill="#183D3B"/>
+  <path fill="#FFF6DE" fill-rule="evenodd" d="M49 15C68 15 80 27 80 45C80 62 67 75 48 75C29 75 17 63 17 45C17 28 30 15 49 15ZM46 20C35 20 31 31 31 42C31 57 38 70 51 70C62 70 66 59 66 48C66 33 59 20 46 20Z"/>
+  <path fill="#F6AC73" d="M36 65C44 53 53 54 64 65C73 74 79 79 90 72C84 86 70 90 58 78C48 68 45 61 36 65Z"/>
+</svg>

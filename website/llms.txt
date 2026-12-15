@@ -1,0 +1,16 @@
+# QText
+
+> 免费开源的 Typora 平替 Markdown 编辑器：所见即所得 + 标签页 + 文件树工作区，支持 Windows、macOS、Linux、Android 与 iOS，中英双语界面，MIT 协议。
+
+QText 是一款桌面 Markdown 编辑器（Electron + Milkdown/ProseMirror）。它的出发点是 Typora 的一个长期痛点：每打开一个 .md 文件就多开一个 Typora 实例。QText 把所有文件装进同一个窗口 —— 左侧文件树浏览整个文件夹，顶部标签页切换文件，中间是 Typora 式的打字即渲染画布。适合需要同时编辑多个 Markdown 文件的写作者、开发者和笔记用户。
+
+- 项目仓库：https://github.com/qiz7z/QText
+- 安装包：https://github.com/qiz7z/QText/releases
+- 使用教程：https://github.com/qiz7z/QText/blob/main/guide/README.md
+- 问题反馈：https://github.com/qiz7z/QText/issues
+
+## 功能
+
+- 技术栈：Electron + Vite + React + Milkdown Crepe（ProseMirror）
+- Typora 有的：所见即所得、表格、代码高亮、LaTeX 公式、Mermaid、任务列表、斜杠菜单、源码模式、自定义主题
+- Typora 没有的：标签页（多文件一窗）、文件夹工作区文件树（就地增删改 + 拖拽）、分屏（两文档并排）、命令面板（Ctrl+P 模糊跳转）、文档内查找替换、大纲面板（点标题即跳转）、富文本复制（粘进微信公众号/邮件/Notion 不丢格式）、审阅批注/修订（CriticMarkup）、Mermaid 全屏灯箱、设置页（排版/主题/拼写/图床）、中英双语实时切换、6 套主题（含 4 套莫兰迪）、PDF 导出

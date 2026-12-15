@@ -1,0 +1,23 @@
+# QText 使用教程
+
+QText 是一款免费、开源、不需要账号的 Markdown 编辑器。本教程适用于 QText v0.12.10，覆盖安装、文件管理、富文本与源码编辑、工作区、效率工具、输出、外观、移动端和故障排查。
+
+- 教程首页：/
+- 快速开始：/getting-started/
+- 下载正确版本：/getting-started/download
+- 认识界面：/basics/interface
+- 工作区：/basics/workspace
+- 富文本与源码：/basics/rich-and-source
+- 斜杠菜单：/editing/slash-command
+- 图片、链接和附件：/editing/images
+- 查找与替换：/productivity/find-and-replace
+- 大纲：/productivity/outline
+- 审阅：/productivity/review
+- 快捷键：/productivity/shortcuts
+- 设置：/customization/settings
+- iOS：/mobile/ios
+- Android：/mobile/android
+- 安装排查：/troubleshooting/installation
+- 大文档与性能：/troubleshooting/performance
+- 常见问题：/troubleshooting/faq
+

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">
+  <title>QText C-fold</title>
+  <rect width="100" height="100" rx="23" fill="#D6E5D8"/>
+  <path fill="#204846" fill-rule="evenodd" d="M20 34Q20 17 37 17H62L80 35V60Q80 77 63 77H37Q20 77 20 60ZM31 35V59Q31 66 38 66H62Q69 66 69 59V38L59 28H38Q31 28 31 35Z"/>
+  <path fill="#59917C" d="M57 17H62L80 35V40H64Q57 40 57 33Z"/>
+  <path d="M51 53L78 80" fill="none" stroke="#D6E5D8" stroke-width="17" stroke-linecap="round"/>
+  <path d="M51 53L78 80" fill="none" stroke="#204846" stroke-width="10" stroke-linecap="round"/>
+</svg>
