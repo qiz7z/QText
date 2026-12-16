@@ -124,30 +124,55 @@ export function registerFileSystemIpc(ipcMain, { shell, markdownPattern, network
     return { content, mtimeMs: stat.mtimeMs }
   })
 
+  // Serialize simultaneous manual/automatic saves to the same path. Each
+  // writer rechecks its own snapshot after the preceding writer finishes.
+  const writes = new Map()
   ipcMain.handle('fs:writeFile', async (_event, path, content, options) => {
-    // Auto-save passes the mtime QText last read/wrote. Refuse (instead of
-    // silently overwriting) when the file has since been changed by another
-    // app or removed — an explicit Save is the only path allowed to clobber.
-    const expected = options?.expectedMtimeMs
-    await refresh(path)
-    if (typeof expected === 'number') {
-      let current
-      try {
-        current = await fs.stat(path)
-      } catch (error) {
-        if (error?.code === 'ENOENT') return { conflict: 'missing' }
-        throw error
-      }
-      if (current.mtimeMs > expected) return { conflict: 'modified', mtimeMs: current.mtimeMs }
+    const previous = writes.get(path)
+    const operation = (async () => {
+      if (previous) await previous.catch(() => {})
+      return saveFile(path, content, options)
+    })()
+    writes.set(path, operation)
+    try {
+      return await operation
+    } finally {
+      if (writes.get(path) === operation) writes.delete(path)
     }
-    // The version this save replaces goes to the local history first.
+  })
+
+  async function saveFile(path, content, options) {
+    const expected = options?.expectedContent
+    const mtime = options?.expectedMtimeMs
+    const guarded = typeof expected === 'string' || typeof mtime === 'number'
+    await refresh(path)
+    // Sync clients can restore an older timestamp or preserve the original
+    // timestamp and file length. Compare the actual text immediately before
+    // replacement, including after history recording and Windows retries.
+    const verify = async () => {
+      try {
+        if (typeof expected === 'string') {
+          if (await fs.readFile(path, 'utf8') === expected) return
+        } else if ((await fs.stat(path)).mtimeMs === mtime) return
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error
+        if (options?.allowMissing) return
+        throw Object.assign(new Error('Document removed'), { conflict: 'missing' })
+      }
+      throw Object.assign(new Error('Document changed'), { conflict: 'modified' })
+    }
     await recordBeforeSave(path, content)
-    await writeFileAtomic(path, content)
+    try {
+      await writeFileAtomic(path, content, guarded ? verify : undefined)
+    } catch (error) {
+      if (error.conflict) return { conflict: error.conflict }
+      throw error
+    }
     // Cmd/Ctrl+S with auto-save on: the saved content is a version too.
     if (options?.keepVersion) await recordManualSave(path, content)
     const stat = await fs.stat(path)
     return { mtimeMs: stat.mtimeMs }
-  })
+  }
 
   // A free "name (冲突副本 <device> <time>).md" next to `path`: the editor
   // saves the user's version there when the file was changed elsewhere in

@@ -6,7 +6,7 @@
 //     default ./assets — main/image-folder.js; the rule for any image
 //     inserted from a local file), reusing an identical file there;
 //   - unsaved target → a copy in the paste folder as a file:// URL, which
-//     the first save moves into the image folder (image:inlineForSave).
+//     the first save copies into the image folder (image:inlineForSave).
 // Only image files are touched (the source path comes from the clipboard,
 // which other programs can write). A url that cannot be resolved is left out
 // of the result, so the paste keeps it as written.
@@ -41,7 +41,7 @@ async function sameBytes(a, b, size) {
 
 // `name`, `name-1`, … in `dir`: the first free one, or one already holding
 // the same bytes (pasting the same content twice copies the image once).
-async function copyInto(dir, sourceFile, size) {
+export async function copyInto(dir, sourceFile, size) {
   await fs.mkdir(dir, { recursive: true })
   const safe = basename(sourceFile).replace(/[\\/:*?"<>|]/g, '_') || 'image.png'
   const ext = extname(safe)

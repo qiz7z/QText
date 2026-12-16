@@ -26,7 +26,7 @@ import { userCommandEnv, userCommandPath } from './shell-path.js'
 import { createWindowManager } from './windows.js'
 import { createMainWindowState } from './window-state.js'
 import { ALWAYS_ON_TOP_MENU_ID, createAlwaysOnTop } from './always-on-top.js'
-import { importPastedImages } from './pasted-images.js'
+import { copyInto, importPastedImages } from './pasted-images.js'
 import { imageDirFor, isInside, linkForFile, markdownDestination } from './image-folder.js'
 import { isLoopbackEndpoint, picgoUploadRequest, picgoUploadResult, safeUploadName } from './picgo-upload.js'
 import { listThemeFiles } from './theme-list.js'
@@ -1105,7 +1105,7 @@ ipcMain.handle('attachment:save', async (_e, docPath, sourcePath, folder) => {
 
 // The app-global folder where images pasted into an UNSAVED doc are parked (we
 // don't know a document folder yet). Mirrors Typora's global image folder; on
-// the doc's first save they're moved into its ./assets (see image:inlineForSave).
+// the doc's first save they're copied into its ./assets (see image:inlineForSave).
 const pasteImagesDir = () => join(app.getPath('userData'), 'paste-images')
 
 // Save a pasted/dropped image for a SAVED document into its image folder
@@ -1153,7 +1153,7 @@ ipcMain.handle('image:importPasted', async (_e, sourceDocPath, targetDocPath, ur
 
 // At save time, rewrite a doc's Markdown so no image link is a giant base64 blob
 // or an absolute paste-folder path: base64 data URLs and file:// links in the
-// global paste folder are written/moved into the doc's image folder (`folder`,
+// global paste folder are written/copied into the doc's image folder (`folder`,
 // default ./assets) and rewritten to short relative paths (the Typora
 // end-state). Other links are left untouched.
 ipcMain.handle('image:inlineForSave', async (_e, content, targetPath, folder) => {
@@ -1214,9 +1214,9 @@ ipcMain.handle('image:inlineForSave', async (_e, content, targetPath, folder) =>
           }
           if (realFsPath.startsWith(pdir) && existsSync(fsPath)) {
             await ensure()
-            const file = uniqueImageFile(assetsDir, basename(fsPath))
-            await fs.copyFile(fsPath, file)
-            fs.rm(fsPath, { force: true }).catch(() => {})
+            // A failed write or a newer edit can still reference the original.
+            // Reuse the same asset when the user saves that draft again.
+            const file = await copyInto(assetsDir, fsPath, (await fs.stat(fsPath)).size)
             replacement = linkTo(file)
             changed = true
           }

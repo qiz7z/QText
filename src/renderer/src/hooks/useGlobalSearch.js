@@ -44,6 +44,8 @@ function nearestRichMatchIndex({ api, editorHostRef, term }) {
 
 export function useGlobalSearch({
   roots,
+  showHidden,
+  refreshNonce,
   openPaths,
   tabsRef,
   editorApis,
@@ -70,10 +72,11 @@ export function useGlobalSearch({
       return undefined
     }
     const id = ++requestIdRef.current
-    setResults((prev) => ({ ...prev, status: 'loading' }))
+    // Rows from a shorter query must not be clickable during the debounce.
+    setResults({ status: 'loading', files: [], truncated: false, matchTotal: 0 })
     const timer = setTimeout(() => {
       window.api
-        .searchWorkspace({ roots: rootsKey.split('\n'), query })
+        .searchWorkspace({ roots: rootsKey.split('\n'), query, showHidden, refreshNonce })
         .then((res) => {
           if (id !== requestIdRef.current) return
           setResults({
@@ -88,7 +91,7 @@ export function useGlobalSearch({
         })
     }, SEARCH_DEBOUNCE_MS)
     return () => clearTimeout(timer)
-  }, [query, rootsKey])
+  }, [query, rootsKey, showHidden, refreshNonce])
 
   const jumpToMatch = useCallback(
     async (file, match) => {
@@ -134,7 +137,11 @@ export function useGlobalSearch({
 
       setFind((f) => ({ ...f, open: true, query: term }))
       runFind(term, preferIndex)
-      requestAnimationFrame(() => findInputRef.current?.focus())
+      // A delayed frame must not take the next keystroke from a user who
+      // has already returned to the sidebar to type another query.
+      requestAnimationFrame(() => {
+        if (!document.activeElement?.matches('.gsearch-input')) findInputRef.current?.focus()
+      })
     },
     [openPaths, tabsRef, editorApis, editorHostRef, waitForEditorApi, setFind, runFind, findInputRef]
   )

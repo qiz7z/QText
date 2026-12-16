@@ -46,12 +46,13 @@ async function replaceViaAside(temp, target) {
   return true
 }
 
-export async function writeFileAtomic(path, content) {
+export async function writeFileAtomic(path, content, beforeReplace) {
   let target = path
   try { target = await fs.realpath(path) } catch (error) { if (error?.code !== 'ENOENT') throw error }
   let stat = null
   try { stat = await fs.stat(target) } catch (error) { if (error?.code !== 'ENOENT') throw error }
   if (stat && (!stat.isFile() || stat.nlink > 1)) {
+    if (beforeReplace) await beforeReplace()
     await fs.writeFile(target, content, 'utf8')
     return
   }
@@ -67,6 +68,7 @@ export async function writeFileAtomic(path, content) {
       await handle.close()
     }
     for (let attempt = 0; ; attempt += 1) {
+      if (beforeReplace) await beforeReplace()
       try {
         await fs.rename(temp, target)
         break
@@ -78,6 +80,9 @@ export async function writeFileAtomic(path, content) {
         // place, then remove the old one. For an instant the name does not
         // exist, but nobody ever reads half a file. Retry a few times, then
         // fall back to the in-place write.
+        // A scanner or reader often releases the file within a few ms.
+        // Retry direct replacement first, keeping the original name visible.
+        if (attempt < 2) { await sleepMs(5 * (attempt + 1)); continue }
         if (stat && await replaceViaAside(temp, target)) break
         if (attempt < 6) { await sleepMs(25 * (attempt + 1)); continue }
         throw error
@@ -86,6 +91,7 @@ export async function writeFileAtomic(path, content) {
   } catch (error) {
     await fs.rm(temp, { force: true }).catch(() => {})
     if (['EPERM', 'EACCES', 'EBUSY', 'EXDEV', 'ENOTSUP'].includes(error?.code)) {
+      if (beforeReplace) await beforeReplace()
       await fs.writeFile(target, content, 'utf8')
       return
     }

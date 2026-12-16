@@ -5,13 +5,14 @@
 // disk version and saves the editor text as a conflict copy, see
 // test:save-external-merge-ui). Input is dispatched one character at a time.
 import assert from 'node:assert/strict'
-import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
 import { pressKey, typeTextLikeUser } from './lib/human-input.mjs'
 
-const root = `/tmp/qtext-autosave-ui-${process.pid}`
+const root = await mkdtemp(join(tmpdir(), 'qtext-autosave-ui-'))
 const file = join(root, 'autosave.md')
 const profile = join(root, 'profile')
 const port = Number(process.env.CDP_PORT || 9760 + (process.pid % 60))
@@ -75,8 +76,6 @@ const clickByText = (selector, pattern) => app.evaluate(`(() => {
 })()`)
 
 try {
-  await rm(root, { recursive: true, force: true })
-  await mkdir(root, { recursive: true })
   await writeFile(file, original, 'utf8')
   app = await launchBuiltElectron({ profileDir: profile, port, appArgs: [file] })
   await app.send('Runtime.enable')

@@ -1,6 +1,6 @@
 {
   "name": "qtext",
-  "version": "0.14.16",
+  "version": "0.14.21",
   "description": "QText Markdown Editor",
   "author": "QText",
   "license": "MIT",
@@ -475,6 +475,9 @@
     "test:sync-auto": "node scripts/test-sync-auto.mjs",
     "test:sync-manifest-read": "node scripts/test-sync-manifest-read.mjs",
     "test:sync-safety": "node scripts/test-sync-safety.mjs",
+    "test:save-in-flight": "node scripts/test-save-in-flight.mjs",
+    "test:save-guard": "node scripts/test-save-guard.mjs",
+    "test:global-search-refresh": "node scripts/test-global-search-refresh.mjs",
     "test:atomic-save": "node scripts/test-atomic-save.mjs",
     "test:history-store": "node scripts/test-history-store.mjs",
     "test:history-ui": "node scripts/test-history-ui.mjs",

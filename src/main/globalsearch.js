@@ -2,7 +2,7 @@
 // logic lives in globalsearch-core.js; this module owns the filesystem side:
 // enumerating markdown files per workspace root (reusing the tree scanner so
 // the search scope is exactly what the sidebar shows), reading contents with
-// an mtime-validated cache, and answering `search:workspace` requests.
+// a metadata-validated cache, and answering `search:workspace` requests.
 //
 // Guards: only absolute, non-restricted roots are scanned (the same
 // isRestrictedWatchRoot rule the chokidar watchers use — never recurse into
@@ -10,6 +10,7 @@
 // Results are capped by SEARCH_LIMITS; the renderer additionally drops stale
 // responses (latest-request-only on its side).
 import fs from 'node:fs/promises'
+import { networkVolumes } from './network-volume.js'
 import { listMarkdownFiles } from './filesystem.js'
 import { isRestrictedWatchRoot } from './watchers.js'
 import { SEARCH_LIMITS, searchFiles } from './globalsearch-core.js'
@@ -19,9 +20,9 @@ const CONTENT_CACHE_MAX_ENTRIES = 800
 const CONTENT_CACHE_MAX_BYTES = 64 * 1024 * 1024
 const READ_BATCH = 16
 
-// root → { at, files } — the scanned file list is reused across keystrokes.
+// Only network listings are expensive enough to reuse across queries.
 const fileListCache = new Map()
-// path → { mtimeMs, size, content } — survives until evicted or invalidated.
+// Validate file identity, size and change time as well as modification time.
 const contentCache = new Map()
 let contentCacheBytes = 0
 
@@ -30,11 +31,14 @@ const sanitizeRoots = (roots) =>
     ? [...new Set(roots.filter((root) => typeof root === 'string' && !isRestrictedWatchRoot(root)))]
     : []
 
-async function listFilesForRoot(root, showHidden, markdownPattern) {
+async function listFilesForRoot(root, showHidden, markdownPattern, refreshNonce) {
+  const scan = () => listMarkdownFiles(root, { showHidden, markdownPattern })
+  if (!root.startsWith('\\\\') && !await networkVolumes.isNetworkPath(root)) return scan()
   const cached = fileListCache.get(root)
-  if (cached && Date.now() - cached.at < FILE_LIST_TTL_MS) return cached.files
-  const files = await listMarkdownFiles(root, { showHidden, markdownPattern })
-  fileListCache.set(root, { at: Date.now(), files })
+  if (cached && cached.showHidden === showHidden && cached.refreshNonce === refreshNonce &&
+      Date.now() - cached.at < FILE_LIST_TTL_MS) return cached.files
+  const files = scan()
+  fileListCache.set(root, { at: Date.now(), files, showHidden, refreshNonce })
   return files
 }
 
@@ -44,7 +48,8 @@ function cachePut(path, stat, content) {
     contentCacheBytes -= previous.content.length
     contentCache.delete(path)
   }
-  contentCache.set(path, { mtimeMs: stat.mtimeMs, size: stat.size, content })
+  const { mtimeMs, ctimeMs, size, ino } = stat
+  contentCache.set(path, { mtimeMs, ctimeMs, size, ino, content })
   contentCacheBytes += content.length
   // Evict oldest-inserted entries (Map preserves insertion order) until both
   // caps are back under their limits.
@@ -68,7 +73,8 @@ async function readCached(file) {
   }
   if (stat.size > SEARCH_LIMITS.maxFileSize) return ''
   const cached = contentCache.get(file.path)
-  if (cached && cached.mtimeMs === stat.mtimeMs) {
+  if (cached && cached.mtimeMs === stat.mtimeMs && cached.ctimeMs === stat.ctimeMs &&
+      cached.size === stat.size && cached.ino === stat.ino) {
     // Refresh insertion order so actively-searched files survive eviction.
     contentCache.delete(file.path)
     contentCache.set(file.path, cached)
@@ -84,7 +90,7 @@ async function readCached(file) {
   return content
 }
 
-export async function searchWorkspace({ roots, query, showHidden }, { markdownPattern }) {
+export async function searchWorkspace({ roots, query, showHidden, refreshNonce }, { markdownPattern }) {
   const safeRoots = sanitizeRoots(roots)
   if (!safeRoots.length || typeof query !== 'string' || !query.trim()) {
     return { ok: true, terms: [], files: [], truncated: false, matchTotal: 0, scanned: 0 }
@@ -93,7 +99,7 @@ export async function searchWorkspace({ roots, query, showHidden }, { markdownPa
   const entries = []
   const scanned = { count: 0 }
   for (const root of safeRoots) {
-    const files = await listFilesForRoot(root, Boolean(showHidden), markdownPattern)
+    const files = await listFilesForRoot(root, Boolean(showHidden), markdownPattern, refreshNonce)
     scanned.count += files.length
     for (let index = 0; index < files.length; index += READ_BATCH) {
       const batch = files.slice(index, index + READ_BATCH)

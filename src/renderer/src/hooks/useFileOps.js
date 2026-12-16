@@ -520,7 +520,7 @@ export function useFileOps({
     const adopt = (patch) => {
       const apply = (list) => list.map((t) => {
         if (t.id !== id || (!force && isTabDirty(t))) return t
-        if (t.content === content) return { ...t, mtimeMs }
+        if (t.content === content) return { ...t, savedContent: content, mtimeMs }
         liveContentRef.current.delete(id)
         return { ...t, content, savedContent: content, mtimeMs, ...patch(t) }
       })
@@ -587,7 +587,7 @@ export function useFileOps({
   // says saving by hand is no longer needed.
   const writeTab = useCallback(async (tab, targetPath, { auto = false, expectedMtimeMs, keepVersion = false } = {}) => {
     try {
-      // Move pasted images (base64 blobs / global paste-folder files) into the
+      // Copy pasted images (base64 blobs / global paste-folder files) into the
       // doc's image folder (./assets by default, lib/image-folder.js) and rewrite links to relative paths, so the saved file is
       // clean and portable (Typora-style). No-op when there are none / on mobile.
       const { content: written, changed } = !auto && window.api.inlineForSave
@@ -596,39 +596,26 @@ export function useFileOps({
       const result = await window.api.writeFile(
         targetPath,
         written,
-        auto && typeof expectedMtimeMs === 'number' ? { expectedMtimeMs } : keepVersion ? { keepVersion: true } : undefined
+        !isMobile && targetPath === tab.path
+          ? { expectedContent: tab.savedContent, expectedMtimeMs, keepVersion, allowMissing: !auto }
+          : keepVersion ? { keepVersion: true } : undefined
       )
-      if (result?.conflict) return { conflict: result.conflict }
+      if (result?.conflict) {
+        if (!auto) fireToast(tRef.current('warning.externalChangedUnsaved', { name: tab.title }), { sticky: true })
+        return { conflict: result.conflict }
+      }
       const { mtimeMs } = result
-      // Mark exactly the bytes that were written as saved. Typing that landed
-      // while the write was in flight must keep the tab dirty, so never adopt
-      // the newer `t.content` as savedContent. Mirror into tabsRef first so a
-      // watcher echo or close check in the same tick sees the new mtime.
-      tabsRef.current = tabsRef.current.map((t) =>
-        t.id === tab.id && !changed
-          ? { ...t, path: targetPath, title: baseName(targetPath), savedContent: written, mtimeMs }
-          : t
-      )
-      setTabs((prev) =>
-        prev.map((t) =>
-          t.id === tab.id
-            ? changed
-              ? // Images were moved to assets/: adopt the rewritten content and
-                // remount the editor so it shows the relative-path images.
-                {
-                  ...t,
-                  path: targetPath,
-                  title: baseName(targetPath),
-                  content: written,
-                  savedContent: written,
-                  mtimeMs,
-                  pendingRichEdit: false,
-                  reloadNonce: t.reloadNonce + 1
-                }
-              : { ...t, path: targetPath, title: baseName(targetPath), savedContent: written, mtimeMs }
-            : t
-        )
-      )
+      // A source keystroke may still be inside the textarea debounce. Never
+      // remount over it or over a rich edit awaiting serialization.
+      if (changed) commitAllLive()
+      const markSaved = (items) => items.map((current) => {
+        if (current.id !== tab.id) return current
+        const saved = { ...current, path: targetPath, title: baseName(targetPath), savedContent: written, mtimeMs }
+        if (!changed || current.pendingRichEdit || current.content !== tab.content) return saved
+        return { ...saved, content: written, reloadNonce: current.reloadNonce + 1 }
+      })
+      tabsRef.current = markSaved(tabsRef.current)
+      setTabs(markSaved)
       bumpRefresh()
       notifySaved(targetPath)
       if (auto) return { ok: true }
@@ -637,7 +624,9 @@ export function useFileOps({
       // Saving a file that already had a place (one opened in place from
       // iCloud / phone storage included) just says 已保存; only a new
       // document's first save shows where it went.
-      if (isMobile && tab.path !== targetPath) {
+      if (changed && tabsRef.current.some((t) => t.id === tab.id && isTabDirty(t))) {
+        fireToast(tRef.current('save.moreEdits', { name: baseName(targetPath) }), { duration: 4000 })
+      } else if (isMobile && tab.path !== targetPath) {
         const loc =
           window.api.platform === 'ios' ? tRef.current('save.locIos') : tRef.current('save.locAndroid')
         fireToast(tRef.current('save.savedTo', { name: baseName(targetPath), loc }), { duration: 4000 })
@@ -657,7 +646,7 @@ export function useFileOps({
       fireToast(tRef.current('save.failed', { msg: e?.message || String(e) }), { sticky: true })
       return { error: e?.message || String(e) }
     }
-  }, [isMobile, setTabs, bumpRefresh, tRef, tabsRef])
+  }, [isMobile, setTabs, bumpRefresh, tRef, tabsRef, commitAllLive])
 
   // An explicit save of a file that changed on disk since the tab read it —
   // usually the sync writing another device's version, or another app. It
@@ -670,25 +659,45 @@ export function useFileOps({
   // ("笔记 (冲突副本 <设备> <时间>).md"), which the tab moves to. Returns the
   // save result when it handled the save, null when there is no change on disk.
   const saveOverExternalChange = useCallback(async (tab) => {
-    if (!tab.path || typeof tab.mtimeMs !== 'number') return null
+    if (!tab.path || typeof tab.savedContent !== 'string') return null
     let disk
     try {
       disk = await window.api.readFile(tab.path)
     } catch {
       return null // removed meanwhile: the save just writes it back
     }
-    if (!(disk?.mtimeMs > tab.mtimeMs) || disk.content === tab.savedContent) return null
+    if (disk.content === tab.savedContent) return null
     const name = baseName(tab.path)
     const merged = mergeText(tab.savedContent ?? '', tab.content, disk.content)
     if (merged.ok) {
-      const result = await window.api.writeFile(tab.path, merged.text, { expectedMtimeMs: disk.mtimeMs })
+      let result
+      try {
+        result = await window.api.writeFile(tab.path, merged.text, {
+          expectedMtimeMs: disk.mtimeMs, expectedContent: disk.content
+        })
+      } catch (error) {
+        fireToast(tRef.current('save.failed', { msg: error.message }), { sticky: true })
+        return { error: error.message }
+      }
       if (!result?.conflict) {
-        const current = tabsRef.current.find((t) => t.id === tab.id) || tab
-        adoptDiskContent(tab.id, current, merged.text, result.mtimeMs, { force: true })
+        commitAllLive()
+        const current = tabsRef.current.find((t) => t.id === tab.id)
+        const edited = current && (current.pendingRichEdit || current.content !== tab.content)
+        if (edited) {
+          // The submitted text is the common ancestor of the new local edits
+          // and the merge on disk. Reconcile those branches on the next save.
+          const keepEdits = (items) => items.map((t) => t.id === tab.id
+            ? { ...t, savedContent: tab.content, mtimeMs: result.mtimeMs }
+            : t)
+          tabsRef.current = keepEdits(tabsRef.current)
+          setTabs(keepEdits)
+        } else if (current) {
+          adoptDiskContent(tab.id, current, merged.text, result.mtimeMs, { force: true })
+        }
         externalWarningRef.current.delete(tab.path.replace(/\\/g, '/'))
         bumpRefresh()
         notifySaved(tab.path)
-        fireToast(tRef.current('save.mergedExternal', { name }), { duration: 6000 })
+        fireToast(tRef.current(edited ? 'save.moreEdits' : 'save.mergedExternal', { name }), { duration: 6000 })
         return { ok: true, merged: true }
       }
       // Changed yet again while merging: keep both, as below.
@@ -706,7 +715,7 @@ export function useFileOps({
       fireToast(tRef.current('save.conflictCopy', { name, copy: baseName(copyPath) }), { sticky: true })
     }
     return { ...written, conflictCopy: copyPath }
-  }, [tabsRef, adoptDiskContent, writeTab, bumpRefresh, tRef])
+  }, [tabsRef, adoptDiskContent, writeTab, bumpRefresh, tRef, commitAllLive, setTabs])
 
   // `options.auto` is the auto-save path: it only ever writes an existing,
   // saved-to-disk document in place, silently, and returns a result object
@@ -925,7 +934,7 @@ export function useFileOps({
   }, [commitAllLive, tabsRef, adoptDiskContent])
 
   useEffect(() => {
-    const off = window.api.onFileChanged(({ path, mtimeMs }) => {
+    const off = window.api.onFileChanged(async ({ path, mtimeMs }) => {
       // A source textarea can still be inside its debounce window when an
       // external editor saves. Commit it before deciding whether this tab is
       // dirty; otherwise its local change could be mistaken for a clean tab.
@@ -933,8 +942,13 @@ export function useFileOps({
       const norm = (path || '').replace(/\\/g, '/')
       const tab = tabsRef.current.find((t) => (t.path || '').replace(/\\/g, '/') === norm)
       if (!tab) return
-      // Ignore the echo from our own save (same or older mtime).
-      if (tab.mtimeMs && mtimeMs && mtimeMs <= tab.mtimeMs) return
+      // Check same-time events too. A timestamp alone cannot identify an echo.
+      if (tab.mtimeMs === mtimeMs) {
+        let disk
+        try { disk = await window.api.readFile(tab.path) } catch { return }
+        commitAllLive()
+        if (disk.content === tab.savedContent || !tabsRef.current.includes(tab)) return
+      }
       // Don't overwrite unsaved local edits. Make the conflict explicit rather
       // than silently leaving the user with an out-of-date on-disk version.
       if (isTabDirty(tab)) {

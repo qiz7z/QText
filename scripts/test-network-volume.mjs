@@ -187,7 +187,7 @@ assert.equal(isNetworkMountType('autofs'), false)
     },
     isNetworkPath: async (path) => {
       if (path.includes('slow')) await gate
-      return path.includes('/share/')
+      return path.replace(/\\/g, '/').includes('/share/')
     },
     networkFileWatcher: (path) => {
       const watcher = new EventEmitter()

@@ -6,13 +6,14 @@
 //   3. click-to-jump on a plain .txt tab (source find, exact occurrence),
 //   4. click-to-jump on a rich markdown tab (FindBar highlights all matches).
 import assert from 'node:assert/strict'
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
 import { typeTextLikeUser } from './lib/human-input.mjs'
 
-const root = `/tmp/qtext-gsearch-${process.pid}`
+const root = await mkdtemp(join(tmpdir(), 'qtext-gsearch-'))
 const port = Number(process.env.CDP_PORT || 9840)
 
 const ALPHA = '# 苹果研究\n\n这里的苹果很甜。\n\n- 苹果品种多\n- 香蕉也好吃\n'
@@ -104,7 +105,6 @@ async function clickResultRow(evaluate, send, fileTitle, nth = 0) {
 
 let failure = null
 try {
-  await rm(root, { recursive: true, force: true })
   await mkdir(join(root, 'notes'), { recursive: true })
   await writeFile(join(root, 'alpha.md'), ALPHA, 'utf8')
   await writeFile(join(root, 'notes', 'beta.md'), BETA, 'utf8')
@@ -153,6 +153,13 @@ try {
     assert.ok(marks.length >= 2, 'expected highlighted terms in the result lines')
     assert.ok(marks.every((text) => text === '苹果' || text === '香蕉'), `unexpected mark ${JSON.stringify(marks)}`)
 
+    // An active query must update without typing or waiting for a cache TTL.
+    const added = join(root, 'notes', 'added.md')
+    await writeFile(added, ALPHA)
+    await waitFor(async () => (await resultFiles(evaluate)).includes('added.md'), 'new note missing from active search', 70)
+    await rm(added)
+    await waitFor(async () => !(await resultFiles(evaluate)).includes('added.md'), 'deleted note remained in search', 70)
+
     // Single keyword: alpha.md (markdown) + gamma.txt (plain text) both match.
     await evaluate(`document.querySelector('.gsearch-clear')?.click()`)
     await sleep(150)
@@ -191,11 +198,15 @@ try {
     await evaluate(`document.querySelector('.gsearch-clear')?.click()`)
     await sleep(150)
     await focusSearchInput(evaluate, send)
-    await typeTextLikeUser(send, '苹果')
+    await typeTextLikeUser(send, '苹')
+    await waitFor(async () => (await resultMarks(evaluate)).includes('苹'), 'single character results missing')
+    await typeTextLikeUser(send, '果')
+    assert.equal(await evaluate(`document.querySelector('.gsearch-input').value`), '苹果')
     await waitFor(async () => {
       const names = await resultFiles(evaluate)
       return names.length === 2 ? names : null
     }, 'results did not come back for the second search')
+    assert.ok((await resultMarks(evaluate)).includes('苹果'), 'stale short query still clickable')
     await clickResultRow(evaluate, send, 'alpha.md', 0)
     await waitFor(
       () => evaluate(`(() => {

@@ -983,6 +983,8 @@ export default function App() {
   // the in-document FindBar on the clicked match (see useGlobalSearch).
   const { query: searchQuery, setQuery: setSearchQuery, results: searchResults, jumpToMatch } = useGlobalSearch({
     roots: folderRoots,
+    showHidden: settings.showHiddenFiles,
+    refreshNonce,
     openPaths,
     tabsRef,
     editorApis,
