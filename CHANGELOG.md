@@ -4,12 +4,14 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-17
 
-- 0.14.22 多标签编辑时复用未修改文档的布局判断，减少源码输入和分屏滚动时的重复扫描。设置页面按需加载，会话数据只在窗口初始化时读取一次。
-- 0.14.23 修复 HTML 导出目录脚本的 CSP 哈希未随脚本内容同步更新，避免浏览器阻止目录滚动定位脚本。
-- 0.14.24 升级指南站点使用的 Vite 至修复版，消除开发服务器相关的高危依赖告警。
-
+### Fixed
+- 保存过程中的新输入会被保留；写盘前检查外部修改，降低并发保存覆盖风险。
+- 全局搜索会跟随工作区文件变更和隐藏文件设置刷新。
+- 修复 HTML 导出目录脚本与 CSP 哈希不一致。
+- 升级指南站点 Vite 至修复版本，依赖审计无高危或严重漏洞。
+- 修复 Windows GitHub Actions 发布参数，确保正式发布可完成。
 
 ## [0.14.21] - 2026-12-16
 
