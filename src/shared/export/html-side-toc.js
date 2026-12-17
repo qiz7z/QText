@@ -93,7 +93,7 @@ export const SIDE_TOC_SCRIPT = `(function () {
   pinHash()
 })()`
 
-export const SIDE_TOC_SCRIPT_HASH = 'sha256-bQb/JAGZ7Xblm7R+v2Fpw2/eYmgMpZv8KarT6K6Ci4c='
+export const SIDE_TOC_SCRIPT_HASH = 'sha256-D+e7eqMsRamoi7Kvjb1LfsxxEugZLmRG2Gwdy+qa/6o='
 
 // Ordinary specificity, as in Typora's base.css: a theme's bare `ul`, `li`,
 // `a` rules must not lay out the sidebar.
