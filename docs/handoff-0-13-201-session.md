@@ -68,7 +68,7 @@ P8b 把 Editor 拆成懒 chunk 后，**Crepe 的样式表改为运行时注入 h
    （`git status --porcelain | grep '^??'` 逐个查 `git grep`）。
 2. **draft 分裂竞态**：三个平台 job 并发时各自创建同名 draft，14 资产劈成 5+9。
    修法：release.yml 新增 `init-release` 前置 job 先建唯一 draft（`needs: init-release`），
-   builders 复用既有 draft。注意 gh 命令必须显式 `-R BND-1/horseMD`（无 checkout 上下文）。
+   builders 复用既有 draft。注意 gh 命令必须显式 `-R qiz7z/QText`（无 checkout 上下文）。
    v0.13.200 一次成功验证。
 3. 发版流程：tag `vX.X.X` push → CI 三平台构建 → 单一 draft 14 资产 →
    `gh release edit --title "QText vX.X.X" --notes-file ... --draft=false` 发布 →

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {
   applyTextareaSourceEdit,
+  createTextareaOffsetMapper,
   preserveTextareaSourceEdit,
   sourceOffsetFromTextareaOffset,
   textareaOffsetFromSourceOffset,
@@ -52,4 +53,20 @@ assert.equal(
 )
 assert.equal(replaced.value, '\uFEFF# 标题\n第一行\n替换\n')
 
+for (const text of ['', 'abc\n', '\r\n\r\n', '\r\r\n', '\uFEFF中\r\n😀\r末\n', mixed]) {
+  const map = createTextareaOffsetMapper(text)
+  const positions = Array.from({ length: text.length + 3 }, (_, i) => i - 1)
+  for (const i of [...positions, ...positions.reverse(), ...positions]) {
+    const expected = text.slice(0, Math.max(i, 0)).replace(/\r\n/g, '\n').length
+    assert.equal(map(i), expected)
+    assert.equal(textareaOffsetFromSourceOffset(text, i), expected)
+  }
+  const rawOffsets = [0]
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '\r' && text[i + 1] === '\n') i++
+    rawOffsets.push(i + 1)
+  }
+  rawOffsets.forEach((raw, i) => assert.equal(sourceOffsetFromTextareaOffset(text, i), raw))
+}
+assert.equal(preserveTextareaSourceEdit('A\nB', 'A\r\nC\rD'), 'A\nC\nD')
 console.log('PASS source textarea fidelity: CRLF, BOM, mixed EOL and offsets')

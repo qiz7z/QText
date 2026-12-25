@@ -1,12 +1,22 @@
 # QText AI 接手手册
 
-> **2026-11-17 当前状态（最新，优先于下面所有记录）**
-> - 已发布 **v0.14.3**（2026-11-16）：标签页拖出成新窗口、手机云同步（`src/shared/sync` + 原生 HorseHttp / HorseSecureStore）、手机导出 PDF / HTML（原生 HorsePdf + pdf-lib）、导出带 YAML 属性表、多行纯文本粘贴。GitHub 有全平台安装包 + 安卓 APK + SHA256SUMS；官网 `website/` 要在 Air 上用 Vercel CLI 手动部署（不随推送更新，见 §「官网部署」下方说明）。
-> - v0.14.3 之后的修复：渲染进程崩溃后退出不再卡死（`render-process-gone`，`test:quit-trace-ui`）；打开文件不再先改写 CriticMarkup（`test:review-markup-open-ui`）。完整 UI 回归 5 会话 + 141 项全过（2026-11-16）。
-> - **iOS 上架进行中**（资料在 `~/vibe_the_wrold/App上架/`）：用户定了买断 $2.99、先不上中国大陆区（并行办 APP 备案）、上游隐私政策见历史记录 。App Store Connect 已填版本 0.14.3、构建 14003.1、三种语言的文字、分类、年龄分级、内容版权。还缺：截图（iPhone 6.9 寸、iPad 13 寸）、价格和地区、只有用户能做的付费协议 / 税务 / 银行 / 欧盟交易商信息 / 隐私问卷（网页）/ 审核联系电话。提交审核前必须问用户。
-> - 已知未修：iOS 导出 PDF 标题可能落在页尾（WebKit 不认 `break-after: avoid`）；手机 `.qtext/trash` 只增不减；夜间测试曾在 Issues 66-67 卡住（单跑通过，已加 30 分钟超时）；PR #178（Windows ARM64）用户说先不管。
-> - 官网部署：在 Air 上把 `website/`（不含 `.vercel`）放到临时目录，拷 `~/vibe_everything/QText/website/.vercel/project.json`，`zsh -lc "npx -y vercel@65.16.0 deploy --prod --yes"`，部署后删临时目录。
+> **2026-12-15 当前状态（最新，优先于下文记录）**
+> - 标题快捷键现支持切换：在当前 H1/H2 上再次按相同快捷键会转为普通段落；其他标题级别仍可切换，Ctrl/Cmd+0 保持转正文。版本升至 v1.0.16，真实 Electron 快捷键回归通过。
+> - 本轮针对诊断中“从 Slack 粘贴编号列表，保存时报 `rich-edit-not-mapped`”的问题，修正 Milkdown 7.21 列表节点 `spread` 属性的类型校验，使解析器输出的字符串布尔值可正常进入 ProseMirror 文档。
+> - 已新增 `npm run test:paste-list-markdown-save-ui` 精确回归：匹配 14 字原文、213 字粘贴内容、含粗体 HTML 编号列表与空代码块；验证保存后源码与编辑器等价且磁盘内容一致。该用例在隔离 profile 中运行并恢复原剪贴板 MIME 内容。
+> - 版本已从 v1.0.14 升至 v1.0.15。工作区其余既有未提交改动继续保留；不推送或发布。
+> - 广义 `test:source-reprint-ui` 为 190/192；剩余两例分别涉及加粗后 HTML 与标点后的粗体文本插入，属于行内格式重印检查，本轮没有把它们纳入列表粘贴修复。
+> - 精确保存回归、任务列表持久化回归、32 个暂停家族场景通过。
+> - Windows x64 本地安装包已生成：`dist/QText Setup 1.0.15.exe`（156622035 bytes）；打包后的 QText.exe 已在后台 trace 模式通过 Slack 粘贴保存和任务列表持久化回归。只在工作区生成，没有替换已安装应用。
 
+
+> **2026-12-15 v1.0.14 状态（本轮修复前）**
+> - 当前工作区应用版本为 **v1.0.14**。Windows 右键“新建 Markdown 文件”已验证可用，应用图标与 Markdown 文档图标已分开。
+> - 本轮收紧了 Windows 安装器的卸载清理范围：通过 afterPack 自动生成实际文件清单，逐个删除 QText / Electron 文件，子目录仅作非递归空目录清理，保留安装目录中用户额外放置的文件。
+> - Windows x64 本地安装包已生成：`dist/local-1.0.14/QText Setup 1.0.14.exe`（156700772 bytes）。已核验 EXE / ASAR 版本、357 个打包构建文件、图标与实际卸载清单；新包在独立配置、默认后台模式下已成功加载界面与 Markdown 文档。完整安装/升级/卸载仍待实机验收，现有安装未替换。
+> - README、网站、历史发布说明、测试夹具和开发脚本已清理旧仓库链接与个人路径；`LICENSE` 仍保留 MIT 许可证要求的版权声明。
+> - 教程 `guide/` 仍以 v0.12.10 截图作为公开基线；应用版本是本地测试构建，准备正式发布时再用当前安装包重新采集截图并同步教程版本。
+> - 当前工作区包含用户之前积累的未提交改动；不要执行 reset、clean、提交、推送或发布，除非用户明确要求。
 
 > **2026-11-10 当前状态（优先于下文历史记录）**：富文本 → 源码只剩一个写入方——源码重排（`Editor.jsx publishReprint`），保存校验只用投影（`lib/source-sync/projection.js` + 精简后的 `validator.js`）。下文提到的 focused owners、transaction journal、transaction-first 映射器（`__hmTransactionSourcePrimary` 等）、`preserveRichMarkdownSource`、开关 `__hmSourceReprintPrimary` / `__hmReprintOnly` / `HM_TEST_REPRINT_PRIMARY` 都已删除（提交 bf01188 及之后），仅作历史参考。详见 `docs/reprint-root-cause-plan.md`「删除旧写入方」。
 > 面向全新的 AI / 开发者。先读这篇，再按链接深入。更新时间：2026-10-06。
@@ -76,7 +86,7 @@
 
 ## 2026-10-02 当前源码与本机安装版：0.13.234（Mac mini 新环境），未提交/推送/发布
 
-**机器变更**：开发机换为 Mac mini（用户 `yangtingyi_macmini`，仓库 `~/vibe_the_wrold/QText`，**1080p 非 Retina、DPR=1**）。下文所有 `/Users/yangtingyi/vibe_everything/...`、`/var/folders/4y/...`、历史 PID 均属旧机器，不可沿用；`run-ui-regression` 中两份"真实大文档"在本机不存在会被跳过。
+**机器变更**：开发机换为 Mac mini（用户 `local-dev`，仓库 `~/QText-workspace/QText`，**1080p 非 Retina、DPR=1**）。下文所有 `/tmp/qtext-fixtures/...`、`/var/folders/4y/...`、历史 PID 均属旧机器，不可沿用；`run-ui-regression` 中两份"真实大文档"在本机不存在会被跳过。
 
 **本轮改动（0.13.234）**：
 - **#136 自动保存**（`hooks/useAutoSave.js`，设置 › 通用 › 保存与恢复，`settings.autoSaveDelay` 0/3/10/60 秒，**默认关闭**）：停止输入 N 秒后、或窗口失焦时，对有路径的脏标签走与 Cmd/Ctrl+S 相同的 `saveTab` 路径（`{auto:true}` 静默模式）。自动模式绝不：弹保存对话框、写恢复副本、归档粘贴图片（`data:`/`paste-images` 链接需手动保存一次）、覆盖外部已修改/删除的文件（`fs:writeFile` 新增 `expectedMtimeMs` 守卫，冲突时该标签暂停到 mtime 变化）。
@@ -130,7 +140,7 @@
 
 - `/Applications/QText.app`已安装0.13.224，新主进程`21331`，argv含`--qtext-input-trace`。日志`/var/folders/4y/k4t_v1r1745gl5m_h1vwc6j40000gn/T/qtext-input-trace-21331.jsonl`已产生并顺序解码通过。旧`80436`及三个helper已精确强制退出，旧trace保留；用户配置未清理，安装前后Redis原文件哈希相同。
 - 安装asar与本地新包SHA-256一致：`e8d9c906a42a18305b1cd5a705108d6cc8b9086c5d1ae8c54227cdc4998f033b`；包内0.13.224、表格修复标记及trace参数已核验。旧应用备份位于系统临时目录`qtext-previous-app-sse7fqso/QText.app`。
-- GitHub正式版已公开：`https://github.com/BND-1/horseMD/releases/tag/v0.13.224`，`draft=false`、`prerelease=false`；已通过`releases/latest`核验Latest为v0.13.224。此前同版本曾为预发布，本次只调整发布状态和文案，15个附件的ID、大小及摘要均未变。原生构建run `35444210508`的Windows、macOS、Ubuntu全部成功；15个附件含各平台包、更新元数据和SHA256SUMS。
+- GitHub正式版已公开：`https://github.com/qiz7z/QText/releases/tag/v0.13.224`，`draft=false`、`prerelease=false`；已通过`releases/latest`核验Latest为v0.13.224。此前同版本曾为预发布，本次只调整发布状态和文案，15个附件的ID、大小及摘要均未变。原生构建run `35444210508`的Windows、macOS、Ubuntu全部成功；15个附件含各平台包、更新元数据和SHA256SUMS。
 - 本地Windows x64包：`dist/windows-test-0.13.224-x64/QText Setup 0.13.224.exe`，142427160 bytes，SHA-256 `f7ee1d934e1708bb0618b3e7417df67fbf270b1eb8d47e3bb093261e2347ec30`。它是Mac交叉构建并通过归档/PE检查的本地测试包，与GitHub Windows原生构建包是同版本不同构建，不能混用校验值。
 - GitHub Windows原生包：`QText-Setup-0.13.224.exe`，135089268 bytes，SHA-256 `1bc37f24af3071bf9fcb39ca67e2f82d62635ff1c5c91e25313053226a80c3fd`。未进行Windows真机交互验收，仍建议测试副本。
 - 本轮构建、安装和发布核验记录保留在忽略目录`dist/release-0.13.224/`，不是待提交源码；本机DMG通过hdiutil校验，EXE归档通过7-Zip检查，未清理任何历史未跟踪文件。
@@ -168,7 +178,7 @@
 
 用户明确要求：本机 QText 修复通过必要验证、小步提交后，要继续重新打包、安装新版本、带输入日志启动，再交给用户测试，不能停在源码或隔离 E2E。用户说明当前均为测试、没有正式文件，并明确授权本次强制退出旧进程；这一授权不得泛化为删除文件、清空用户配置、操作其它应用或正式生产环境。
 
-本次旧主进程 25389 及其 QText helper 已精确强制退出；新主进程 **38670** 的命令行为 `/Applications/QText.app/Contents/MacOS/QText --qtext-input-trace /Users/yangtingyi/Downloads/redis命令参考与功能文档.md`。日志实际存在且非空：`/var/folders/4y/k4t_v1r1745gl5m_h1vwc6j40000gn/T/qtext-input-trace-38670.jsonl`，包含 `input-trace-mounted` 与 ProseMirror 事务事件。旧 PID 日志保留。
+本次旧主进程 25389 及其 QText helper 已精确强制退出；新主进程 **38670** 的命令行为 `/Applications/QText.app/Contents/MacOS/QText --qtext-input-trace /tmp/qtext-fixtures/Downloads/redis命令参考与功能文档.md`。日志实际存在且非空：`/var/folders/4y/k4t_v1r1745gl5m_h1vwc6j40000gn/T/qtext-input-trace-38670.jsonl`，包含 `input-trace-mounted` 与 ProseMirror 事务事件。旧 PID 日志保留。
 
 构建使用 `CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:dir -- --publish never`，本机 arm64 应用来自 `dist/mac-arm64/QText.app`。安装版与新打包版的 `app.asar` SHA-256 均为 `5957d1a39ebb9e3533f9cce1245c32fe3049a23128ae8ead87134186490fed25`，并确认包含新同步修复标记；Redis 原文哈希在安装期间未变。安装验证执行记录：`task_408273e47da20a70`、`task_d2d2d0d7a9c728f6`。PID 是本次启动的检查点，下次读日志前需核对实际进程。
 
@@ -359,8 +369,8 @@
   - **0.13.27 已安装基线**：`test:markdown-preservation`、列表转换（含 `U+200B + 5 spaces`）、真实中文 IME 行内代码闭合、方向键退出、单/三反引号删除、``` + Space→Backspace→快速正文、source fidelity、raw-offset、source-map、35/35 probes、leading-space、IME、continuous 与四组 chaos 全部通过；桌面、移动和 guide 构建通过。旧 0.13.26 备份位于 `/tmp/QText-0.13.26-backup-20260809-070148.app`。
   - 0.12.46–0.12.69 的历史验证（`test:mermaid-paste-ui`、`test:issue-98-ui`、`test:list-conversion-ui`、`test:source-rich-split`、`test:settings-ui`、云同步专项等）仍有效，命令见下文第 7 节。
 - 真实大文档回归依赖本机文件：
-  - `/Users/yangtingyi/vibe_everything/置身钉内/MinerU_markdown_置身钉内_14.34.50_2064164636132720640.md`
-  - `/Users/yangtingyi/vibe_everything/电脑档案.md`
+  - `/tmp/qtext-fixtures/置身钉内/MinerU_markdown_置身钉内_14.34.50_2064164636132720640.md`
+  - `/tmp/qtext-fixtures/电脑档案.md`
 
 ## 1. 先了解用户的工作方式
 
@@ -394,7 +404,7 @@
 ```bash
 CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:dir
 
-APP_SRC="/Users/yangtingyi/vibe_everything/QText/dist/mac-arm64/QText.app"
+APP_SRC="/tmp/qtext-fixtures/QText/dist/mac-arm64/QText.app"
 APP_DST="/Applications/QText.app"
 BACKUP="/tmp/QText.app.before-$(date +%Y%m%d-%H%M%S)"
 pkill -f "$APP_DST/Contents/MacOS/QText" 2>/dev/null || true

@@ -1,12 +1,13 @@
-// Top bar: mobile menu button, tab strip, new/split/palette buttons,
-// and the Windows window controls. Extracted verbatim in behavior from App.jsx
-// (phase-2 refactor, US-7).
+// Desktop keeps Home by the tabs and groups workspace actions on the right.
+// Mobile keeps these in its drawer, and secondary windows omit both slots.
 import Tabs from '../Tabs.jsx'
 import { Icon } from '../icons.jsx'
 import WindowControls from '../WindowControls.jsx'
 import { labelWithShortcut } from '../../lib/commands/shortcut-labels.js'
 
 export default function Topbar({
+  homeButton,
+  navigation,
   isMobile,
   readOnly,
   docActive = true,
@@ -49,8 +50,19 @@ export default function Topbar({
   onToggleAlwaysOnTop,
   isSecondary = false
 }) {
+  const newButton = (
+    <button
+      className="icon-btn drag-no tab-new"
+      title={labelWithShortcut(t('welcome.newFile'), 'file.new', effectiveKeybindings)}
+      aria-label={t('welcome.newFile')}
+      onClick={onNew}
+    >
+      <Icon name="plus" size={18} />
+    </button>
+  )
   return (
     <div className="topbar">
+      {homeButton}
       {isMobile && !isSecondary && (
         <button
           className="icon-btn drag-no hm-menu-btn"
@@ -68,7 +80,6 @@ export default function Topbar({
         focusedPane={focusedPane}
         onActivate={onActivate}
         onClose={onClose}
-        onNew={onNew}
         onCloseOthers={onCloseOthers}
         onReopenClosed={onReopenClosed}
         hasClosedTabs={hasClosedTabs}
@@ -81,7 +92,6 @@ export default function Topbar({
         onExportPandoc={onExportPandoc}
         onShowHistory={onShowHistory}
         onReorder={onReorder}
-        effectiveKeybindings={effectiveKeybindings}
         onBuildTransfer={onBuildTransfer}
         onTransferred={onTransferred}
         onMoveToNewWindow={onMoveToNewWindow}
@@ -90,6 +100,7 @@ export default function Topbar({
         onToggleAlwaysOnTop={onToggleAlwaysOnTop}
         isSecondary={isSecondary}
       />
+      {!isMobile && newButton}
       <div className="topbar-spacer" />
       {/* 窗口置顶: always here on the desktop, but faint while off (a tilted
           pin); kept on top = the pin upright and filled. A click toggles. */}
@@ -117,14 +128,7 @@ export default function Topbar({
           <Icon name={readOnly ? 'lock' : 'unlock'} size={18} />
         </button>
       )}
-      <button
-        className="icon-btn drag-no"
-        title={labelWithShortcut(t('welcome.newFile'), 'file.new', effectiveKeybindings)}
-        aria-label={t('welcome.newFile')}
-        onClick={onNew}
-      >
-        <Icon name="plus" size={18} />
-      </button>
+      {isMobile && newButton}
       {!isMobile && (
         <button
           className={`icon-btn drag-no${split ? ' active' : ''}`}
@@ -155,6 +159,7 @@ export default function Topbar({
         {/* ⌘ means nothing on a phone; there the palette is "search files and commands". */}
         <Icon name={isMobile ? 'search' : 'command'} size={isMobile ? 18 : 16} />
       </button>
+      {navigation}
       {(window.api.platform === 'win32' || window.api.platform === 'linux') && <WindowControls t={t} />}
     </div>
   )

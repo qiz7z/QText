@@ -238,7 +238,7 @@ node scripts/test-substitution-headless.mjs
 CDP 冒烟验证：
 
 - 临时综合文档：富文本初始化、相对图片、代码块、Mermaid、LaTeX、HTML table、review 标记、源码/富文本往返、切换不触发 dirty、图片 lightbox 打开和 Esc 关闭。
-- 真实大文档 `/Users/yangtingyi/vibe_everything/置身钉内/MinerU_markdown_置身钉内_14.34.50_2064164636132720640.md`：
+- 真实大文档 `/tmp/qtext-fixtures/置身钉内/MinerU_markdown_置身钉内_14.34.50_2064164636132720640.md`：
   - 阅读状态下 35%、65%、88% 三处源码/富文本往返，滚动比例稳定。
   - 真实鼠标点击光标样本覆盖前段、中段、后段多处，源码/富文本往返后光标仍可见，文本上下文一致。
   - 切换后仍显示已保存，没有因模式切换触发 dirty。

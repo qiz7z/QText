@@ -33,10 +33,14 @@ export class SyncService extends SharedSyncService {
 // progress goes to the window that started the run, as before.
 // collectDirtyPaths(): unsaved documents of every window (windows.js), added
 // to the ones the starting window passed.
-export function registerSyncServiceIpc(ipcMain, { syncService, isTrustedSender, sendToRenderer = null, broadcast = null, collectDirtyPaths = null }) {
+export function registerSyncServiceIpc(ipcMain, { syncService, isTrustedSender, sendToRenderer = null, broadcast = null, collectDirtyPaths = null, assertPathAllowed = null }) {
   const trusted = (event) => {
     if (isTrustedSender(event)) return
     throw new Error('Untrusted renderer.')
+  }
+  const authorizeRoot = async (event, rootPath) => {
+    trusted(event)
+    if (assertPathAllowed) await assertPathAllowed(rootPath, event)
   }
   ipcMain.handle('sync:connectionList', async (event) => {
     trusted(event)
@@ -81,20 +85,20 @@ export function registerSyncServiceIpc(ipcMain, { syncService, isTrustedSender, 
   })
   // options.encryption: { password } → end-to-end encrypted (sync-crypto.js).
   ipcMain.handle('sync:workspaceBindConnection', async (event, rootPath, connectionId, options) => {
-    trusted(event)
+    await authorizeRoot(event, rootPath)
     const password = options?.encryption?.password
     return syncService.bindWorkspace(rootPath, connectionId, typeof password === 'string' ? { encryption: { password } } : {})
   })
   ipcMain.handle('sync:workspaceUnlock', async (event, rootPath, password) => {
-    trusted(event)
+    await authorizeRoot(event, rootPath)
     return syncService.unlockWorkspace(rootPath, String(password ?? ''))
   })
   ipcMain.handle('sync:encryptionPassword', async (event, rootPath, oldPassword, newPassword) => {
-    trusted(event)
+    await authorizeRoot(event, rootPath)
     return syncService.changeEncryptionPassword(rootPath, String(oldPassword ?? ''), String(newPassword ?? ''))
   })
   ipcMain.handle('sync:preview', async (event, rootPath, strategy) => {
-    trusted(event)
+    await authorizeRoot(event, rootPath)
     return syncService.preview(rootPath, strategy)
   })
   // Folders with a run under way here: a second start is refused BEFORE
@@ -104,7 +108,7 @@ export function registerSyncServiceIpc(ipcMain, { syncService, isTrustedSender, 
   // for meanwhile starts right after it instead of being refused.
   const runs = new Map() // runKey → { automatic, finished }
   ipcMain.handle('sync:run', async (event, rootPath, strategy, options) => {
-    trusted(event)
+    await authorizeRoot(event, rootPath)
     const runKey = String(rootPath || '').toLowerCase()
     // automatic sync (hooks/useAutoSync.js) — merge only; `safeOnly` is the
     // old name of the option.
@@ -147,12 +151,12 @@ export function registerSyncServiceIpc(ipcMain, { syncService, isTrustedSender, 
     return syncService.status()
   })
   ipcMain.handle('sync:control', async (event, rootPath, action) => {
-    trusted(event)
+    await authorizeRoot(event, rootPath)
     return syncService.control(rootPath, action)
   })
   ipcMain.handle('sync:remoteWorkspaceList', async (event, connectionId) => { trusted(event); return syncService.listRemoteWorkspaces(connectionId) })
   ipcMain.handle('sync:workspaceJoin', async (event, rootPath, connectionId, workspaceId, options) => {
-    trusted(event)
+    await authorizeRoot(event, rootPath)
     return syncService.joinWorkspace(rootPath, connectionId, workspaceId, { password: String(options?.password ?? '') })
   })
 }

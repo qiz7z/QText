@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { tmpdir } from 'node:os'
 import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
 
-const dir = '/tmp/qtext-large-doc-source-preservation'
+const dir = await mkdtemp(join(tmpdir(), 'qtext-large-doc-source-preservation-'))
 const file = join(dir, 'large-source-preservation.md')
 const port = Number(process.env.CDP_PORT || 9496)
 
@@ -51,8 +52,6 @@ const visibleSource = (evaluate) => evaluate(`(
 
 async function main() {
   assert.ok(source.length > 120000, `fixture did not cross chunk threshold: ${source.length}`)
-  await rm(dir, { recursive: true, force: true })
-  await mkdir(dir, { recursive: true })
   await writeFile(file, source, 'utf8')
 
   const app = await launchBuiltElectron({
@@ -161,6 +160,7 @@ async function main() {
     console.log('PASS large document source preservation: first rich edit stays local after chunked loading')
   } finally {
     await stopBuiltElectron(app)
+    await rm(dir, { recursive: true, force: true })
   }
 }
 

@@ -33,7 +33,7 @@ assert.equal(canGrantLocalFonts({ ...base, requestingUrl: 'https://example.com/'
 assert.equal(isTrustedRendererUrl('http://localhost:5173/settings', 'http://localhost:5173/', 'http://localhost:5173'), true)
 assert.equal(isTrustedRendererUrl('http://127.0.0.1:5173/', 'http://localhost:5173/', 'http://localhost:5173'), false)
 
-assert.equal(getAllowedExternalUrl('https://horsemd.yangsir.net/docs?q=1'), 'https://horsemd.yangsir.net/docs?q=1')
+assert.equal(getAllowedExternalUrl('https://example.com/docs?q=1'), 'https://example.com/docs?q=1')
 assert.equal(getAllowedExternalUrl('http://127.0.0.1:36677/image.png'), 'http://127.0.0.1:36677/image.png')
 assert.equal(getAllowedExternalUrl('mailto:hello@example.com'), 'mailto:hello@example.com')
 assert.equal(getAllowedExternalUrl('file:///tmp/document.md'), null, 'file URLs use the dedicated file handler')

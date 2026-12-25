@@ -125,18 +125,28 @@ const toReadable = (bytes) => (looksBinary(bytes)
   ? { content: null, binary: true, size: bytes.byteLength }
   : { content: bytes.toString('utf8'), binary: false, size: bytes.byteLength })
 
-export function registerHistoryIpc(ipcMain) {
+export function registerHistoryIpc(ipcMain, { assertPathAllowed = null, isPathAllowed = null } = {}) {
+  const assertPath = async (path, event) => {
+    if (assertPathAllowed) await assertPathAllowed(path, event)
+  }
   const need = () => {
     const store = historyStore()
     if (!store) throw new Error('历史版本还没有准备好，请稍后再试。')
     return store
   }
-  ipcMain.handle('history:list', async (_event, path) => ({ versions: await need().list(path) }))
-  ipcMain.handle('history:read', async (_event, path, id) => toReadable(await need().read(path, id)))
+  ipcMain.handle('history:list', async (event, path) => {
+    await assertPath(path, event)
+    return { versions: await need().list(path) }
+  })
+  ipcMain.handle('history:read', async (event, path, id) => {
+    await assertPath(path, event)
+    return toReadable(await need().read(path, id))
+  })
   // Restoring keeps the current file first (reason 'restore'), so a restore
   // can itself be undone. The open tab picks the change up through the
   // file watcher like any external change.
-  ipcMain.handle('history:restore', async (_event, path, id) => {
+  ipcMain.handle('history:restore', async (event, path, id) => {
+    await assertPath(path, event)
     const history = need()
     const bytes = await history.read(path, id)
     try {
@@ -149,12 +159,31 @@ export function registerHistoryIpc(ipcMain) {
     await writeFileAtomic(path, bytes)
     return { ok: true }
   })
-  ipcMain.handle('history:pin', async (_event, path, id, pinned) => ({ ok: await need().pin(path, id, pinned) }))
-  ipcMain.handle('history:deleted', async () => ({ items: await need().listDeleted() }))
-  ipcMain.handle('history:readDeleted', async (_event, id) => toReadable(await need().readDeleted(id)))
-  ipcMain.handle('history:restoreDeleted', async (_event, id) => {
+  ipcMain.handle('history:pin', async (event, path, id, pinned) => {
+    await assertPath(path, event)
+    return { ok: await need().pin(path, id, pinned) }
+  })
+  ipcMain.handle('history:deleted', async () => {
+    const items = await need().listDeleted()
+    if (!isPathAllowed) return { items }
+    const visible = []
+    for (const item of items) {
+      if (await isPathAllowed(item.path)) visible.push(item)
+    }
+    return { items: visible }
+  })
+  ipcMain.handle('history:readDeleted', async (event, id) => {
     const history = need()
     const item = await history.findDeleted(id)
+    if (!item) throw new Error('Deleted version not found.')
+    await assertPath(item.path, event)
+    return toReadable(await history.readDeleted(id))
+  })
+  ipcMain.handle('history:restoreDeleted', async (event, id) => {
+    const history = need()
+    const item = await history.findDeleted(id)
+    if (!item) throw new Error('Deleted version not found.')
+    await assertPath(item.path, event)
     const bytes = await history.readDeleted(id)
     const target = await freePath(item.path, '已恢复')
     await fs.mkdir(dirname(target), { recursive: true })

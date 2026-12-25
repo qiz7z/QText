@@ -21,9 +21,14 @@ async function main() {
       }
       const buttons = () => [...document.querySelectorAll('button')].filter(visible)
       const byText = (labels) => buttons().find((button) => labels.includes(textOf(button)))
-      const settingsButton = buttons().find((button) =>
-        ['设置', 'Settings'].includes(button.getAttribute('aria-label') || button.title) || textOf(button) === '设置' || textOf(button) === 'Settings'
-      )
+      let settingsButton
+      for (let attempt = 0; attempt < 80; attempt += 1) {
+        settingsButton = buttons().find((button) =>
+          ['设置', 'Settings'].includes(button.getAttribute('aria-label') || button.title || textOf(button))
+        )
+        if (settingsButton) break
+        await sleep(100)
+      }
       if (!settingsButton) throw new Error('missing settings button')
       settingsButton.click()
       let appearance = null
@@ -291,7 +296,7 @@ async function main() {
 
       const sourceButton = [...document.querySelectorAll('.status-btn')].find((button) => visible(button) && (() => {
         const label = button.title || textOf(button)
-        return /Ctrl\\+\\/?|Cmd\\+\\/?|源码|Source|富文本|Rich/.test(label)
+        return /源码|Source/i.test(label)
       })())
       if (!sourceButton) throw new Error('missing source-mode status button')
       sourceButton.click()

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-export default function FontPicker({ label, value, placeholder, fonts, onLoadFonts, onChange, onHover, footer, t }) {
+export default function FontPicker({ label, value, placeholder, fonts, quickOptions = [], onLoadFonts, onChange, onHover, footer, t }) {
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const rootRef = useRef(null)
@@ -39,8 +39,13 @@ export default function FontPicker({ label, value, placeholder, fonts, onLoadFon
   }, [open])
 
   const query = q.trim().toLowerCase()
-  const list = (fonts || []).filter((f) => !query || f.toLowerCase().includes(query))
+  const quick = quickOptions.filter((option) =>
+    !query || `${option.label} ${option.value}`.toLowerCase().includes(query)
+  )
+  const quickNames = new Set(quickOptions.flatMap((option) => [option.label, option.value].map((name) => name.toLowerCase())))
+  const list = (fonts || []).filter((f) => !quickNames.has(f.toLowerCase()) && (!query || f.toLowerCase().includes(query)))
   const shown = list.slice(0, 200)
+  const currentLabel = quickOptions.find((option) => option.value === value)?.label || value
   const pick = (v) => {
     onChange(v)
     setOpen(false)
@@ -56,7 +61,7 @@ export default function FontPicker({ label, value, placeholder, fonts, onLoadFon
         onClick={() => setOpen(!open)}
       >
         <span className="settings-font-now" style={{ fontFamily: value ? `'${value}'` : 'inherit' }}>
-          {value || placeholder}
+          {currentLabel || placeholder}
         </span>
         <span className={`settings-font-caret${open ? ' up' : ''}`} aria-hidden="true" />
       </button>
@@ -81,6 +86,19 @@ export default function FontPicker({ label, value, placeholder, fonts, onLoadFon
             >
               <span className="settings-font-name" title={t('settings.fontDefault')}>{t('settings.fontDefault')}</span>
             </button>
+            {quick.map((option) => (
+              <button
+                type="button"
+                key={option.value}
+                className={`settings-font-option${option.value === value ? ' active' : ''}`}
+                title={option.label}
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => onHover?.(option.value)}
+                onClick={() => pick(option.value)}
+              >
+                <span className="settings-font-name">{option.label}</span>
+              </button>
+            ))}
             {shown.map((f) => (
               <button
                 type="button"
@@ -97,7 +115,7 @@ export default function FontPicker({ label, value, placeholder, fonts, onLoadFon
             {list.length > shown.length && (
               <div className="settings-font-more">{t('settings.fontMore', { n: list.length - shown.length })}</div>
             )}
-            {!list.length && <div className="settings-font-empty">{t('settings.fontEmpty')}</div>}
+            {!list.length && !quick.length && <div className="settings-font-empty">{t('settings.fontEmpty')}</div>}
           </div>
           {footer && <div className="settings-font-footer">{footer}</div>}
         </div>

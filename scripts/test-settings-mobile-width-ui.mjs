@@ -2,10 +2,12 @@
 // sections column used to keep the desktop margin:auto and grow to 530px),
 // and the typography preview pads its page on desktop.
 import assert from 'node:assert/strict'
-import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
+import { enableHiddenFrames, launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
 const app = await launchBuiltElectron({ profileDir: `/tmp/qtext-settings-mobile-${process.pid}`, port: Number(process.env.CDP_PORT || 9420 + (process.pid % 40)) })
 try {
+  // Measure after the settings page's scale-in animation has finished.
+  await enableHiddenFrames(app)
   await app.send('Runtime.enable'); await sleep(1500)
   await app.evaluate(`document.querySelector('.activity-item[aria-label="设置"], .activity-item[aria-label="Settings"]')?.click()`); await sleep(600)
   // Desktop: the typography preview pads its page (an editor rule zeroed it).

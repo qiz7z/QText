@@ -1,0 +1,404 @@
+/* Clear Ink is the default light palette. The other built-ins share the
+   desktop layout, not the ink colours or its document typography. */
+body.theme-ink {
+  --bg: #fff;
+  --bg-elevated: #fff;
+  --bg-editor: #fff;
+  --bg-sidebar: #f3f6f5;
+  --bg-activity: var(--bg-sidebar);
+  --text: #313c3a;
+  --text-strong: #192c28;
+  --muted: #5f6e6b;
+  --icon: var(--muted);
+  --faint: #748580;
+  --border: #cbd6d2;
+  --border-soft: #e7ecea;
+  --hover: #e7efec;
+  --active: #d5e3de;
+  --hover-elevated: #eff3f1;
+  --accent: #197361;
+  --accent-strong: #115c4d;
+  --accent-soft: #dbece6;
+  --accent-glow: #19736130;
+  --code-bg: #eff4f2;
+  --code-border: #dae4e0;
+  --popover-bg: var(--bg-elevated);
+  --popover-hover: var(--hover-elevated);
+  --popover-selected: var(--accent-soft);
+  --surface-border: var(--border);
+  --surface-shadow: 0 12px 36px #143e351c, 0 2px 6px #143e350a;
+  --shadow-sm: 0 1px 3px #143e3514;
+  --success: var(--accent);
+}
+
+.sidebar-cloud-icon, .sidebar-cloud-hint,
+.is-mobile :is(.settings-caption, .settings-section-name) { display: none; }
+.app:not(.is-mobile) {
+  --topbar-h: 52px;
+  --status-h: 36px;
+  --radius-sm: 7px;
+  --radius-md: 9px;
+}
+body:has(.app:not(.is-mobile)) {
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+}
+
+/* Keep workspace actions together to the right of the document tools. */
+.topbar .activity-bar {
+  flex: none;
+  gap: 3px;
+  padding-left: 12px;
+  margin-left: 8px;
+  position: relative;
+}
+.topbar .activity-bar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  height: 20px;
+  width: 1px;
+  background: var(--border);
+}
+.topbar .activity-item, .topbar .activity-collapse {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  color: var(--icon);
+  border-radius: var(--radius-sm);
+  transition: background .15s, color .15s, transform .15s;
+}
+.topbar .activity-item svg { width: 18px; height: 18px; }
+.topbar .activity-item:hover { color: var(--text-strong); background: var(--hover-elevated); }
+.topbar .activity-item.active:not(.activity-home) {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.topbar .activity-home {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  width: auto;
+  padding: 0 6px;
+  margin-right: 7px;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -.6px;
+  color: var(--text-strong);
+}
+.topbar .activity-logo { height: 26px; width: 26px; opacity: 1; }
+@media (max-width: 900px) {
+  .topbar .activity-label { display: none; }
+  .topbar .activity-bar { gap: 1px; padding-left: 7px; margin-left: 4px; }
+  .topbar .activity-item, .topbar .activity-collapse { width: 29px; }
+  .topbar .activity-home { padding: 0; margin-right: 3px; }
+  .topbar .activity-logo { width: 23px; height: 23px; }
+}
+
+/* The title bar and editor body span the window. Only the status bar starts
+   at the editor's edge; no column remains once the sidebar is closed. */
+.app.hm-workspace-open {
+  --side: min(var(--pane-left-w), 40vw);
+  grid-template-columns: var(--side) minmax(0, 1fr);
+  background: linear-gradient(var(--bg-sidebar) 0 0) left / var(--side) 100% no-repeat;
+}
+.hm-workspace-open .statusbar { grid-column: 2; }
+.hm-workspace-open .pane-left {
+  width: var(--side);
+  flex: none;
+}
+.app:not(.is-mobile, .hm-immersive) .pane-left { transition: none; }
+.hm-workspace-open .pane-left-resizer { margin-right: -3px; }
+.hm-workspace-open .sidebar-head {
+  padding: 12px clamp(5px, calc((var(--side) - 150px) / 2), 14px) 7px;
+  container: section / inline-size;
+}
+.hm-workspace-open .sidebar-title { font-size: 12px; color: var(--muted); font-weight: 500; }
+.hm-workspace-open .sidebar-head-actions { gap: 1px; }
+.hm-workspace-open .sidebar-head-actions .workspace-add-root { color: var(--muted); box-shadow: none; }
+.hm-workspace-open .sidebar-action-sep { display: none; }
+.hm-workspace-open .tree { padding: 4px 10px 24px; }
+.hm-workspace-open .tree-row { height: 32px; gap: 7px; margin-bottom: 1px; }
+.hm-workspace-open .tree-row[draggable='false'] { font-weight: 600; }
+.hm-workspace-open .tree-row.active { color: var(--accent); font-weight: 600; }
+.hm-workspace-open .tree-chevron { width: 12px; }
+.hm-workspace-open .sidebar-cloud .sidebar-head { min-height: 44px; padding-block: 6px; }
+.hm-workspace-open .sidebar-cloud .sidebar-title { font-size: 13px; gap: 7px; }
+.hm-workspace-open .sidebar-cloud-icon { display: block; }
+.hm-workspace-open .sidebar-cloud-empty { display: none; }
+.hm-workspace-open .sidebar-cloud-hint {
+  display: block;
+  flex: 1;
+  margin-left: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@container section (max-width: 205px) {
+  .hm-workspace-open .sidebar-cloud-hint, .hm-workspace-open .sidebar-cloud-icon { display: none; }
+  .hm-workspace-open .sidebar-head-actions button:not(.sidebar-cloud-status) { width: 22px; }
+  .hm-workspace-open .sidebar-title { flex-shrink: 1; letter-spacing: 0; }
+  .hm-workspace-open .sidebar-head-actions { flex-shrink: 0; }
+  .hm-workspace-open .sidebar-cloud-status > span { display: none; }
+}
+
+/* Window chrome. The tab strip scrolls horizontally; window controls and
+   the new-file button never scroll out of view. */
+:where(.app:not(.is-mobile)) .topbar { gap: 4px; }
+:where(.app:not(.is-mobile)) .topbar > .icon-btn { flex: 0 0 28px; height: 32px; }
+:where(.app:not(.is-mobile)) .topbar > .icon-btn.active { color: var(--accent); background: var(--accent-soft); }
+:where(.app:not(.is-mobile)) .tabs-scroll { gap: 4px; }
+:where(.app:not(.is-mobile)) .tab {
+  flex-shrink: 0;
+  max-width: min(220px, 100%);
+  height: 32px;
+  padding: 0 11px 0 13px;
+  gap: 7px;
+  border-radius: 7px;
+  line-height: 1.2;
+}
+:where(.app:not(.is-mobile)) .tab.active { background: var(--hover-elevated); font-weight: 600; }
+:where(.app:not(.is-mobile)) .tab.active::after { display: none; }
+:where(.app:not(.is-mobile)) .tab.active.split-peer {
+  background: transparent;
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+  font-weight: 500;
+}
+:where(.app:not(.is-mobile)) .tab-icon { color: var(--faint); flex-shrink: 0; }
+:where(.app:not(.is-mobile)) .tab.active:not(.split-peer) .tab-icon { color: var(--accent); }
+:where(.app:not(.is-mobile)) .tab.active:not(:hover) .tab-close:not(.dirty) { opacity: .8; }
+:where(.app:not(.is-mobile)) .tab-close .dot { box-shadow: none; }
+.win-controls { position: relative; margin-left: 12px; }
+.win-controls::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  width: 1px;
+  height: 16px;
+  top: calc(50% - 8px);
+  background: var(--border-soft);
+}
+.win-ctrl { width: 43px; opacity: 1; color: var(--muted); }
+:where(.app:not(.is-mobile)) .statusbar { padding: 0 22px; container: status / inline-size; }
+:where(.app:not(.is-mobile)) .status-right { gap: 10px; }
+:where(.app:not(.is-mobile)) .status-path { font-weight: 400; }
+:where(.app:not(.is-mobile)) .status-btn { padding: 3px 6px; font-size: 12px; font-weight: 400; }
+:where(.app:not(.is-mobile)) .status-dot.ok { color: var(--accent); }
+.status-theme-label { max-width: 15vw; overflow: hidden; text-overflow: ellipsis; }
+@container status (max-width: 640px) {
+  /* Keep the current mode and theme in each button's accessible name. */
+  .status-theme-label, .status-compact-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .status-right .status-btn { justify-content: center; min-width: 28px; min-height: 26px; }
+  .status-right .hm-stats .status-btn { max-width: 33cqw; }
+  .hm-stats .status-count-label { overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 1024px) {
+  .app:not(.is-mobile) .topbar { gap: 2px; }
+  .app:not(.is-mobile, .is-mac) .topbar { padding-left: 8px; }
+  .app:not(.is-mobile) .topbar-spacer { min-width: 28px; }
+  .win-ctrl { width: 36px; }
+  .win-controls { margin-left: 7px; }
+  .app:not(.is-mobile) .statusbar { padding: 0 8px; }
+  .app:not(.is-mobile) .status-right { margin-left: 4px; gap: 2px; }
+  .app:not(.is-mobile) .status-left { gap: 5px; }
+  .app:not(.is-mobile) .status-btn { padding-inline: 4px; gap: 4px; }
+}
+
+/* Preserve the block handle's 60px rail and all user-set page and spacing
+   variables. Custom CSS loads after these low-specificity rules. */
+:where(body.theme-ink:not(.hm-has-custom-theme) .app:not(.is-mobile)) :is(.editor-host, .editor-skeleton) {
+  padding-top: clamp(28px, 6.3vh, 54px);
+}
+:where(body.theme-ink:not(.hm-has-custom-theme) .app:not(.is-mobile)) .milkdown .ProseMirror {
+  --hm-list-marker-color: var(--accent);
+  letter-spacing: .015em;
+}
+:where(body.theme-ink:not(.hm-has-custom-theme) .app:not(.is-mobile)) .milkdown .ProseMirror > :is(p, h1, h2) { padding-block: 0; }
+:where(body.theme-ink:not(.hm-has-custom-theme) .app:not(.is-mobile)) .milkdown .ProseMirror h1 {
+  font-size: 2em;
+  line-height: 1.45;
+  border-bottom: 0;
+}
+:where(body.theme-ink:not(.hm-has-custom-theme) .app:not(.is-mobile)) .milkdown .ProseMirror h2 {
+  font-size: 1.32em;
+  line-height: 1.5;
+}
+:where(body.theme-ink:not(.hm-has-custom-theme) .app:not(.is-mobile)) .milkdown .ProseMirror h3 { font-size: 1.18em; }
+:where(body.theme-ink:not(.hm-has-custom-theme) .app:not(.is-mobile)) .milkdown .ProseMirror h4 { font-size: 1.08em; }
+:where(body.theme-ink:not(.hm-has-custom-theme) .app:not(.is-mobile)) .milkdown .ProseMirror blockquote {
+  background: #f2f7f5;
+  border-left-color: #69a193;
+  color: #395e55;
+  border-radius: 0 6px 6px 0;
+}
+:where(body.theme-ink:not(.hm-has-custom-theme) .app:not(.is-mobile)) .milkdown .ProseMirror blockquote > p:only-child { margin: 0; padding-block: 0; }
+
+/* Home. Size to the writing pane, not the window: the sidebar can move. */
+:where(.app:not(.is-mobile)) .welcome {
+  display: flex;
+  overflow: auto;
+  background: var(--bg-editor);
+  container: home / inline-size;
+}
+:where(.app:not(.is-mobile)) .welcome-card {
+  width: min(648px, 90%);
+  max-width: none;
+  margin: auto;
+  padding: 42px 0;
+  text-align: left;
+}
+.welcome-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.welcome-heading h1 {
+  margin: 0 0 9px;
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: .01em;
+  color: var(--text-strong);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+.welcome-heading p { margin: 0; font-size: 14px; line-height: 1.65; }
+.welcome-art { width: 38%; max-width: 245px; margin: -26px 4px -12px 0; flex: none; }
+:where(.app:not(.is-mobile)) .welcome-actions {
+  margin: 36px 0 50px;
+  gap: 12px;
+}
+:where(.app:not(.is-mobile)) .welcome-actions:last-child { margin-bottom: 0; }
+:where(.app:not(.is-mobile)) .welcome-actions button {
+  flex: 1;
+  min-height: 42px;
+  padding: 5px 12px;
+  font-weight: 500;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px #233f3408;
+}
+.welcome-heading + .welcome-actions button:not(.btn-primary, :hover) {
+  background: var(--bg-editor);
+  border-color: var(--border);
+}
+.welcome-actions kbd {
+  font: 12px var(--font-ui);
+  color: inherit;
+  opacity: .82;
+  max-width: 45%;
+  margin-left: 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+}
+:where(.app:not(.is-mobile)) .welcome-recents { margin: 0; }
+:where(.app:not(.is-mobile)) .welcome-recents-head {
+  font-size: 14px;
+  color: var(--text-strong);
+  padding: 0 0 15px;
+  border-bottom: 1px solid var(--border-soft);
+  text-transform: none;
+  letter-spacing: 0;
+}
+:where(.app:not(.is-mobile)) .welcome-recents-list { gap: 0; max-height: 322px; }
+:where(.app:not(.is-mobile)) .recent-item {
+  min-height: 61px;
+  border-bottom: 1px solid var(--border-soft);
+  border-radius: 0;
+  padding: 0 2px;
+}
+:where(.app:not(.is-mobile)) .recent-main { flex-direction: row; align-items: baseline; gap: 16px; }
+:where(.app:not(.is-mobile)) .recent-name { font-weight: 500; flex-shrink: 0; max-width: 65%; }
+:where(.app:not(.is-mobile)) :is(.recent-path, .recent-time) { font: 12px var(--font-ui); color: var(--muted); }
+@media (hover: hover) {
+  :where(.app:not(.is-mobile)) .recent-remove { opacity: 0; }
+}
+@container home (max-width: 650px) {
+  .welcome-actions kbd { display: none; }
+  .welcome-art { width: 30%; margin: 0; }
+  .welcome-card .welcome-actions { gap: 8px; margin: 26px 0 34px; }
+  .welcome-card .welcome-actions button { padding-inline: 6px; }
+  .welcome-card .recent-main { flex-direction: column; align-items: stretch; gap: 2px; }
+  .welcome-card .recent-name { max-width: none; }
+}
+@container home (max-width: 470px) {
+  .welcome-art { display: none; }
+  .welcome-card .welcome-actions { flex-direction: column; }
+}
+
+/* Preferences, both in the separate window and the fallback settings tab. */
+.hm-settings-window-title { color: var(--text-strong); font-size: 14px; }
+:where(.app:not(.is-mobile)) .settings-page { background: var(--bg-editor); container: preferences / inline-size; }
+:where(.app:not(.is-mobile)) .settings-nav {
+  flex-basis: 195px;
+  padding: 25px 13px;
+  border-right: 0;
+  background: var(--bg-sidebar);
+}
+.settings-caption { padding: 4px 15px 17px; color: var(--muted); font-size: 12px; letter-spacing: .055em; }
+:where(.app:not(.is-mobile)) .settings-nav-item {
+  min-height: 39px;
+  margin-bottom: 4px;
+  gap: 11px;
+  padding-left: 15px;
+  border: none;
+  font-size: 13.5px;
+  font-weight: 400;
+}
+:where(.app:not(.is-mobile)) .settings-nav-item svg { width: 17px; height: 17px; }
+:where(.app:not(.is-mobile)) .settings-nav-item.active { font-weight: 600; }
+:where(.app:not(.is-mobile)) .settings-sections { max-width: 840px; padding: 28px 47px 42px; }
+.settings-section-name {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--text-strong);
+  margin: 0 0 24px;
+}
+:where(.app:not(.is-mobile)) .settings-block { margin-bottom: 21px; }
+:where(.app:not(.is-mobile)) .settings-block-title {
+  margin: 0 0 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: .01em;
+}
+:where(.app:not(.is-mobile)) .settings-row { gap: 24px; padding: 8px 0; }
+:where(.app:not(.is-mobile)) .settings-row-text { flex: 1; }
+:where(.app:not(.is-mobile)) .settings-row-label { font-size: 14px; font-weight: 500; }
+:where(.app:not(.is-mobile)) .settings-row-desc { font-size: 12.5px; line-height: 1.65; margin-top: 3px; }
+:where(.app:not(.is-mobile)) .settings-segmented {
+  padding: 3px;
+  border: none;
+  background: var(--bg-sidebar);
+  border-radius: 7px;
+}
+:where(.app:not(.is-mobile)) .settings-segmented-option.active {
+  box-shadow: var(--shadow-sm);
+  background: var(--bg-elevated);
+  color: var(--accent-strong);
+}
+:where(.app:not(.is-mobile) .settings-page) .hm-toggle { width: 34px; height: 20px; }
+:where(.app:not(.is-mobile) .settings-page) .hm-toggle:not(.on) { background: var(--border); }
+:where(.app:not(.is-mobile) .settings-page) .hm-toggle-thumb {
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  box-shadow: 0 1px 2px #10203026;
+}
+:where(.app:not(.is-mobile) .settings-page) .hm-toggle.on .hm-toggle-thumb { transform: translateX(14px); background: var(--on-accent); }
+@container preferences (max-width: 850px) {
+  .settings-page .settings-nav { flex-basis: 155px; padding-inline: 8px; }
+  .settings-page .settings-sections { padding-inline: 22px; }
+  .settings-page .settings-row { gap: 12px; }
+}

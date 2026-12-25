@@ -84,7 +84,7 @@ const isPlainObject = (value) => !!value && typeof value === 'object' && !Array.
 const finite = (value) => typeof value === 'number' && Number.isFinite(value)
 const contains = (rect, point) => !!rect && point.x >= rect.x && point.x < rect.x + rect.width &&
   point.y >= rect.y && point.y < rect.y + rect.height
-const pathKey = (path) => (process.platform === 'win32' ? String(path).toLowerCase() : String(path))
+const pathKey = (path) => (process.platform === 'win32' ? String(path).replace(/\\/g, '/').toLowerCase() : String(path))
 
 function cleanPath(value) {
   return typeof value === 'string' && value && value.length <= 4096 ? value : null
@@ -175,6 +175,7 @@ export function createWindowManager({
   trace = () => {},
   backgroundTestMode = false,
   onSessionEnd = () => {},
+  onLastSecondaryClosed = () => {},
   // Every app window once registered (main, secondary, settings): per-window
   // features that listen to the window (always-on-top.js). `{ from }`: the
   // window a secondary was torn / moved out of.
@@ -186,6 +187,13 @@ export function createWindowManager({
   // (rendererReady / allowClose); isReady() reads them through isMainReady.
   const entries = new Map()
   let nextWid = 1
+  let fileOpenMode = 'smart'
+  let lastDocumentId = null
+  function registerDocument(entry) {
+    entry.opening = new Set()
+    entries.set(entry.wcId, entry)
+    entry.win.on('focus', () => { lastDocumentId = entry.wcId })
+  }
   // Secondary windows hidden together with the main one (close to tray /
   // the show-hide shortcut): shown again with it.
   const trayHidden = new Set()
@@ -205,7 +213,7 @@ export function createWindowManager({
 
   function entryOf(event) {
     const sender = event?.sender
-    if (!sender || typeof sender.id !== 'number') return null
+    if (!sender || event?.senderFrame && event.senderFrame !== sender.mainFrame || typeof sender.id !== 'number') return null
     const entry = entries.get(sender.id)
     // webContents ids are never reused within a process.
     if (!entry || !alive(entry.win)) return null
@@ -229,7 +237,7 @@ export function createWindowManager({
       win, wcId, role: 'main', wid: 0, ready: false, allowClose: false, userClosed: false,
       openPaths: [], session: null, bounds: null, maximized: false, initial: null, pendingReceive: []
     }
-    entries.set(wcId, entry)
+    registerDocument(entry)
     win.once('closed', () => {
       entries.delete(wcId)
       // The main window closes only on a quit (or, with no secondary, on a
@@ -247,10 +255,10 @@ export function createWindowManager({
     return entry
   }
 
-  function holderOf(path) {
-    const key = pathKey(path)
-    for (const entry of secondaries()) {
-      if (entry.openPaths.some((p) => pathKey(p) === key)) return entry
+  function holderOf(key) {
+    for (const entry of entries.values()) {
+      if (entry.role === 'settings' || !alive(entry.win)) continue
+      if (entry.opening.has(key) || entry.openPaths.some((p) => pathKey(p) === key)) return entry
     }
     return null
   }
@@ -261,29 +269,55 @@ export function createWindowManager({
     if (entry && path) entry.openPaths = entry.openPaths.filter((p) => pathKey(p) !== pathKey(path))
   }
 
-  // Files opened from Finder / Explorer / a second launch: a file already
-  // open in a secondary window goes there (focused, tab activated by its
-  // renderer); everything else goes to the main window.
-  function planOpenPaths(files = []) {
-    const forMain = []
+  // One routing decision per request. A just-created secondary already owns
+  // its path, even before it has read the file or installed its listeners.
+  // Local destinations (split, export, search, restore) never spawn windows.
+  function routeOpenPaths(asker, files, origin, forceTabs = false) {
+    const separate = origin === 'external' ? !forceTabs && fileOpenMode !== 'tabs'
+      : origin === 'internal' && fileOpenMode === 'windows'
+    const own = []
     const groups = new Map()
-    for (const file of files) {
-      const holder = holderOf(file)
-      if (holder && holder.ready) {
-        if (!groups.has(holder)) groups.set(holder, [])
-        groups.get(holder).push(file)
-      } else {
-        forMain.push(file)
+    const seen = new Set()
+    for (const path of cleanPaths(files)) {
+      const key = pathKey(path)
+      if (seen.has(key)) continue
+      seen.add(key)
+      const holder = holderOf(key)
+      const emptyMain = asker.role === 'main' && !asker.hasDocuments && !asker.openPaths.length && !asker.opening.size
+      if (!holder && separate && !emptyMain && secondaries().length < MAX_WINDOWS) {
+        // Only pass the path. The receiving renderer uses the normal checked
+        // readFile IPC, including permission, file-size and missing-file UI.
+        const offset = 32 * (1 + secondaries().length % 6)
+        createSecondary({ tabs: [{ path, explicitOpen: true }], bounds: offsetBounds(asker, offset), from: asker })
+        continue
       }
+      const target = holder || asker
+      if (!holder && origin !== 'check') target.opening.add(key)
+      if (target === asker && origin !== 'external') {
+        own.push(path)
+        continue
+      }
+      if (!groups.has(target)) groups.set(target, [])
+      groups.get(target).push(path)
     }
-    return { forMain, groups: [...groups.entries()] }
+    for (const [target, paths] of groups) {
+      if (isReady(target)) showPaths(target, paths)
+      else target.pendingOpen = [...new Set([...(target.pendingOpen || []), ...paths])]
+    }
+    return own
   }
-  function deliverOpenPaths(groups) {
-    for (const [entry, paths] of groups) {
-      focusWin(entry.win)
-      send(entry, 'open-paths', paths)
-      trace('open-paths-routed', { wid: entry.wid, count: paths.length })
-    }
+
+  function showPaths(entry, paths) {
+    if (entry.role === 'main') focusMain()
+    else focusWin(entry.win)
+    send(entry, 'open-paths', paths)
+    trace('open-paths-routed', { wid: entry.wid, count: paths.length })
+  }
+
+  function openExternal(files, forceTabs = false) {
+    const last = entries.get(lastDocumentId)
+    const target = (forceTabs || fileOpenMode === 'tabs') && last && isReady(last) && alive(last.win) ? last : mainEntry()
+    if (target) routeOpenPaths(target, files, 'external', forceTabs)
   }
 
   // ---- menu ----------------------------------------------------------------
@@ -392,13 +426,17 @@ export function createWindowManager({
   // After the main renderer said app-ready: bring back the secondaries of the
   // last run (or those closed with a main window on macOS). A path the main
   // window is opening right now is not opened twice.
-  function restoreSaved({ skipPaths = [] } = {}) {
+  function restoreSaved({ enabled = true } = {}) {
     load()
     const list = [...saved, ...kept]
     saved = []
     kept = []
     if (!list.length) return
-    const skip = new Set([...skipPaths, ...(mainEntry()?.openPaths || [])].map(pathKey))
+    if (!enabled) {
+      schedulePersist()
+      return
+    }
+    const skip = new Set([...entries.values()].flatMap((entry) => entry.openPaths || []).map(pathKey))
     let restored = 0
     for (const record of list) {
       const tabs = record.tabs.filter((tab) => !tab.path || !skip.has(pathKey(tab.path)))
@@ -434,7 +472,7 @@ export function createWindowManager({
       initial: { tabs, activeIndex: Math.max(0, Math.min(activeIndex, Math.max(0, tabs.length - 1))) },
       pendingReceive: []
     }
-    entries.set(wcId, entry)
+    registerDocument(entry)
     const applied = restoredBounds(win, bounds)
     try { entry.bounds = windowInfo(win, applied).normalBounds } catch { entry.bounds = bounds }
 
@@ -505,7 +543,10 @@ export function createWindowManager({
       }
       // A quit writes now (the process may be gone before a timer runs).
       if (isQuitting()) persistNow()
-      else schedulePersist()
+      else {
+        schedulePersist()
+        if (!secondaries().length) onLastSecondaryClosed()
+      }
     })
 
     onWindowCreated(entry, { from })
@@ -518,7 +559,14 @@ export function createWindowManager({
   function markReady(entry) {
     if (!entry || entry.role !== 'secondary' || entry.ready) return
     entry.ready = true
+    flushPending(entry)
+  }
+  function flushPending(entry) {
     flushPendingReceive(entry)
+    if (entry.pendingOpen) {
+      showPaths(entry, entry.pendingOpen)
+      entry.pendingOpen = null
+    }
   }
   function flushPendingReceive(entry) {
     if (!entry.pendingReceive.length) return
@@ -528,9 +576,13 @@ export function createWindowManager({
     // it asks for its initial tabs / says app-ready.
     setImmediate(() => { for (const msg of queued) send(entry, 'tab:receive', msg) })
   }
-  function onMainReady() {
+  function onMainReady(state) {
     const main = mainEntry()
-    if (main) flushPendingReceive(main)
+    if (!main) return
+    main.opening.clear()
+    if (Array.isArray(state?.openPaths)) main.openPaths = cleanPaths(state.openPaths)
+    main.hasDocuments = state?.hasDocuments === true
+    flushPending(main)
   }
 
   function deliverTabs(entry, payloads, index = null) {
@@ -552,7 +604,7 @@ export function createWindowManager({
     traceQuit('secondary-cancelled', { wid: entry.wid })
   }
 
-  // The main window's close (or a quit) asks every secondary first: each
+  // An explicit quit asks every secondary first: each
   // flushes its session and reports its unsaved count; the main renderer's
   // one confirm then covers all of them. Windows that do not answer in 2 s
   // count 0.
@@ -654,6 +706,15 @@ export function createWindowManager({
     }
   }
 
+  function offsetBounds(source, offset = 32) {
+    let corner = { x: 100, y: 100 }
+    try {
+      const b = source.win.getNormalBounds()
+      corner = { x: b.x + offset, y: b.y + offset }
+    } catch { /* default corner */ }
+    return boundsAt(corner, sizeOf(source))
+  }
+
   async function dragEnd(source, token, info) {
     const drag = drags.get(token)
     if (!drag || drag.sourceWcId !== source.wcId) return { result: 'none' }
@@ -739,12 +800,7 @@ export function createWindowManager({
   ipcMain.handle('tab:toNewWindow', (event, payload) => {
     const source = entryOf(event)
     if (!source || !isPlainObject(payload)) return { ok: false }
-    let corner = { x: 100, y: 100 }
-    try {
-      const b = source.win.getNormalBounds()
-      corner = { x: b.x + 32, y: b.y + 32 }
-    } catch { /* default corner */ }
-    const created = createSecondary({ tabs: [payload], activeIndex: 0, bounds: boundsAt(corner, sizeOf(source)), focus: true, from: source })
+    const created = createSecondary({ tabs: [payload], bounds: offsetBounds(source), from: source })
     removeOpenPath(source, cleanPath(payload.path))
     trace('tab-to-new-window', { from: source.wid, to: created.wid })
     return { ok: true }
@@ -774,7 +830,6 @@ export function createWindowManager({
       const activePath = entry.session?.activePath
       result = { tabs, activeIndex: Math.max(0, tabs.findIndex((tab) => activePath && tab.path === activePath)) }
     }
-    markReady(entry)
     return result
   })
 
@@ -911,8 +966,12 @@ export function createWindowManager({
       // The main session itself stays in localStorage (minimd.session.v1);
       // only its open paths are kept, for routing.
       entry.openPaths = cleanPaths(state.openPaths)
+      entry.hasDocuments = state.hasDocuments === true
+      fileOpenMode = ['tabs', 'windows'].includes(state.fileOpenMode) ? state.fileOpenMode : 'smart'
       return
     }
+    // Do not overwrite a slow initial read with the empty first render.
+    if (entry.role !== 'secondary' || !entry.ready) return
     const tabs = cleanTabs(state.tabs)
     entry.session = { tabs, activePath: cleanPath(state.activePath) }
     entry.openPaths = Array.isArray(state.openPaths)
@@ -921,26 +980,22 @@ export function createWindowManager({
     schedulePersist()
   })
 
-  // A window about to open files (file tree, Ctrl+O, a link, a drop): a file
-  // already open in ANOTHER window is shown there instead (that window is
-  // focused, its tab activated) — the same document is never open twice.
-  // Returns the paths the asking window should open itself.
-  ipcMain.handle('window:claimPaths', (event, paths) => {
+  ipcMain.handle('window:claimPaths', (event, paths, intent) => {
     const asker = entryOf(event)
-    const list = cleanPaths(paths)
-    if (!asker) return list
-    const own = []
-    const groups = new Map()
-    for (const path of list) {
-      const key = pathKey(path)
-      const holder = [...entries.values()].find((entry) => entry.wcId !== asker.wcId && alive(entry.win) && isReady(entry) &&
-        entry.openPaths.some((p) => pathKey(p) === key))
-      if (!holder) { own.push(path); continue }
-      if (!groups.has(holder)) groups.set(holder, [])
-      groups.get(holder).push(path)
-    }
-    deliverOpenPaths([...groups.entries()])
-    return own
+    if (!asker || asker.role === 'settings') return []
+    return routeOpenPaths(asker, paths, intent === 'internal' || intent === 'local' ? intent : 'check')
+  })
+
+  // Release the in-flight claim even if the read failed. A successful read
+  // owns the path immediately, before the next debounced session snapshot.
+  ipcMain.on('window:openResult', (event, file, ok, recent) => {
+    const entry = entryOf(event)
+    const path = cleanPath(file)
+    if (!entry || entry.role === 'settings' || !path) return
+    entry.opening.delete(pathKey(path))
+    if (ok === true) addOpenPath(entry, path)
+    else removeOpenPath(entry, path)
+    if (entry.role === 'secondary' && recent === true) send(mainEntry(), 'window:recent', { path, ok: ok === true })
   })
 
   ipcMain.on('app:quit-prepared', (event, info) => onQuitPrepared(entryOf(event), info))
@@ -965,8 +1020,7 @@ export function createWindowManager({
     anyFocused,
     hideSecondaries,
     showHiddenSecondaries,
-    planOpenPaths,
-    deliverOpenPaths,
+    openExternal,
     sendMenu,
     markReady: (event) => markReady(entryOf(event)),
     onMainReady,

@@ -11,8 +11,8 @@ import { keybindingMatchesEvent } from '../lib/commands/keybinding-normalize.js'
 // corner button rendered by App.
 //
 // Edge reveal (desktop): the pointer at the top, bottom or left window edge
-// slides ALL the shell in over the document — top bar (tabs), status bar,
-// activity bar + open sidebar. The pointer has to rest at the edge briefly:
+// slides ALL the shell in over the document — top bar (navigation and tabs),
+// status bar and open sidebar. The pointer has to rest at the edge briefly:
 // on its way to the Dock or the menu bar it only crosses the edge and leaves
 // the window, which reveals nothing. The document slides right just enough
 // to clear the sidebar (a transform: no re-layout), and back when the bars
@@ -54,7 +54,7 @@ const HIDE_DELAY_MS = 450
 // Space kept between the revealed sidebar and the document text.
 const CLEARANCE_PX = 24
 
-const REVEAL_PARTS = '.topbar, .statusbar, .activity-bar, .pane-left, .pane-left-resizer'
+const REVEAL_PARTS = '.topbar, .statusbar, .pane-left, .pane-left-resizer'
 
 // Menus opened from a revealed bar (tab context menu, palette-style menus)
 // keep it out until they close.
@@ -76,8 +76,7 @@ function revealRoom() {
   const centre = document.querySelector('.app .pane-center')
   if (!centre) return null
   const pane = document.querySelector('.app .pane-left:not(.collapsed)')
-  const activity = document.querySelector('.app .activity-bar')
-  const cover = (activity?.offsetWidth || 0) + (pane?.offsetWidth || 0)
+  const cover = pane?.offsetWidth || 0
   const text = [...centre.querySelectorAll('.ProseMirror, textarea.source-editor')].find((node) => node.offsetParent)
   if (!text) return { centre, cover, shift: 0, inset: 0 }
   // Without what is applied right now (the slide animates: read its current
@@ -91,7 +90,7 @@ function revealRoom() {
   const rect = text.getBoundingClientRect()
   const left = rect.left - moved - inset + (parseFloat(getComputedStyle(text).paddingLeft) || 0)
   const right = rect.right - moved - inset
-  const shift = Math.max(0, Math.round(cover + CLEARANCE_PX - left))
+  const shift = cover ? Math.max(0, Math.round(cover + CLEARANCE_PX - left)) : 0
   if (shift && right + shift > window.innerWidth) return { centre, cover, shift: 0, inset: cover }
   return { centre, cover, shift, inset: 0 }
 }

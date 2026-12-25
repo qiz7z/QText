@@ -31,6 +31,7 @@ const PASSWORD = '手机官方同步 pass 2026'
 const ok = (line) => console.log(`  ✓ ${line}`)
 const fakeSafeStorage = {
   isEncryptionAvailable: () => true,
+  getSelectedStorageBackend: () => 'gnome_libsecret',
   encryptString: (text) => Buffer.from(Buffer.from(text).toString('base64')),
   decryptString: (buffer) => Buffer.from(buffer.toString(), 'base64').toString()
 }

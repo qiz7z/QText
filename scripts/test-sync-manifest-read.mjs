@@ -23,6 +23,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const PASSWORD = '正确的马 battery staple'
 const safeStorage = {
   isEncryptionAvailable: () => true,
+  getSelectedStorageBackend: () => 'gnome_libsecret',
   encryptString: (text) => Buffer.from(text, 'utf8'),
   decryptString: (buffer) => buffer.toString('utf8')
 }

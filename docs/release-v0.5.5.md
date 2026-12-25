@@ -54,4 +54,4 @@
 
 ---
 
-**Full changelog**: https://github.com/BND-1/horseMD/compare/v0.5.2...v0.5.5
+**Full changelog**: https://github.com/qiz7z/QText/compare/v0.5.2...v0.5.5

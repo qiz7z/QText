@@ -37,7 +37,7 @@ await writeFile(files.f, '# Zeta\n\nend F\n')
 
 const app = await launchBuiltElectron({
   profileDir: join(root, 'profile'), cleanProfile: false,
-  port: 28900 + process.pid % 300, appArgs: [...Object.values(files), '--qtext-input-trace']
+  port: 28900 + process.pid % 300, appArgs: ['--tabs', ...Object.values(files), '--qtext-input-trace']
 })
 const editor = "[...document.querySelectorAll('.ProseMirror')].find(e => e.offsetParent)"
 const textarea = "[...document.querySelectorAll('textarea.source-editor')].find(e => e.offsetParent)"

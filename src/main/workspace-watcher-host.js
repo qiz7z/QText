@@ -13,9 +13,14 @@ const post = (message) => {
   try { port.postMessage(message) } catch { /* parent gone */ }
 }
 
-// A JavaScript error in one folder's watch must not stop the others.
-process.on('uncaughtException', (error) => post({ event: 'host-error', message: error?.message || String(error) }))
-process.on('unhandledRejection', (reason) => post({ event: 'host-error', message: reason?.message || String(reason) }))
+// Fatal host errors terminate this isolated process. The main process supervises
+// it and restores every registered folder watch after it exits.
+process.on('uncaughtExceptionMonitor', (error, origin) => {
+  post({ event: 'host-fatal-error', message: String(origin) + ': ' + (error?.stack || error) })
+})
+process.on('unhandledRejection', (reason) => {
+  throw reason instanceof Error ? reason : new Error(String(reason))
+})
 
 port.on('message', ({ data }) => {
   if (!data || typeof data !== 'object') return

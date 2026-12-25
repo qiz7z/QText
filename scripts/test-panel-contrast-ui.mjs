@@ -2,7 +2,7 @@
 // report 2026-12-12: the buttons of the table's menu could hardly be seen on
 // a dark theme). Crepe draws its icons with --crepe-color-outline, which was
 // mapped to our border colour; #33 had fixed only the selection toolbar.
-// In the 6 built-in themes and three custom ones (a dark page over the light
+// In the 7 built-in themes and three custom ones (a dark page over the light
 // and over the dark base theme, a light page over the dark one) each panel is
 // opened with the real mouse; every icon needs 3:1 and every text 4.5:1
 // (WCAG) on what is painted behind it; disabled items and shortcuts 2:1 / 3:1.
@@ -33,7 +33,7 @@ await writeFile(file, [
 ].join('\n'))
 
 const LOOKS = [
-  ...['light', 'dark', 'morandi', 'morandi-rose', 'morandi-blue', 'morandi-dark'].map((theme) => ({ theme, label: theme })),
+  ...['light', 'dark', 'warm', 'morandi', 'morandi-rose', 'morandi-blue', 'morandi-dark'].map((theme) => ({ theme, label: theme })),
   { theme: 'light', customTheme: 'one-dark.css', label: 'one-dark-on-light' },
   { theme: 'dark', customTheme: 'one-dark.css', label: 'one-dark-on-dark' },
   { theme: 'dark', customTheme: 'paper.css', label: 'paper-on-dark' }
@@ -410,7 +410,7 @@ try {
   }
   if (failures.length) for (const f of failures) console.log(`  ${f.look} · ${f.panel} · ${f.name}: ${f.ratio} < ${f.need} (${f.colour} on ${f.behind})`)
   assert.equal(failures.length, 0, `${failures.length} of ${checked} icons / texts are hard to see`)
-  console.log(`PASS panel contrast: ${checked} icons and texts in ${Object.keys(PANELS).length} panels × ${LOOKS.length} themes (6 built-in, 3 custom) readable`)
+  console.log(`PASS panel contrast: ${checked} icons and texts in ${Object.keys(PANELS).length} panels × ${LOOKS.length} theme(s) readable`)
 } finally {
   await stopBuiltElectron(app)
   await rm(root, { recursive: true, force: true })

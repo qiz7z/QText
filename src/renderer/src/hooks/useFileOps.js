@@ -40,21 +40,26 @@ import { useWorkspace } from './useWorkspace.js'
 // Every successful save → automatic sync of its folder (hooks/useAutoSync.js).
 const notifySaved = (path) => window.dispatchEvent(new CustomEvent('hm:file-saved', { detail: { path } }))
 
+const documentKey = (path) => {
+  const normalized = (path || '').replace(/\\/g, '/')
+  return window.api?.platform === 'win32' ? normalized.toLowerCase() : normalized
+}
+
 // 最近打开 (Home): `fp` first, at most 8 — every open, and a reopened tab.
 export function rememberRecentPath(setRecents, fp) {
-  const n = fp.replace(/\\/g, '/')
+  const n = documentKey(fp)
   setRecents((prev) =>
     [
       { path: fp, name: baseName(fp), dir: dirName(fp), openedAt: Date.now() },
-      ...prev.filter((r) => (r.path || '').replace(/\\/g, '/') !== n)
+      ...prev.filter((r) => documentKey(r.path) !== n)
     ].slice(0, 8)
   )
 }
 
 // A file that is gone leaves 最近打开.
 export function forgetRecentPath(setRecents, fp) {
-  const n = fp.replace(/\\/g, '/')
-  setRecents((prev) => prev.filter((r) => (r.path || '').replace(/\\/g, '/') !== n))
+  const n = documentKey(fp)
+  setRecents((prev) => prev.filter((r) => documentKey(r.path) !== n))
 }
 
 // Cmd/Ctrl+S under auto-save: say twice that it is not needed, then stay quiet.
@@ -110,38 +115,41 @@ export function useFileOps({
   const { bumpRefresh } = workspace
 
   // --------------------------- open files --------------------------
-  const openPaths = useCallback(async (paths, silent = false) => {
+  const openPaths = useCallback(async (paths, { silent = false, local = false, routed = false } = {}) => {
     if (!paths || !paths.length) return
-    // Multi-window: a file already open in another window is shown there
-    // (main focuses it) instead of being opened a second time here.
-    if (window.api?.claimPaths && paths.some((p) => !tabsRef.current.some((t) => t.path === p))) {
+    // Main has already chosen a destination for OS events and initial tabs.
+    // Never send these back through the new-window policy.
+    if (!routed && window.api?.claimPaths) {
       try {
-        const own = await window.api.claimPaths(paths)
-        if (Array.isArray(own)) paths = paths.filter((p) => own.includes(p) || tabsRef.current.some((t) => t.path === p))
+        const own = await window.api.claimPaths(paths, silent || local ? 'local' : 'internal')
+        if (Array.isArray(own)) paths = own
       } catch { /* main unavailable: open here */ }
       if (!paths.length) return
     }
     let lastId = null
     const seen = new Set()
-    const remember = (fp) => rememberRecentPath(setRecents, fp)
+    const remember = (fp) => {
+      rememberRecentPath(setRecents, fp)
+      window.api.reportOpenResult?.(fp, true, !silent)
+    }
     for (const path of paths) {
-      const norm = path.replace(/\\/g, '/')
+      const norm = documentKey(path)
       if (seen.has(norm)) continue // dedupe within this call
       seen.add(norm)
       // Synchronous check against the live tab list (no setState race).
-      const existing = tabsRef.current.find((t) => (t.path || '').replace(/\\/g, '/') === norm)
+      const existing = tabsRef.current.find((t) => documentKey(t.path) === norm)
       if (existing) {
         lastId = existing.id
-        remember(path)
+        remember(existing.path)
         continue
       }
       try {
         const { content, mtimeMs } = await window.api.readFile(path)
         // Re-check after the await in case a concurrent open added this path.
-        const concurrent = tabsRef.current.find((t) => (t.path || '').replace(/\\/g, '/') === norm)
+        const concurrent = tabsRef.current.find((t) => documentKey(t.path) === norm)
         if (concurrent) {
           lastId = concurrent.id
-          remember(path)
+          remember(concurrent.path)
           continue
         }
         const id = genId()
@@ -149,7 +157,7 @@ export function useFileOps({
         // Restore the last caret/viewport (issue #111) only when the file's
         // length still matches the saved snapshot — an externally changed file
         // must never map a stale offset onto new text.
-        const savedPosition = getSavedDocPosition(norm)
+        const savedPosition = getSavedDocPosition(path)
         const positionMatches = savedPosition && savedPosition.len === content.length
         const newTab = {
           id,
@@ -172,6 +180,7 @@ export function useFileOps({
         // recents list so the dead link disappears, and show a friendly message
         // instead of the raw IPC error.
         const missing = e?.message?.includes('ENOENT')
+        window.api.reportOpenResult?.(path, false, !silent)
         forgetRecentPath(setRecents, path)
         // Startup restore skips missing files quietly; an explicit open (clicking
         // a Recent, File > Open) still tells the user what happened.
@@ -195,7 +204,7 @@ export function useFileOps({
     const onOpenDocument = async (event) => {
       const { path, anchor } = event.detail || {}
       if (!path) return
-      await openPaths([path])
+      await openPaths([path], { local: !!anchor })
       if (!anchor) return
       const norm = path.replace(/\\/g, '/')
       for (let i = 0; i < 80 && !cancelled; i++) {
@@ -852,7 +861,7 @@ export function useFileOps({
   // an editor. Focus it and wait for the shared rendered snapshot before opening
   // a PDF/HTML studio. Pandoc consumes the current Markdown instead.
   const resolveExportTab = useCallback(async (path) => {
-    await openPaths([path])
+    await openPaths([path], { local: true })
     const norm = (path || '').replace(/\\/g, '/')
     return tabsRef.current.find((tab) => (tab.path || '').replace(/\\/g, '/') === norm) || null
   }, [openPaths, tabsRef])

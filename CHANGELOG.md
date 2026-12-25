@@ -4,7 +4,140 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [1.0.0] - 2026-12-17
+## [1.0.24] - 2026-12-25
+
+### Changed
+
+- 桌面主窗口把侧栏开关、文件浏览器、大纲、全局搜索和设置集中到顶栏右侧。左侧保留 QText 标志、文档标签和新建按钮。侧栏仍在左侧展开。
+
+## [1.0.23] - 2026-12-25
+
+### Changed
+
+- 桌面主窗口将文件浏览器、大纲和全局搜索移到顶栏左侧，设置齿轮移到顶栏右侧。收起侧栏后不再保留左侧图标列，编辑区和状态栏可用整个窗口宽度。全屏时从窗口边缘调出同一组按钮。
+
+## [1.0.22] - 2026-12-25
+
+### Changed
+
+- 新增默认浅色主题「清墨」，采用白色正文、灰绿色侧栏和墨绿色强调色。原「暖光」仍可在「设置 → 外观」中选择，保留深色模式、第三方主题和已有排版设置。
+- 桌面主窗口把文件、大纲、搜索放在侧栏顶部，收起后保留图标栏。新建按钮紧跟标签，状态栏简写路径，窄窗口自动收起部分文字。
+- 桌面首页集中展示新建、打开和最近文件；设置页新增当前分区标题。
+
+## [1.0.21] - 2026-12-25
+
+### Added
+
+- 桌面版在「设置 → 通用 → 窗口」新增文件打开方式。默认「智能」从系统双击时分窗、在应用内打开时用标签，也可以固定为「多标签」或「独立窗口」。重复打开会回到原窗口。
+- 多个文档窗口可分别关闭；退出应用仍会统一检查未保存的修改，重启时按会话恢复设置保留原有窗口和标签分组。
+
+## [1.0.20] - 2026-12-25
+
+### Fixed
+
+- 修复源码查找时快速点击「下一个」或「上一个」后，延迟刷新将当前结果跳回首项的问题。
+
+## [1.0.19] - 2026-12-25
+
+### Fixed
+
+- 修复自定义主题下独立 HTML 区块前后出现多余空行的问题，保留主题自身的间距。
+
+## [1.0.18] - 2026-12-25
+
+### Fixed
+
+- 收紧富文本列表项和嵌套列表的间距，去掉每项额外的上下内边距，让行间距调整更明显，并同步外观设置预览。
+
+## [1.0.17] - 2026-12-24
+
+### Fixed
+- Windows 桌面和 Markdown 文件图标增加常用缩放尺寸，减少二次缩放造成的模糊。
+
+## [1.0.16] - 2026-12-15
+
+### Fixed
+- 标题快捷键支持切换：在当前标题上再次按对应快捷键可恢复为普通段落；不同级别标题之间仍可正常切换。
+
+## [1.0.15] - 2026-12-15
+
+### Fixed
+- 修复从 Slack 等应用粘贴编号列表并保存时，Milkdown 列表间距属性类型不一致导致源码同步失败的问题；保留列表、粗体与空代码块内容。
+
+## [1.0.14] - 2026-12-15
+
+### Fixed
+- Windows 卸载和更新按实际打包文件清单逐个清理，不再使用通配符或递归删除目录，保留安装目录各层级中用户额外存放的文件。旧版本更新前仍应备份安装目录中的个人文件，因为可能先执行旧卸载器。
+- 清理公开文档、测试夹具和发布链接中的旧仓库与个人路径残留；MIT 许可证中的法定版权声明保留。
+
+## [1.0.13] - 2026-12-15
+
+### Fixed
+- Windows 更新安装会正确初始化并保留“新建 Markdown 文件”选项；同时从合并后的文件关联视图读取当前 .md ProgID，避免功能在已有安装上被跳过。
+
+## [1.0.12] - 2026-12-15
+
+### Fixed
+- Windows 安装器将“新建 Markdown 文件”模板注册到 `.md` 当前 ProgID 对应的 ShellNew 子项，资源管理器可正确读取；保留现有默认打开应用，卸载按所有权清理。
+
+## [1.0.11] - 2026-12-15
+
+### Fixed
+- Windows 安装器现在同时在 `.md` 扩展名和其当前 ProgID 下注册“新建 Markdown 文件”，保留原有默认打开应用；卸载时按所有权记录清理新增项。
+## [1.0.10] - 2026-12-15
+
+### Fixed
+- Windows 安装器首次安装时默认勾选“新建 Markdown 文件”菜单；选择状态与注册表所有权分开保存，更新保留选择，卸载仅清理 QText 创建的项目。
+
+## [1.0.9] - 2026-12-15
+
+### Added
+- Windows 安装向导增加可选的资源管理器“新建 Markdown 文件”右键菜单项；卸载时只清理 QText 创建的注册表值。
+
+## [1.0.8] - 2026-12-15
+
+### Added
+- 字体设置增加宋体和 Times New Roman 快捷选项；按系统已安装字体使用，并为其他平台提供衬线字体回退。
+
+## [1.0.7] - 2026-12-15
+
+### Fixed
+- 应用和 Markdown 文件图标生成时启用高质量缩放滤镜，减少不同尺寸位图的锯齿和发虚。Windows ICO 保留 256×256 最大图层，macOS ICNS 保留 1024×1024 图层。
+
+## [1.0.6] - 2026-12-15
+
+### Changed
+- Windows 和 macOS 的 Markdown 文档现在使用独立的纸张与 `#` 图标，与 QText 应用图标区分；Windows 安装器仅添加“打开方式”注册，不更改默认应用。
+
+## [1.0.5] - 2026-12-15
+
+### Reliability
+- 主进程和文件监视隔离进程不再吞掉未捕获异常或未处理拒绝；主进程按 Node 默认策略退出，监视进程退出后由监督器重新创建并恢复文件夹监视。
+
+## [1.0.4] - 2026-12-15
+
+### Security
+- 同步凭据改用 Electron 异步系统安全存储；Linux 未启用 GNOME Keyring 或 KWallet 时拒绝保存密钥，避免落入弱保护后端。
+- 密钥轮换按异步解密 API 的重试语义处理，不自行覆写现有密文。
+
+## [1.0.3] - 2026-12-15
+
+### Security
+- 文件、目录、历史记录、工作区搜索、同步和图片附件 IPC 仅允许访问用户选择或明确授权的文件夹；路径校验会解析符号链接并阻止越出授权目录。
+- 旧会话首次访问未记录的文件夹时显示原生授权对话框；授权结果保存在用户数据目录，支持后续会话恢复。
+
+## [1.0.2] - 2026-12-15
+
+### Security
+- 主进程所有 renderer IPC 入口统一校验已注册的 QText 窗口和主框架，拒绝子框架及无来源帧的请求。
+
+## [1.0.1] - 2026-12-15
+
+### Security
+- 升级 Electron、ProseMirror、DOMPurify、Mermaid、KaTeX、XML parser、Capacitor 与构建工具依赖至安全修复版本。生产依赖 npm audit 无已知漏洞。
+- CI、Release 与 Windows 构建切换到 Node 22（Electron 45 所需版本）。
+
+## [1.0.0] - 2026-12-15
 
 ### Fixed
 - 保存过程中的新输入会被保留；写盘前检查外部修改，降低并发保存覆盖风险。
@@ -13,7 +146,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - 升级指南站点 Vite 至修复版本，依赖审计无高危或严重漏洞。
 - 修复 Windows GitHub Actions 发布参数，确保正式发布可完成。
 
-## [0.14.21] - 2026-12-16
+## [0.14.21] - 2026-12-15
 
 - 0.14.21 Windows 文件被短暂占用时先重试直接替换，减少保存期间文件名暂时不可用的情况。
 - 0.14.20 修复从全局搜索跳转后，文档查找框抢走后续输入的问题。输入新关键词时会清除上一轮的结果。
@@ -58,7 +191,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - **云同步丢失空文件夹**：以前同步只处理文件，空文件夹不会出现在另一台设备上。S3 没有「文件夹」的概念，现在空文件夹以一个以 `/` 结尾的空对象（如 `空文件夹/`，AWS 控制台、rclone 等工具都这样表示文件夹）上传，WebDAV 则创建真正的目录；只有最里层的空文件夹需要上传，有文件的文件夹随文件自动出现，不多占上传次数。删除只会删「空」文件夹：本机删掉空文件夹后，另一台设备上它仍是空的才会删除；里面有了文件的文件夹绝不会被删。注意：实测数据胶囊删除 `文件夹/` 时会把里面的文件一起删掉（标准 S3 不会），所以删除云端空文件夹前一定先确认里面确实没有东西，否则不删。空文件（0 字节）以前就能同步，这次用真实数据胶囊也验证了。
-- **deepin 25 等系统上 .deb 安装失败「Invalid cross-device link」**（#157）：正式安装包里 `/opt/QText/resources/icons/32x32.png` 被打成了指向 `/usr/share/icons/.../horse.png` 的硬链接（electron-builder 在 CI 上复制同一个源文件时默认用硬链接），而 deepin 把 `/opt` 单独挂载，硬链接不能跨文件系统，dpkg 中途失败。发布流程现在关闭硬链接（`USE_HARD_LINKS=false`），并在发布前检查 .deb 和 Arch 包里不能有硬链接。已在 Ubuntu 上模拟 `/opt` 单独挂载验证：旧方式打的包复现同样的错误，新包正常安装。
+- **deepin 25 等系统上 .deb 安装失败「Invalid cross-device link」**（#157）：正式安装包里 `/opt/QText/resources/icons/32x32.png` 被打成了指向 `/usr/share/icons/.../qtext.png` 的硬链接（electron-builder 在 CI 上复制同一个源文件时默认用硬链接），而 deepin 把 `/opt` 单独挂载，硬链接不能跨文件系统，dpkg 中途失败。发布流程现在关闭硬链接（`USE_HARD_LINKS=false`），并在发布前检查 .deb 和 Arch 包里不能有硬链接。已在 Ubuntu 上模拟 `/opt` 单独挂载验证：旧方式打的包复现同样的错误，新包正常安装。
 - **macOS 上图床上传报「picgo: command not found」**（#160）：从访达或程序坞打开的 Mac 应用拿不到终端里的 PATH（只有 /usr/bin、/bin），用 npm / Homebrew / nvm 装的 `picgo` 找不到，`picgo` 依赖的 `node` 也找不到。现在上传命令会使用用户登录 shell 的 PATH（和 Typora、VS Code 一样），并补上 Homebrew、npm、nvm、Volta、~/.local/bin 等常见目录。命令确实不存在时，报错会提示用 `which` 查看完整路径填进设置。
 - **在富文本里输入 `<xxx>` 这类 HTML 标签，保存时会被加上反斜杠 `\<xxx>`，不会显示成 HTML**（用户反馈；以前要到源码模式删掉反斜杠才行）：现在和 Typora 一样，输入完标签的 `>` 就按 HTML 处理——成对标签（如 `<span style="color:red">红</span>`）在输入结束标签时整体生效，`<br>`、`<img …>`、`<kbd>…</kbd>` 等直接生效，保存时原样写入。在 `<font>` 里输入的标签留在 `<font>` 里。行内代码、代码块、`<https://…>` 自动链接不受影响；输入后不想要，按 Cmd/Ctrl+Z 撤销即可。
 - **在含 `_…_` 的行内代码后面打字会吞字、并把前面一大段变成斜体**（例如 `` `_<font>equals()</font>_` `` 后面）：Milkdown 的下划线斜体输入规则少了「只看刚输入的内容」的限制，只要光标前面任何地方有 `_x_` 就会触发。现在只在输入结尾的 `_` 时生效，并且不会进入行内代码。
@@ -87,7 +220,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [0.13.251] - 2026-10-20
 
 ### Added
-- **Arch Linux 安装包**（#153）：Release 新增 `horse-x.x.x-x86_64.pkg.tar.xz`，Arch / Manjaro 等用 `sudo pacman -U ./horse-…pkg.tar.xz` 安装，依赖从官方仓库自动补齐（electron-builder 默认依赖里的 `http-parser`、`libappindicator-gtk3` 已不在 Arch 仓库，会导致安装失败，已按程序实际链接的库重写）。和 .deb 一样，安装时把 chrome-sandbox 设为 root 所有的 SUID，并创建 `horse` 命令。发布流程会在干净的 Arch 容器里安装并启动一次，确认窗口能打开。
+- **Arch Linux 安装包**（#153）：Release 新增 `qtext-x.x.x-x86_64.pkg.tar.xz`，Arch / Manjaro 等用 `sudo pacman -U ./qtext-…pkg.tar.xz` 安装，依赖从官方仓库自动补齐（electron-builder 默认依赖里的 `http-parser`、`libappindicator-gtk3` 已不在 Arch 仓库，会导致安装失败，已按程序实际链接的库重写）。和 .deb 一样，安装时把 chrome-sandbox 设为 root 所有的 SUID，并创建 `horse` 命令。发布流程会在干净的 Arch 容器里安装并启动一次，确认窗口能打开。
 - **导出 MediaWiki**（类似 Typora 的「导出 › MediaWiki」）：「文件 › 通过 Pandoc 导出」、文件树右键「导出」和命令面板新增 MediaWiki（`.wiki`），标题、加粗、链接、列表、表格、代码块和公式都转成 wiki 语法。需要本机安装 Pandoc，与其他 Pandoc 导出相同。
 - **代码块可以填任意语言**：语言列表里找不到的小众语言，现在在语言搜索框里输入名字后按 Enter（或点击下方的「使用「…」」）即可指定，保存为 ```` ```名字 ````。列表认识的名字和别名（如 `py`、`js`）照常高亮，并按你输入的原样保存。
 
@@ -453,12 +586,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 `0.13.29` 汇总 `v0.12.62` 之后的桌面开发测试版本，重点收敛源码 / 富文本一致性，并补齐长文档写作与常用编辑操作。
 
 ### Added
-- **源码 + 预览双栏**（[#107](https://github.com/BND-1/horseMD/issues/107)）— 桌面 Markdown 可在左侧编辑源码、右侧查看只读富文本，支持按内容锚点联动滚动、分隔线调宽和一键关闭预览。
+- **源码 + 预览双栏**（[#107](https://github.com/qiz7z/QText/issues/107)）— 桌面 Markdown 可在左侧编辑源码、右侧查看只读富文本，支持按内容锚点联动滚动、分隔线调宽和一键关闭预览。
 - **桌面拖入打开** — 从 Finder / 文件资源管理器拖入一个或多个文件会分别打开为标签；拖入文件夹会加入多根工作区；富文本正文中的图片拖放仍保持插图语义。
-- **文档位置记忆**（[#111](https://github.com/BND-1/horseMD/issues/111)）— 重开文档恢复上次光标与滚动位置；外部修改导致长度变化时不套用旧位置。
+- **文档位置记忆**（[#111](https://github.com/qiz7z/QText/issues/111)）— 重开文档恢复上次光标与滚动位置；外部修改导致长度变化时不套用旧位置。
 
 ### Changed
-- **表格和代码块操作** — Markdown 表格单击单元格即可编辑；代码块使用贴左、全高、不透明的行号栏，PDF 导出同步保留行号（[#109](https://github.com/BND-1/horseMD/issues/109) 第 1、2 点；PDF 背景可配置未纳入本次）。
+- **表格和代码块操作** — Markdown 表格单击单元格即可编辑；代码块使用贴左、全高、不透明的行号栏，PDF 导出同步保留行号（[#109](https://github.com/qiz7z/QText/issues/109) 第 1、2 点；PDF 背景可配置未纳入本次）。
 - **原生 HTML 表格布局** — 固定宽度和 `width="100%"` 表格跟随正文宽度收缩，窄排版下不再裁切或撑宽页面。
 - **本地链接与保存反馈** — 支持 POSIX / Windows / UNC / `file://` / 相对 Markdown 链接；富文本真实编辑后立即显示未保存状态。
 - **行内代码输入** — 只有完整输入 `` `内容` `` 后才渲染，闭合后光标默认在代码外；已有代码可用方向键自然移出首尾边界。
@@ -515,7 +648,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [0.12.62] - 2026-08-02
 
 ### Fixed
-- **富文本修改无法保存（[#105](https://github.com/BND-1/horseMD/issues/105)）** — 修复富文本中修改或删除内容后点击保存，源码视图、磁盘文件或关闭重开仍回到旧内容的问题。保存与导出现在强制从当前 ProseMirror 文档序列化，而非读取可能尚未被异步通知更新的 Markdown 缓存；已删除内容不会“复活”。
+- **富文本修改无法保存（[#105](https://github.com/qiz7z/QText/issues/105)）** — 修复富文本中修改或删除内容后点击保存，源码视图、磁盘文件或关闭重开仍回到旧内容的问题。保存与导出现在强制从当前 ProseMirror 文档序列化，而非读取可能尚未被异步通知更新的 Markdown 缓存；已删除内容不会“复活”。
 - **长文档 Mermaid 永久加载** — 修复打开含多张 Mermaid 图的 Markdown 时，长流程图可能永久停在“正在渲染图表…”的问题。CodeMirror 会虚拟化长代码块，旧实现错误地只读取当前可见的部分 `.cm-line`，导致图表源码被截断；现在预览与编辑刷新均从完整 ProseMirror `code_block` 取源，并统一处理 CRLF/LF。多图实际渲染改为串行队列，避免竞争 Mermaid 的模块级状态；原始 Markdown 不会被修改。
 
 ## [0.12.61] - 2026-08-02
@@ -538,7 +671,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **导出内容安全边界** — PDF 与 HTML 共用的结构化文档快照会移除脚本、内嵌网页、对象、表单、事件处理器和 `javascript:` 地址；HTML 额外使用严格 CSP 和无脚本预览沙箱。
 
 ### Fixed
-- **长文档模式切换定位（[#104](https://github.com/BND-1/horseMD/issues/104)）** — 修复富文本段落含行内公式时切换源码会把光标映射到无关段落，以及在 400KB+ 文档中只滚动阅读后切源码偶发回到顶部、切换准备过慢的问题。Markdown 与 ProseMirror 现在用一致的 atom 忽略投影锁定公式所在段落，再以完整字符/atom 序列定位段内光标；无可见光标的阅读切换不再重新解析并映射整篇文档，只用可见视口锚点恢复位置。真实 489KB 长文档验证已覆盖。
+- **长文档模式切换定位（[#104](https://github.com/qiz7z/QText/issues/104)）** — 修复富文本段落含行内公式时切换源码会把光标映射到无关段落，以及在 400KB+ 文档中只滚动阅读后切源码偶发回到顶部、切换准备过慢的问题。Markdown 与 ProseMirror 现在用一致的 atom 忽略投影锁定公式所在段落，再以完整字符/atom 序列定位段内光标；无可见光标的阅读切换不再重新解析并映射整篇文档，只用可见视口锚点恢复位置。真实 489KB 长文档验证已覆盖。
 - **列表转换源码丢失与内容合并** — 修复富文本中把有序列表右键转为无序列表后，切换源码可能丢失新 marker、把嵌套紧凑列表插入空行/改缩进，以及转换后立即输入的文字被合并或保存后重开结构改变的问题。转换现在在 ProseMirror dispatch 前建立确定快照，只写回当前层级真正变化的 marker；随后输入作为独立局部文字差分提交，不再用 Crepe 的整棵 canonical 列表覆盖用户原文。新增逐字符输入、源码逐字节、真实保存和全新进程重开回归。
 - **长代码块复制截断** — 修复超过约 50 行的代码块点击“复制”后，只得到 CodeMirror 当前虚拟渲染的约 30–65 行、丢失后半段的问题。复制链路现在从完整 ProseMirror `code_block` 读取内容，并按文档中的代码块顺序提供完整节点兜底，不再读取虚拟 `.cm-line` DOM；新增 120 行 `settings.json` 原生系统剪贴板回归。
 - **PDF 导出目录记忆链路** — 修复 PDF Studio 创建预览时遗漏源文件路径，导致 PDF 实际按“未命名文档”使用全局目录、与 HTML/Pandoc 的按文件记忆语义不一致的问题；文件树右键导出也会传递对应文件路径。导出偏好首次并发读取与连续写入改为共享加载任务和串行写队列，避免罕见的空缓存与偏好文件竞争。
@@ -556,10 +689,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - **PDF 正文字号** — PDF 导出中心新增 8–24pt 正文字号设置，默认 11pt、步进 0.5pt；标题、表格、代码和间距继续使用相对单位随正文等比调整。原“内容缩放”更名为“整体缩放”，用于同时缩放文字、图片、图表和页面留白，避免与正文字号混淆。
 - **源码单换行显示** — 富文本默认按原位置显示 Markdown 段落内的普通单换行，适配从其他编辑器打开的紧凑报告和逐行字段，同时不插入空行、不写入 `<br>`、不修改用户源文件。“设置 → 编辑器 → 编辑”可关闭该显示偏好；Enter 仍创建标准段落，Shift+Enter 仍创建显式硬换行。
-- **标题间距设置（[#96](https://github.com/BND-1/horseMD/issues/96)）** — “设置 → 外观”和底部“排版”面板新增独立标题间距控制，可在紧凑、较紧、标准和宽松档位之间切换并细调；只改变 H1–H6 周围留白，不连带修改正文、列表或代码块间距。
-- **可选会话恢复（[#98](https://github.com/BND-1/horseMD/issues/98)）** — “设置 → 通用 → 启动”可关闭“恢复上次打开的文档”。关闭后不再自动恢复历史文件和未保存草稿，但 Finder、资源管理器、命令行或文件关联显式打开的文档仍会正常打开。
+- **标题间距设置（[#96](https://github.com/qiz7z/QText/issues/96)）** — “设置 → 外观”和底部“排版”面板新增独立标题间距控制，可在紧凑、较紧、标准和宽松档位之间切换并细调；只改变 H1–H6 周围留白，不连带修改正文、列表或代码块间距。
+- **可选会话恢复（[#98](https://github.com/qiz7z/QText/issues/98)）** — “设置 → 通用 → 启动”可关闭“恢复上次打开的文档”。关闭后不再自动恢复历史文件和未保存草稿，但 Finder、资源管理器、命令行或文件关联显式打开的文档仍会正常打开。
 - **正文块转列表** — 桌面富文本中，右键正文段落并悬停“转换为”即可直接转换为有序列表、无序列表或未勾选的待办清单；操作以右键所在段落为准。
-- **跟随系统主题（[#95](https://github.com/BND-1/horseMD/issues/95)）** — 可在“设置 → 外观”开启跟随系统外观，并分别指定日间和夜间使用的内置主题；默认配对为暖光与暖夜，系统切换后即时生效。
+- **跟随系统主题（[#95](https://github.com/qiz7z/QText/issues/95)）** — 可在“设置 → 外观”开启跟随系统外观，并分别指定日间和夜间使用的内置主题；默认配对为暖光与暖夜，系统切换后即时生效。
 
 ### Changed
 - **表格内容自适应列宽** — 未手动调整的 Markdown 表格会综合表头和所有单元格内容分配列宽，短编号列保持紧凑、长说明列获得更多空间，不再默认等分。用户长按边界拖动后才切换为固定布局并优先使用持久化列宽；宽表滚动、自动换行设置和移动端行为保持不变。
@@ -573,16 +706,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **PDF 表格列宽保真** — 修复富文本中已经按内容分配的短列、长列，在 PDF 预览和导出时被强制铺满页面并近似等分的问题。导出 source 现在记录当前表格的自然总宽度和每列实测比例；紧凑表保持自然宽度，超宽表才收敛到可打印区域并换行，手动调整后的列宽也沿用同一测量链路。最终 PDF 的列起点会与编辑器比例一致，不再由旧的 `table-layout: fixed; width: 100%` 覆盖。
 - **任务清单勾选持久化** — 修复富文本中点击任务复选框后只更新当前界面、保存并重新打开又恢复旧状态的问题。Crepe 在 `pointerdown` 阶段更新任务节点并阻止后续兼容鼠标事件；编辑器现在于同一阶段捕获真实用户意图，使勾选和取消勾选都进入既有的原文保真、dirty 与保存链路，磁盘只改对应的 `[ ]` / `[x]` 标记。
 - **Mermaid 与预览型内容 PDF 导出** — 修复 Mermaid 在富文本中正常显示、导出 PDF 却退化为源码的问题。PDF source 现在先主动把流程图、时序图、饼图、类图、状态图和 ER 图生成为经过安全清理且保留比例的 SVG，再移除编辑器预览 DOM；LaTeX、任务列表、表格、引用、HTML 和普通代码共用结构回归，语法错误或超时的图表保留源码且不阻止整篇导出。
-- **PDF 图片与表格密度（[#101](https://github.com/BND-1/horseMD/issues/101)）** — PDF 生成前会把当前文档已经解析出的本地和网络图片暂存到打印文档旁边，不再要求隔离的隐藏窗口按原地址重新加载；同时修复包含空格、中文或 `%20` 的相对图片路径被二次编码而加载失败。编辑器和 PDF 中的表格内边距、行高改为随文档字号等比变化，并移除 Crepe 单元格内层段落的额外固定留白，小字号表格不再保持异常高的行。
+- **PDF 图片与表格密度（[#101](https://github.com/qiz7z/QText/issues/101)）** — PDF 生成前会把当前文档已经解析出的本地和网络图片暂存到打印文档旁边，不再要求隔离的隐藏窗口按原地址重新加载；同时修复包含空格、中文或 `%20` 的相对图片路径被二次编码而加载失败。编辑器和 PDF 中的表格内边距、行高改为随文档字号等比变化，并移除 Crepe 单元格内层段落的额外固定留白，小字号表格不再保持异常高的行。
 - **模式切换后的即时输入与精确光标** — 修复源码切回富文本后，`90/220/450/700ms` 的布局稳定重试仍会覆盖用户已经开始输入的选区，导致后半段文字跳回上一行、源码段落合并以及再次切换时光标偏移的问题。首次 raw-offset 恢复现在于 layout 阶段同步完成，后续重试在任意真实键盘、输入法或鼠标交互后立即终止；硬换行和行内图片在 ProseMirror 中占用的位置也纳入逐 unit 映射，不再用 `textContent.length` 近似。
 - **复杂文档中间段落保真** — 修复文档前部存在 serializer 重新对齐的表格或松散列表时，在后部硬换行段落与代码块之间按 Enter 新建正文，会因“整篇可见行必须一致”的错误前置条件而把新段直接拼到上一行并产生额外空行。结构插入现在只校验相邻两个块，并仅把 canonical 中新增的间隔写入原源码，保留代码围栏、表格和列表的原始写法。
 - **行内代码方向键退出** — 输入左反引号和正文后，光标位于行内代码尾部时按 `→` 可直接退出代码格式，位于首部时按 `←` 可向前退出；方向键只跨过视觉边界，不跳过正文字符，也不会写入额外反引号或改变 Markdown 源码。输入右反引号、点击外部和失焦退出仍保持原有行为。
 - **行内代码新段落边界与光标** — 修复在包含紧凑单换行、额外空行等非 canonical 写法的文档末尾按 Enter，并以行内代码作为新段首个内容时，切换源码会把整段拼到上一段末尾、光标随之偏移一行的问题。原文保真层会直接替换与 canonical 局部完全一致的最后一行，保留前文原始写法；rich→source→rich→source 均以同一 raw offset 恢复光标。
 - **Markdown 字节级保真** — 修复超大文档分块加载后的首次富文本编辑可能丢失、表格单元格文字编辑连带重排整张表、源码 textarea 在 Windows CRLF 文件中只改一个字符却把整篇换行符改为 LF，以及富文本插入附件会用 Crepe serializer 结果覆盖全文的问题。新增 BOM、CRLF、混合换行、Setext 标题、引用链接、实体、HTML、硬换行、表格、代码和公式的真实写盘回归；打开、切换和编辑其他位置不得修改未触碰字节。
 - **源码审阅局部写回** — 源码模式给选区添加 CriticMarkup 时只包裹当前选区，不再顺带规范化文档中已有的其他审阅标记。
-- **行内代码输入（[#93](https://github.com/BND-1/horseMD/issues/93)）** — 修复按标准顺序逐字手打 `` `awdawdwa` `` 时只得到普通文本，以及输入右反引号后继续键入仍被源码吞进行内代码的问题；输入一个左反引号并继续键入正文后会进入行内代码，输入右反引号后正文可靠退出。行末增量映射现在会跨过代码、强调、链接等行内闭合语法，但保留 Markdown 硬换行空格。连续输入三个及更多普通反引号仍保持原样，编辑装饰不会进入 Markdown 源文件。
-- **PDF 预览竞态与资源提示（[#97](https://github.com/BND-1/horseMD/issues/97)）** — 预览生成期间连续修改页眉、页脚、页码等设置时，被替代的旧任务按正常取消处理，不再显示导出失败；资源提示区分“图片仍在加载”和“图片加载失败”，无图片文档不会出现“0 张图片失败”。
-- **代码块与富文本复制（[#98](https://github.com/BND-1/horseMD/issues/98)）** — 代码块复制按钮改用 Electron 原生剪贴板桥接并从编辑器文档节点读取完整代码，不再出现提示成功但剪贴板为空或保留旧内容；普通富文本复制的纯文本通道使用 Markdown serializer，保留粗体、行内代码等成对标记。
+- **行内代码输入（[#93](https://github.com/qiz7z/QText/issues/93)）** — 修复按标准顺序逐字手打 `` `awdawdwa` `` 时只得到普通文本，以及输入右反引号后继续键入仍被源码吞进行内代码的问题；输入一个左反引号并继续键入正文后会进入行内代码，输入右反引号后正文可靠退出。行末增量映射现在会跨过代码、强调、链接等行内闭合语法，但保留 Markdown 硬换行空格。连续输入三个及更多普通反引号仍保持原样，编辑装饰不会进入 Markdown 源文件。
+- **PDF 预览竞态与资源提示（[#97](https://github.com/qiz7z/QText/issues/97)）** — 预览生成期间连续修改页眉、页脚、页码等设置时，被替代的旧任务按正常取消处理，不再显示导出失败；资源提示区分“图片仍在加载”和“图片加载失败”，无图片文档不会出现“0 张图片失败”。
+- **代码块与富文本复制（[#98](https://github.com/qiz7z/QText/issues/98)）** — 代码块复制按钮改用 Electron 原生剪贴板桥接并从编辑器文档节点读取完整代码，不再出现提示成功但剪贴板为空或保留旧内容；普通富文本复制的纯文本通道使用 Markdown serializer，保留粗体、行内代码等成对标记。
 - **Markdown 原文保真** — 修复富文本中任意编辑后保存会把紧凑列表改成松散列表、替换列表符号，并在标题、段落和列表项之间加入空行的问题。普通文字编辑现在只写回对应字符；列表、表格和标题等结构编辑最多替换受影响的语法块或行，无法可靠映射时保留原文，禁止用 Crepe 的整篇规范化结果覆盖用户文件。源码同步回富文本时的程序化事务也不再被误判为用户编辑。
 - **正文换行保存** — 修复在文档末尾按 Enter 输入新正文后，源码只写成单换行、重新解析时两个段落合并的问题。新建正文现在保存为标准 Markdown 段落边界；普通单换行正文只改文字时仍逐字符保留，不会被自动插入空行。
 - **输入后立即切源码** — 修复富文本连续输入或换行后立即切换源码时，非受控源码 textarea 使用旧快照，导致刚输入内容暂时消失或落到同一段的问题。切换前现在会同步提交当前 Crepe 文档及原文保真映射，不依赖异步 `markdownUpdated` 的到达时机。
@@ -1336,20 +1469,20 @@ page width, in-cell line breaks, an Intel macOS build, and a nicer update prompt
 - Dark/light themes, session restore, single-instance file association.
 - Windows NSIS installer and macOS dmg/zip packaging.
 
-[Unreleased]: https://github.com/BND-1/horseMD/compare/v0.13.29...HEAD
-[0.13.29]: https://github.com/BND-1/horseMD/compare/v0.12.62...v0.13.29
-[0.12.46]: https://github.com/BND-1/horseMD/compare/v0.12.10...v0.12.46
-[0.12.10]: https://github.com/BND-1/horseMD/compare/v0.10.4...v0.12.10
-[0.7.2]: https://github.com/BND-1/horseMD/compare/v0.6.5...v0.7.2
-[0.6.5]: https://github.com/BND-1/horseMD/compare/v0.6.0...v0.6.5
-[0.6.0]: https://github.com/BND-1/horseMD/compare/v0.5.5...v0.6.0
-[0.5.5]: https://github.com/BND-1/horseMD/compare/v0.5.2...v0.5.5
-[0.2.0]: https://github.com/BND-1/horseMD/compare/v0.1.7...v0.2.0
-[0.1.7]: https://github.com/BND-1/horseMD/compare/v0.1.6...v0.1.7
-[0.1.6]: https://github.com/BND-1/horseMD/compare/v0.1.5...v0.1.6
-[0.1.5]: https://github.com/BND-1/horseMD/compare/v0.1.4...v0.1.5
-[0.1.4]: https://github.com/BND-1/horseMD/compare/v0.1.3...v0.1.4
-[0.1.3]: https://github.com/BND-1/horseMD/compare/v0.1.2...v0.1.3
-[0.1.2]: https://github.com/BND-1/horseMD/compare/v0.1.1...v0.1.2
-[0.1.1]: https://github.com/BND-1/horseMD/compare/v0.1.0...v0.1.1
-[0.1.0]: https://github.com/BND-1/horseMD/releases/tag/v0.1.0
+[Unreleased]: https://github.com/qiz7z/QText/compare/v0.13.29...HEAD
+[0.13.29]: https://github.com/qiz7z/QText/compare/v0.12.62...v0.13.29
+[0.12.46]: https://github.com/qiz7z/QText/compare/v0.12.10...v0.12.46
+[0.12.10]: https://github.com/qiz7z/QText/compare/v0.10.4...v0.12.10
+[0.7.2]: https://github.com/qiz7z/QText/compare/v0.6.5...v0.7.2
+[0.6.5]: https://github.com/qiz7z/QText/compare/v0.6.0...v0.6.5
+[0.6.0]: https://github.com/qiz7z/QText/compare/v0.5.5...v0.6.0
+[0.5.5]: https://github.com/qiz7z/QText/compare/v0.5.2...v0.5.5
+[0.2.0]: https://github.com/qiz7z/QText/compare/v0.1.7...v0.2.0
+[0.1.7]: https://github.com/qiz7z/QText/compare/v0.1.6...v0.1.7
+[0.1.6]: https://github.com/qiz7z/QText/compare/v0.1.5...v0.1.6
+[0.1.5]: https://github.com/qiz7z/QText/compare/v0.1.4...v0.1.5
+[0.1.4]: https://github.com/qiz7z/QText/compare/v0.1.3...v0.1.4
+[0.1.3]: https://github.com/qiz7z/QText/compare/v0.1.2...v0.1.3
+[0.1.2]: https://github.com/qiz7z/QText/compare/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/qiz7z/QText/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/qiz7z/QText/releases/tag/v0.1.0

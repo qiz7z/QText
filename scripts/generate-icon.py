@@ -6,7 +6,7 @@
 import os, subprocess, tempfile
 from PIL import Image
 
-ROOT = '/Users/yangtingyi/vibe_everything/QText'
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 SRC = os.path.join(ROOT, 'icon.png')
 N = 5.0          # superellipse exponent (Apple squircle ≈ 4–5)
 SIZE = 1024

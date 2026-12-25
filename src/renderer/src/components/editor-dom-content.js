@@ -234,36 +234,46 @@ export function mountEditorContentBindings({
   // rendered by the html node view.
   const insertDroppedMedia = (event) => {
     const files = [...(event.dataTransfer?.files || [])].filter((file) => mediaKindOf(file))
-    if (!files.length || !window.api?.getPathForDroppedFile) return false
-    const tags = files.map((file) => {
-      let path = ''
-      try { path = window.api.getPathForDroppedFile(file) || '' } catch {}
-      if (!path) return ''
-      const tag = mediaKindOf(file)
-      return `<${tag} src="${mediaSrcFor(path, getDocPath()).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" controls></${tag}>`
-    }).filter(Boolean)
-    if (!tags.length) return false
-    const markdown = tags.join('\n\n')
-    const doc = crepe.editor.ctx.get(parserCtx)(markdown)
-    if (!doc?.content?.size) return false
+    const authorize = window.api?.authorizeDroppedFiles
+    const resolvePath = window.api?.getPathForDroppedFile
+    if (!files.length || !authorize || !resolvePath) return false
+    const nativePaths = new Map()
+    for (const file of files) {
+      try {
+        const path = resolvePath(file) || ''
+        if (path) nativePaths.set(file, path)
+      } catch {}
+    }
+    if (!nativePaths.size) return false
+
     event.preventDefault()
     event.stopImmediatePropagation()
     const at = view.posAtCoords({ left: event.clientX, top: event.clientY })
     if (at) view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(at.pos))))
-    try {
-      markUserEdit?.()
-      const { $from, empty } = view.state.selection
-      const tr = view.state.tr
-      if (empty && $from.parent.isTextblock && $from.parent.content.size === 0) {
-        // An empty line: the player takes its place.
-        tr.replaceSelection(new Slice(doc.content, 0, 0))
-      } else {
-        // Inside text: put the player on its own line after the top-level
-        // block instead of splitting the paragraph.
-        tr.insert($from.depth ? $from.after(1) : $from.pos, doc.content)
-      }
-      view.dispatch(tr.scrollIntoView())
-    } catch {}
+
+    void authorize([...nativePaths.keys()]).then((entries) => {
+      const allowed = new Set((entries || []).map((entry) => entry?.path).filter(Boolean))
+      const tags = files.map((file) => {
+        const path = nativePaths.get(file)
+        if (!path || !allowed.has(path)) return ''
+        const tag = mediaKindOf(file)
+        return `<${tag} src="${mediaSrcFor(path, getDocPath()).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" controls></${tag}>`
+      }).filter(Boolean)
+      if (!tags.length) return
+      const doc = crepe.editor.ctx.get(parserCtx)(tags.join('\n\n'))
+      if (!doc?.content?.size) return
+      try {
+        markUserEdit?.()
+        const { $from, empty } = view.state.selection
+        const tr = view.state.tr
+        if (empty && $from.parent.isTextblock && $from.parent.content.size === 0) {
+          tr.replaceSelection(new Slice(doc.content, 0, 0))
+        } else {
+          tr.insert($from.depth ? $from.after(1) : $from.pos, doc.content)
+        }
+        view.dispatch(tr.scrollIntoView())
+      } catch {}
+    }).catch(() => {})
     return true
   }
 

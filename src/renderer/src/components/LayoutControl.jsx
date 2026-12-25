@@ -66,7 +66,7 @@ export default function LayoutControl({
     // sets font size in the "more" sheet).
     <div className="block-switch hm-pagewidth hm-layout" ref={ref}>
       <button className="status-btn" onClick={() => setOpen((v) => !v)} title={t('settings.layout')}>
-        <Icon name="settings" size={14} /> {t('settings.layoutLabel')}
+        <Icon name="settings" size={14} /> <span className="status-compact-label">{t('settings.layoutLabel')}</span>
       </button>
       {open && (
         <div className="hm-pop hm-width-pop hm-layout-pop">

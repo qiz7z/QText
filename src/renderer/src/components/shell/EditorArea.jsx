@@ -15,7 +15,7 @@
 // chunked-load flow take over exactly as before.
 import { Suspense, lazy, useCallback, useRef, useState } from 'react'
 import { Icon } from '../icons.jsx'
-import { isPlainTextDoc, shouldUseRichContentVisibility } from '../../paths.js'
+import { isPlainTextDoc, richVisibilityForTab } from '../../paths.js'
 import { attachSourceCaret } from '../editor-source-caret.js'
 import TextContextMenu from '../TextContextMenu.jsx'
 import { copySourceSelection, pasteSourceWithImages } from '../editor-pasted-images.js'
@@ -86,10 +86,10 @@ export default function EditorArea({
   markRichEditPending,
   t
 }) {
-  // One-shot restore of the persisted caret/viewport per tab (issue #111). The
-  // Set survives reloads (keyed by tab.id) so an external-edit reload that
-  // remounts the editor does not re-apply a stale offset onto new content.
-  const restoredDocPosRef = useRef(new Set())
+  // One restore per rich host. A reload replaces the keyed host and closing
+  // the tab releases its bookkeeping without retaining old document IDs.
+  const restoredDocPosRef = useRef(new WeakSet())
+  const restoredFocusRef = useRef(new WeakSet())
   // The source / plain-text editor's right-click menu (#200).
   const [textMenu, setTextMenu] = useState(null)
   const closeTextMenu = useCallback(() => setTextMenu(null), [])
@@ -149,7 +149,6 @@ export default function EditorArea({
         // text to be expensive on Windows, but too few blocks for CV to pay for
         // its estimate-to-real height churn; they use layout containment instead.
         const richEligible = !plainText && !heavyAsSource
-        const largeRich = richEligible && shouldUseRichContentVisibility(tab.content || '')
         const nodes = []
 
         if (usesTextarea && inView) {
@@ -293,6 +292,7 @@ export default function EditorArea({
         // opened yet (keeps session-restore of many tabs fast). Panes in
         // view always mount; visited tabs stay mounted.
         if (richEligible && (inView || mountedIds.has(tab.id))) {
+          const largeRich = richVisibilityForTab(tab)
           const setEditorHost = (el) => {
             if (el) {
               editorHosts.current[tab.id] = el
@@ -338,7 +338,7 @@ export default function EditorArea({
                   registerEditorApi(tab.id, api)
                   // One restore per mount generation: the open-time position
                   // (restoreNonce 0) or an external-change reload (#158).
-                  const restoreKey = `${tab.id}:${tab.reloadNonce}`
+                  const restoreKey = editorHosts.current[tab.id] || api
                   if (tab.restoreOffset != null && (tab.restoreNonce ?? 0) === tab.reloadNonce && !restoredDocPosRef.current.has(restoreKey)) {
                     restoredDocPosRef.current.add(restoreKey)
                     // Set the caret without scrolling/focusing (a reading open
@@ -362,9 +362,8 @@ export default function EditorArea({
                   // the editor turns editable (data-qtext-ready), when focus()
                   // does nothing; nor is focus taken from something the user
                   // focused meanwhile.
-                  const focusKey = `focus:${restoreKey}`
-                  if (tab.restoreFocus && !usesTextarea && !restoredDocPosRef.current.has(focusKey)) {
-                    restoredDocPosRef.current.add(focusKey)
+                  if (tab.restoreFocus && !usesTextarea && !restoredFocusRef.current.has(restoreKey)) {
+                    restoredFocusRef.current.add(restoreKey)
                     const started = Date.now()
                     const tryFocus = () => {
                       if (tab.id !== activeIdRef.current) return

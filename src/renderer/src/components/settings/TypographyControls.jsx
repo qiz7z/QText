@@ -64,6 +64,7 @@ export default function TypographyControls({ settings, onUpdateSettings, onHover
             value={settings.fontWrite || ''}
             placeholder={t('settings.fontWritePlaceholder')}
             fonts={fontFamilies}
+            quickOptions={[{ label: '宋体', value: 'SimSun' }]}
             onLoadFonts={ensureFonts}
             onChange={(fontWrite) => onUpdateSettings({ fontWrite })}
             onHover={(f) => onHoverFont((h) => ({ ...h, write: f }))}
@@ -79,6 +80,7 @@ export default function TypographyControls({ settings, onUpdateSettings, onHover
             value={settings.fontWriteLatin || ''}
             placeholder={t('settings.fontWritePlaceholder')}
             fonts={fontFamilies}
+            quickOptions={[{ label: 'Times New Roman', value: 'Times New Roman' }]}
             onLoadFonts={ensureFonts}
             onChange={(fontWriteLatin) => onUpdateSettings({ fontWriteLatin })}
             onHover={(f) => onHoverFont((h) => ({ ...h, latin: f }))}

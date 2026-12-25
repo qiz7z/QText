@@ -15,7 +15,7 @@ const root = await fs.mkdtemp(join(tmpdir(), 'qtext-theme-surfaces-'))
 const file = join(root, 'doc.md')
 await fs.writeFile(file, ['# 主题', '', '正文。', '', '```js', 'const a = 1', '```', ''].join('\n'))
 const app = await launchBuiltElectron({ profileDir: join(root, 'profile'), port: 9790 + Math.floor(Math.random() * 30), appArgs: [file] })
-const THEMES = [['light', ''], ['dark', ''], ['light', 'theme-morandi'], ['light', 'theme-morandi-rose'], ['light', 'theme-morandi-blue'], ['dark', 'theme-morandi-dark']]
+const THEMES = [['light', 'theme-ink'], ['light', ''], ['dark', ''], ['light', 'theme-morandi'], ['light', 'theme-morandi-rose'], ['light', 'theme-morandi-blue'], ['dark', 'theme-morandi-dark']]
 
 try {
   for (let i = 0; i < 80; i++) {
@@ -25,7 +25,7 @@ try {
   await sleep(500)
   for (const [base, cls] of THEMES) {
     const got = await app.evaluate(`(() => {
-      document.body.classList.remove('light', 'dark', 'theme-morandi', 'theme-morandi-rose', 'theme-morandi-blue', 'theme-morandi-dark')
+      document.body.classList.remove('light', 'dark', 'theme-ink', 'theme-morandi', 'theme-morandi-rose', 'theme-morandi-blue', 'theme-morandi-dark')
       document.body.classList.add(${JSON.stringify(base)})
       ${cls ? `document.body.classList.add(${JSON.stringify(cls)})` : ''}
       const block = [...document.querySelectorAll('.milkdown-code-block')].find((n) => n.offsetParent)

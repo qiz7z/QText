@@ -245,8 +245,8 @@
 - [ ] 保存、另存为、dirty 状态和关闭确认。
 - [ ] 富文本与源码双向切换，前/中/后及表格、代码块位置各往返至少 10 次。
   - [x] 已新增并运行 `npm run test:ui-regression`，统一编排真实 UI 回归 session，避免多个 CDP 脚本并行抢同一个窗口。
-  - [x] `scripts/test-mode-switch-10x.mjs` 已在真实大文档 `/Users/yangtingyi/vibe_everything/置身钉内/MinerU_markdown_置身钉内_14.34.50_2064164636132720640.md` 上通过：5 个光标位置 + 5 个阅读位置往返，outline 和 dirty 状态稳定。
-  - [x] `scripts/test-mode-switch-chains.mjs` 已在 `/Users/yangtingyi/vibe_everything/电脑档案.md` 上通过：`source -> rich -> source -> rich` 与 `rich -> source -> rich -> source` 两条链路共 6 个位置全部通过。
+  - [x] `scripts/test-mode-switch-10x.mjs` 已在真实大文档 `/tmp/qtext-fixtures/置身钉内/MinerU_markdown_置身钉内_14.34.50_2064164636132720640.md` 上通过：5 个光标位置 + 5 个阅读位置往返，outline 和 dirty 状态稳定。
+  - [x] `scripts/test-mode-switch-chains.mjs` 已在 `/tmp/qtext-fixtures/电脑档案.md` 上通过：`source -> rich -> source -> rich` 与 `rich -> source -> rich -> source` 两条链路共 6 个位置全部通过。
 - [ ] 查找替换在两种模式中高亮、跳转和替换。
   - [x] `scripts/test-source-find.mjs --mode-switch` 已在真实大文档上通过：源码模式唯一 late query、连续 10 次下一项跳转、source/rich/source 切换后的匹配数量和当前高亮均稳定。
 - [ ] 多标签、分屏、大纲、工作区和会话恢复。

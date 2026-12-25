@@ -2,8 +2,9 @@
 // Milkdown/Crepe light/dark rules) plus an optional palette-override class.
 // Applied as `document.body.className = base [+ ' ' + cls]`.
 export const THEMES = [
-  { id: 'light', base: 'light', cls: '', dark: false, en: 'Warm Light', zh: '暖光', swatch: '#c86b35' },
+  { id: 'light', base: 'light', cls: 'theme-ink', dark: false, en: 'Clear Ink', zh: '清墨', swatch: '#197361' },
   { id: 'dark', base: 'dark', cls: '', dark: true, en: 'Warm Dark', zh: '暖夜', swatch: '#e69055' },
+  { id: 'warm', base: 'light', cls: '', dark: false, en: 'Warm Light', zh: '暖光', swatch: '#c86b35' },
   { id: 'morandi', base: 'light', cls: 'theme-morandi', dark: false, en: 'Morandi Sage', zh: '莫兰迪·灰绿', swatch: '#7d8a6a' },
   { id: 'morandi-rose', base: 'light', cls: 'theme-morandi-rose', dark: false, en: 'Morandi Rose', zh: '莫兰迪·豆沙', swatch: '#a8807b' },
   { id: 'morandi-blue', base: 'light', cls: 'theme-morandi-blue', dark: false, en: 'Morandi Mist', zh: '莫兰迪·雾蓝', swatch: '#7e94a6' },

@@ -92,7 +92,7 @@
 | macOS | `QText-0.7.2-arm64.dmg` | Apple Silicon |
 | macOS | `QText-0.7.2.dmg` | Intel x64 |
 | Windows | `QText-Setup-0.7.2.exe` | x64 |
-| Linux | `horse_0.7.2_amd64.deb` | x64 |
+| Linux | `qtext_0.7.2_amd64.deb` | x64 |
 
 > 桌面安装包暂未签名。Windows 出现 SmartScreen 提示时，选择“更多信息 -> 仍要运行”；macOS 可以右键应用选择“打开”，必要时执行：
 >
@@ -118,18 +118,18 @@
 
 ## 关联 Issues
 
-- [#17](https://github.com/BND-1/horseMD/issues/17) 滚轮滑动文本问题
-- [#25](https://github.com/BND-1/horseMD/issues/25) 跳页问题
-- [#36](https://github.com/BND-1/horseMD/issues/36) 打开文件后展示文件不是当前文件
-- [#38](https://github.com/BND-1/horseMD/issues/38) 希望新增字体设置
-- [#63](https://github.com/BND-1/horseMD/issues/63) 自定义快捷键相关建议
-- [#74](https://github.com/BND-1/horseMD/issues/74) 行内 LaTeX 公式删除逻辑优化
-- [#75](https://github.com/BND-1/horseMD/issues/75) 字体设置显示完整字体名
-- [#77](https://github.com/BND-1/horseMD/issues/77) 尽量不要未经用户同意自动修改文档内容
-- [#78](https://github.com/BND-1/horseMD/issues/78) 源码模式字号调整
-- [#79](https://github.com/BND-1/horseMD/issues/79) 有序列表和无序列表间距调整
-- [#81](https://github.com/BND-1/horseMD/issues/81) 开放 Custom CSS 主题定制
-- [#82](https://github.com/BND-1/horseMD/issues/82) 拖动标题同时移动下属内容
-- [#84](https://github.com/BND-1/horseMD/issues/84) 保存文件时不再替换图片说明文本
+- [#17](https://github.com/qiz7z/QText/issues/17) 滚轮滑动文本问题
+- [#25](https://github.com/qiz7z/QText/issues/25) 跳页问题
+- [#36](https://github.com/qiz7z/QText/issues/36) 打开文件后展示文件不是当前文件
+- [#38](https://github.com/qiz7z/QText/issues/38) 希望新增字体设置
+- [#63](https://github.com/qiz7z/QText/issues/63) 自定义快捷键相关建议
+- [#74](https://github.com/qiz7z/QText/issues/74) 行内 LaTeX 公式删除逻辑优化
+- [#75](https://github.com/qiz7z/QText/issues/75) 字体设置显示完整字体名
+- [#77](https://github.com/qiz7z/QText/issues/77) 尽量不要未经用户同意自动修改文档内容
+- [#78](https://github.com/qiz7z/QText/issues/78) 源码模式字号调整
+- [#79](https://github.com/qiz7z/QText/issues/79) 有序列表和无序列表间距调整
+- [#81](https://github.com/qiz7z/QText/issues/81) 开放 Custom CSS 主题定制
+- [#82](https://github.com/qiz7z/QText/issues/82) 拖动标题同时移动下属内容
+- [#84](https://github.com/qiz7z/QText/issues/84) 保存文件时不再替换图片说明文本
 
-Full changelog: [v0.6.5...v0.7.2](https://github.com/BND-1/horseMD/compare/v0.6.5...v0.7.2)
+Full changelog: [v0.6.5...v0.7.2](https://github.com/qiz7z/QText/compare/v0.6.5...v0.7.2)

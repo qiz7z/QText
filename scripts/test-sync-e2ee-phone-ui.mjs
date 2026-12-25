@@ -45,6 +45,7 @@ const NEW_PASSWORD = '手机上改的新密码 77'
 
 const fakeSafeStorage = {
   isEncryptionAvailable: () => true,
+  getSelectedStorageBackend: () => 'gnome_libsecret',
   encryptString: (text) => Buffer.from(Buffer.from(text).toString('base64')),
   decryptString: (buffer) => Buffer.from(buffer.toString(), 'base64').toString()
 }

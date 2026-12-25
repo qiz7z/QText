@@ -67,11 +67,11 @@ assert.equal(plistVersion('<dict></dict>'), null)
 
 // Download sources: GitHub first, then the mirrors — only for GitHub release
 // downloads (any other URL is used as is).
-const gh = 'https://github.com/BND-1/horseMD/releases/download/v0.13.257/QText-Setup-0.13.257.exe'
+const gh = 'https://github.com/qiz7z/QText/releases/download/v0.13.257/QText-Setup-0.13.257.exe'
 assert.deepEqual(downloadSources(gh).map((x) => x.via), ['direct', ...DEFAULT_MIRRORS.map((m) => new URL(m).host)])
 assert.equal(downloadSources(gh)[1].url, DEFAULT_MIRRORS[0] + gh)
 assert.deepEqual(downloadSources('https://example.com/x.exe').map((x) => x.via), ['direct'])
-assert.deepEqual(downloadSources('https://github.com/BND-1/horseMD/archive/main.zip').map((x) => x.via), ['direct'])
+assert.deepEqual(downloadSources('https://github.com/qiz7z/QText/archive/main.zip').map((x) => x.via), ['direct'])
 assert.equal(downloadSources('http://127.0.0.1:1/x', ['http://127.0.0.1:2/m/'], { anyUrl: true })[1].url, 'http://127.0.0.1:2/m/http://127.0.0.1:1/x')
 
 // Ranking by measured speed (Windows test PC in China, 2026-10-26: GitHub

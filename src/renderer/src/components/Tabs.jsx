@@ -3,7 +3,6 @@ import { Icon } from './icons.jsx'
 import { useI18n } from '../i18n.jsx'
 import { displayPath, isMarkdownName } from '../paths.js'
 import { copyToClipboard } from '../ui.js'
-import { labelWithShortcut } from '../lib/commands/shortcut-labels.js'
 import ExportContextSubmenu from './ExportContextSubmenu.jsx'
 import { isTabDirty } from '../lib/tab-state.js'
 import { TAB_DRAG_TYPE, hasTabDrag, tabStripScreenRect, setTabDragImage } from '../lib/tab-transfer.js'
@@ -15,7 +14,6 @@ export default function Tabs({
   focusedPane,
   onActivate,
   onClose,
-  onNew,
   onCloseOthers,
   // 重新打开关闭的标签页 (#197): reopens this window's most recently closed
   // tab; `hasClosedTabs()` is asked when the menu opens (disabled when none).
@@ -30,7 +28,6 @@ export default function Tabs({
   onExportPandoc,
   onShowHistory,
   onReorder,
-  effectiveKeybindings,
   // Multi-window (tab tear-off). `onBuildTransfer(id)` → the tab's payload
   // (null = it cannot move now); `onTransferred(id)` drops it here after
   // main moved it to another window. Absent on mobile / older preloads.
@@ -233,6 +230,7 @@ export default function Tabs({
               }}
               title={displayPath(tab.path) || tab.title}
             >
+              {!isMobile && <Icon name={tab.kind === 'settings' ? 'gear' : 'file'} size={15} className="tab-icon" />}
               <span className="tab-title">{tab.title}</span>
               <span
                 className={`tab-close${dirty ? ' dirty' : ''}`}
@@ -247,9 +245,6 @@ export default function Tabs({
           )
         })}
       </div>
-      <button className="tab-new" title={labelWithShortcut(t('tab.new'), 'file.new', effectiveKeybindings)} onClick={onNew}>
-        <Icon name="plus" size={16} />
-      </button>
 
       {menu && (
         <>

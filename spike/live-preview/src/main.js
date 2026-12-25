@@ -5,7 +5,7 @@ import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { parser as parseMarkdown } from '@lezer/markdown'
 
 // ---------- fixtures ----------
-const CSP = '/Users/yangtingyi/Downloads/Desktop/CSP-J初赛讲义 第1单元 计算机通识.md'
+const CSP = '/tmp/qtext-fixtures/Downloads/Desktop/CSP-J初赛讲义 第1单元 计算机通识.md'
 async function loadCsp() {
   const res = await fetch('file://' + CSP)
   return await res.text()

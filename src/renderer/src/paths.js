@@ -162,6 +162,14 @@ export function shouldUseRichContentVisibility(content) {
   return false
 }
 
+// Tabs are immutable snapshots. Editing one creates a new key, while every
+// unchanged tab can reuse its result without retaining closed documents.
+const richVisibility = new WeakMap()
+export function richVisibilityForTab(tab) {
+  if (!richVisibility.has(tab)) richVisibility.set(tab, shouldUseRichContentVisibility(tab.content))
+  return richVisibility.get(tab)
+}
+
 let idCounter = 0
 export const genId = () => `t${++idCounter}_${Date.now()}`
 

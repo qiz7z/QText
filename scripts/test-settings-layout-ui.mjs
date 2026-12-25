@@ -7,7 +7,8 @@ const VIEWPORTS = [
 ]
 
 const THEMES = [
-  { id: 'light', body: ['light'] },
+  { id: 'light', body: ['light', 'theme-ink'] },
+  { id: 'warm', body: ['light'] },
   { id: 'dark', body: ['dark'] },
   { id: 'morandi', body: ['light', 'theme-morandi'] },
   { id: 'morandi-rose', body: ['light', 'theme-morandi-rose'] },

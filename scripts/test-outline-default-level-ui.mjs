@@ -54,7 +54,7 @@ try {
   await mkdir(root, { recursive: true })
   await writeFile(docA, '# A1\n\nbody\n\n## A2\n\n### A3\n\n#### A4\n\n## A2b\n\n### A3b\n')
   await writeFile(docB, '# B1\n\nbody\n\n## B2\n\n### B3\n')
-  app = await launchBuiltElectron({ profileDir: join(root, 'profile'), port, appArgs: [docA, docB] })
+  app = await launchBuiltElectron({ profileDir: join(root, 'profile'), port, appArgs: ['--tabs', docA, docB] })
   await app.send('Runtime.enable')
   await activateTab('a.md')
   await waitFor(() => app.evaluate(`[...document.querySelectorAll('.ProseMirror')].some((n) => n.offsetParent && n.textContent.includes('A4'))`), 'a.md did not open')

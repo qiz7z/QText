@@ -34,17 +34,17 @@ const MOUNT_OUTPUT = [
   'devfs on /dev (devfs, local, nobrowse)',
   '/dev/disk3s5 on /System/Volumes/Data (apfs, local, journaled, nobrowse, protect, root data)',
   'map auto_home on /System/Volumes/Data/home (autofs, automounted, nobrowse)',
-  '//user@mac-mini.local/vibe_the_wrold on /Volumes/vibe_the_wrold (smbfs, nodev, nosuid, mounted by user)',
+  '//user@mac-mini.local/QText-workspace on /Volumes/QText-workspace (smbfs, nodev, nosuid, mounted by user)',
   '//user@mac-mini.local/My%20Docs on /Volumes/My Docs (smbfs, nodev, nosuid, mounted by user)',
   'server:/export on /Volumes/nfs share (nfs, nodev, nosuid, mounted by user)',
   '/dev/disk5s1 on /Volumes/USB (msdos, local, nodev, nosuid, noowners)'
 ].join('\n')
 const mounts = parseMacMounts(MOUNT_OUTPUT)
 assert.equal(mounts.length, 8)
-assert.deepEqual(mounts[4], { mountPoint: '/Volumes/vibe_the_wrold', type: 'smbfs' })
+assert.deepEqual(mounts[4], { mountPoint: '/Volumes/QText-workspace', type: 'smbfs' })
 assert.deepEqual(mounts[5], { mountPoint: '/Volumes/My Docs', type: 'smbfs' }, 'mount points may hold blanks')
-assert.equal(mountFor('/Volumes/vibe_the_wrold/a/b.md', mounts).type, 'smbfs')
-assert.equal(mountFor('/Volumes/vibe_the_wrold-1/b.md', mounts).mountPoint, '/', 'a sibling with a longer name is not inside')
+assert.equal(mountFor('/Volumes/QText-workspace/a/b.md', mounts).type, 'smbfs')
+assert.equal(mountFor('/Volumes/QText-workspace-1/b.md', mounts).mountPoint, '/', 'a sibling with a longer name is not inside')
 assert.equal(mountFor('/Volumes/My Docs/x.md', mounts).type, 'smbfs')
 assert.equal(mountFor('/Volumes/USB/x.md', mounts).type, 'msdos')
 assert.equal(mountFor('/Users/me/x.md', mounts).type, 'apfs')
@@ -65,7 +65,7 @@ assert.equal(isNetworkMountType('autofs'), false)
     ttlMs: 1000,
     lookUp: async (path) => { lookedUp.push(path) }
   })
-  assert.equal(await volumes.isNetworkPath('/Volumes/vibe_the_wrold/a.md'), true)
+  assert.equal(await volumes.isNetworkPath('/Volumes/QText-workspace/a.md'), true)
   assert.equal(await volumes.isNetworkPath('/Volumes/nfs share/a.md'), true)
   assert.equal(await volumes.isNetworkPath('/Users/me/a.md'), false)
   assert.equal(await volumes.isNetworkPath('/Volumes/USB/a.md'), false)
@@ -75,13 +75,13 @@ assert.equal(isNetworkMountType('autofs'), false)
   await volumes.isNetworkPath('/Users/me/a.md')
   assert.equal(reads, 2, 'and again once it is old (a share mounted again)')
   assert.equal(await volumes.refresh('/Users/me/a.md'), false)
-  assert.equal(await volumes.refresh('/Volumes/vibe_the_wrold/a.md'), true)
-  assert.deepEqual(lookedUp, ['/Volumes/vibe_the_wrold/a.md'], 'only a file on a share is looked up again')
+  assert.equal(await volumes.refresh('/Volumes/QText-workspace/a.md'), true)
+  assert.deepEqual(lookedUp, ['/Volumes/QText-workspace/a.md'], 'only a file on a share is looked up again')
 
   const elsewhere = createNetworkVolumes({ platform: 'linux', readMounts: async () => { throw new Error('not read') } })
-  assert.equal(await elsewhere.isNetworkPath('/Volumes/vibe_the_wrold/a.md'), false, 'other systems unchanged')
+  assert.equal(await elsewhere.isNetworkPath('/Volumes/QText-workspace/a.md'), false, 'other systems unchanged')
   const broken = createNetworkVolumes({ platform: 'darwin', readMounts: async () => { throw new Error('mount failed') } })
-  assert.equal(await broken.isNetworkPath('/Volumes/vibe_the_wrold/a.md'), false, 'no mount table: treated as local')
+  assert.equal(await broken.isNetworkPath('/Volumes/QText-workspace/a.md'), false, 'no mount table: treated as local')
 
   // Tests (QTEXT_TEST_NETWORK_PATHS): listed folders count on any system.
   const faked = createNetworkVolumes({ platform: 'linux', readMounts: async () => [], testFolders: ['/tmp/net/', 'C:\\share'] })

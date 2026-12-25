@@ -4,7 +4,7 @@
 
 QText:Electron + Vite + React + Milkdown Crepe(ProseMirror)的 Markdown 编辑器。
 底部按钮 / `Ctrl+/` 在「富文本」和「源码」两种视图间切换。
-仓库根:`/Users/yangtingyi/vibe_everything/QText`,分支 `main`。
+仓库根:`/tmp/qtext-fixtures/QText`,分支 `main`。
 
 ## 需求(用户原话精简)
 
@@ -43,7 +43,7 @@ const usesTextarea = isPlainTextDoc(tab) || heavyAsSource || (sourceMode && isLe
 
 ## 怎么验证
 
-真实大文档测:`/Users/yangtingyi/vibe_everything/置身钉内/MinerU_markdown_置身钉内_14.34.50_2064164636132720640.md`(12 万字、183 张远程图)。
+真实大文档测:`/tmp/qtext-fixtures/置身钉内/MinerU_markdown_置身钉内_14.34.50_2064164636132720640.md`(12 万字、183 张远程图)。
 
 CDP 启动:`npx electron . <doc> --user-data-dir=/tmp/x --remote-debugging-port=9222`;切换用点底部 `.status-btn[title*='Ctrl+/']`。注意多 tab 时 `querySelector('.ProseMirror')` 可能命中隐藏的,要用 `offsetParent` 找可见的那个。
 
@@ -174,15 +174,15 @@ node scripts/test-strike-guard.mjs
 文档:
 
 ```bash
-/Users/yangtingyi/vibe_everything/置身钉内/MinerU_markdown_置身钉内_14.34.50_2064164636132720640.md
+/tmp/qtext-fixtures/置身钉内/MinerU_markdown_置身钉内_14.34.50_2064164636132720640.md
 ```
 
 启动方式:
 
 ```bash
 ./node_modules/electron/dist/Electron.app/Contents/MacOS/Electron \
-  /Users/yangtingyi/vibe_everything/QText \
-  "/Users/yangtingyi/vibe_everything/置身钉内/MinerU_markdown_置身钉内_14.34.50_2064164636132720640.md" \
+  /tmp/qtext-fixtures/QText \
+  "/tmp/qtext-fixtures/置身钉内/MinerU_markdown_置身钉内_14.34.50_2064164636132720640.md" \
   --user-data-dir=/tmp/qtext-final-test \
   --remote-debugging-port=9351
 ```
@@ -254,7 +254,7 @@ node scripts/test-strike-guard.mjs
 ### 2026-07-20 回归补强
 
 - 增加 `scripts/test-mode-switch-raw-offset-ui.mjs`（`npm run test:mode-switch-raw-offset-ui`）。测试不再只比对附近文本，而是从源码端设置精确 raw offset，依次覆盖正文、表格单元格、列表和 CodeMirror 代码块；每个位置执行 `source → rich → source → rich` 与 `rich → source → rich → source`。
-- 使用 `/Users/yangtingyi/vibe_everything/电脑档案.md` 的表格单元格手动确认：源码 offset 可恢复到对应的 `<td>` 文本。当前工作树没有历史 12 万字 MinerU 文件，发布前仍必须在该真实图片密集文档执行同样的双向回归。
+- 使用 `/tmp/qtext-fixtures/电脑档案.md` 的表格单元格手动确认：源码 offset 可恢复到对应的 `<td>` 文本。当前工作树没有历史 12 万字 MinerU 文件，发布前仍必须在该真实图片密集文档执行同样的双向回归。
 - 本轮未复现新的映射错误，因此没有叠加新的关键词/上下文兜底或改变敏感状态机；保持 raw-offset 主路径和既有 keep-mounted 合同。
 
 ## 2026-07-18：原始 Markdown 写法保真（Issue #77）

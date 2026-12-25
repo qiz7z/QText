@@ -5,7 +5,7 @@ import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.
 import { sleep } from './lib/cdp.mjs'
 import { pressKey } from './lib/human-input.mjs'
 
-const sourceFixture = process.env.FILE || '/Users/yangtingyi/vibe_everything/test/测试8.18.md'
+const sourceFixture = process.env.FILE || '/tmp/qtext-fixtures/test/测试8.18.md'
 const root = `/tmp/qtext-middle-body-list-${process.pid}`
 const file = join(root, 'repro.md')
 const port = Number(process.env.CDP_PORT || 10280)

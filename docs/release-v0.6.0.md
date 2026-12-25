@@ -107,7 +107,7 @@ iOS 和 Android 中双击或长按选中文字时，只保留系统原生的复�
 移动端选区菜单已在连接的 iPhone 真机上安装 `0.6.0` 后验证通过；Android `0.6.0`
 签名 APK 已完成构建、版本和签名校验。
 
-Linux Release Job 已成功完成，正式产物 `horse_0.6.0_amd64.deb` 为有效 Debian
+Linux Release Job 已成功完成，正式产物 `qtext_0.6.0_amd64.deb` 为有效 Debian
 binary package，大小约 98 MB；GitHub 记录的 SHA-256 为
 `1df65205a54377503c965821be1804e53548fa576b51097bb3fe1754528ae904`。
 
@@ -118,7 +118,7 @@ binary package，大小约 98 MB；GitHub 记录的 SHA-256 为
 | macOS | `QText-0.6.0-arm64.dmg` | Apple Silicon |
 | macOS | `QText-0.6.0.dmg` | Intel x64 |
 | Windows | `QText-Setup-0.6.0.exe` | x64 |
-| Linux | `horse_0.6.0_amd64.deb` | amd64 / x64 |
+| Linux | `qtext_0.6.0_amd64.deb` | amd64 / x64 |
 | Android | `QText-0.6.0.apk` | Universal APK |
 
 > 桌面构建仍未签名：Windows 可能显示 SmartScreen 提示；macOS 可能需要右键打开
@@ -126,4 +126,4 @@ binary package，大小约 98 MB；GitHub 记录的 SHA-256 为
 
 ---
 
-**Full changelog（发布后）**：https://github.com/BND-1/horseMD/compare/v0.5.5...v0.6.0
+**Full changelog（发布后）**：https://github.com/qiz7z/QText/compare/v0.5.5...v0.6.0

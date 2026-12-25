@@ -36,12 +36,14 @@ export default function SettingsView({
   const { t } = useI18n()
   // A remembered section this device does not show (keyboard on a phone) opens the editor's.
   const requested = activeSection || 'editor'
-  const active = visibleSettingsSections(cloudSync).some((section) => section.id === requested) ? requested : 'editor'
+  const section = visibleSettingsSections(cloudSync).find((item) => item.id === requested)
+  const active = section?.id || 'editor'
 
   return (
     <div className="settings-page">
       <SettingsNav active={active} onChange={onActiveSectionChange} t={t} cloudSync={cloudSync} />
       <div className="settings-sections">
+        <h1 className="settings-section-name">{t(section?.labelKey || 'settings.editor')}</h1>
         {active === 'general' && (
           <GeneralSettings
             lang={lang}

@@ -322,6 +322,7 @@ export default function Sidebar({
       onClick={() => onToggleCollapsed?.()}
     >
       <Icon name="chevron-right" size={13} className={`sidebar-section-chevron${collapsed ? '' : ' chevron-expanded'}`} />
+      {cloud && <Icon name="cloud" size={16} className="sidebar-cloud-icon" />}
       <span>{title}</span>
     </button>
   ) : (
@@ -334,6 +335,7 @@ export default function Sidebar({
       <div className={`sidebar sidebar-cloud${collapsed ? ' collapsed' : ''}`} data-variant="cloud">
         <div className="sidebar-head">
           {titleNode}
+          {!collapsed && <span className="sidebar-cloud-hint" title={t('cloud.empty')}>{t('cloud.emptyShort')}</span>}
           <div className="sidebar-head-actions">
             {headStatus}
             <button title={t('cloud.addTitle')} onClick={() => onAddCloudFolder?.()}>

@@ -13,15 +13,18 @@ import { convertBlock } from './editor-html.js'
 
 export function createBlockControls({ viewRef, setCtxMenu, onActiveBlock, lastBlockRef }) {
   // Convert the block the cursor sits in to a given block id (paragraph/h1…h6).
-  const setBlock = (id, blockPos = null) => {
+  const setBlock = (id, blockPos = null, toggleSameHeading = false) => {
     const view = viewRef.current
     if (!view) return false
     const def = blockById(id)
     if (!def) return false
+    const target = toggleSameHeading && def.level && currentBlockId(view.state) === id
+      ? blockById('paragraph')
+      : def
     const changed = convertBlock(
       view,
-      def.name,
-      def.level ? { level: def.level } : {},
+      target.name,
+      target.level ? { level: target.level } : {},
       blockPos
     )
     view.focus()

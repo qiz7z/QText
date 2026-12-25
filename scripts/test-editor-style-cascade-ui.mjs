@@ -61,14 +61,14 @@ try {
     assert.equal(heading.font, baseline.expectedFont, 'H' + (index + 1) + ' unexpectedly uses a serif/vendor font')
     assert.equal(heading.weight, index < 2 ? '700' : '600', 'heading lost QText weight hierarchy')
   }
-  assert.equal(baseline.headings[0].size, '36px', 'H1 lost relative size hierarchy')
+  assert.equal(baseline.headings[0].size, '32px', 'Clear Ink H1 should be twice the body size')
 
   await updateIsolatedSettings({ fontWrite: 'Arial', fontSize: 20 })
   const configured = await readStyles()
   console.log('CONFIGURED', JSON.stringify(configured))
   assert.equal(configured.body.size, '20px', 'paragraph font size setting was overridden')
   for (const heading of configured.headings) assert.equal(heading.font, configured.expectedFont)
-  assert.equal(configured.headings[0].size, '45px')
+  assert.equal(configured.headings[0].size, '40px')
 
   // User-written overrides remain authoritative. Exercise the persisted snippet
   // path at boot, before the lazy rich editor has mounted.

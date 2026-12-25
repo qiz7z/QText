@@ -7,7 +7,7 @@ description: 使用文档标题大纲跳转、折叠章节、重排同级章节�
 
 <span class="version-badge">适用于 QText v0.9.0</span>
 
-点击活动栏的大纲图标，或按 `Ctrl+Shift+L` 打开当前文档目录。
+点击大纲图标，或按 `Ctrl/Cmd+Shift+L` 打开当前文档目录。桌面清墨测试版的大纲图标位于主窗口顶栏右侧，在文件夹和放大镜之间。再次点击可收起侧栏。
 
 ![QText 文档大纲](/images/v0.12.10/outline.png)
 <span class="image-caption">大纲按照文档真实标题层级缩进，并高亮当前阅读位置。</span>

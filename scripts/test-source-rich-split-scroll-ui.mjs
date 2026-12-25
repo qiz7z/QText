@@ -6,13 +6,13 @@
 // source blocks with rendered elements and interpolates between them
 // (lib/split-scroll-map.js).
 import assert from 'node:assert/strict'
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
 
-const dir = join(tmpdir(), 'qtext-source-rich-split-scroll')
+const dir = await mkdtemp(join(tmpdir(), 'qtext-source-rich-split-scroll-'))
 const file = join(dir, 'split-scroll.md')
 const port = Number(process.env.CDP_PORT || 9886)
 const TOLERANCE = 40
@@ -60,8 +60,6 @@ async function settled(evaluate, expression, attempts = 120) {
 }
 
 async function main() {
-  await rm(dir, { recursive: true, force: true })
-  await mkdir(dir, { recursive: true })
   await writeFile(file, source, 'utf8')
   const app = await launchBuiltElectron({ profileDir: join(dir, 'profile'), port, appArgs: [file] })
   try {
@@ -146,6 +144,7 @@ async function main() {
     console.log(`PASS source + preview scroll link: ${checked} headings both ways, table rows, bottom and top`)
   } finally {
     await stopBuiltElectron(app)
+    await rm(dir, { recursive: true, force: true })
   }
 }
 

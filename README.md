@@ -157,4 +157,4 @@ Electron + Vite + React 外壳，编辑器引擎用 **Milkdown Crepe**（基于 
 
 ## 许可证与致谢
 
-QText 基于杨庭毅的 HorseMD 二次开发，采用 [MIT 许可证](./LICENSE)。
+QText 采用 [MIT 许可证](./LICENSE)。

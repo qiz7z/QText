@@ -57,7 +57,7 @@ async function mainEval(expression) {
 const app = await launchBuiltElectron({
   profileDir: join(root, 'profile'), cleanProfile: false,
   port: 29300 + process.pid % 300,
-  appArgs: [...Object.values(files), '--qtext-input-trace', `--inspect=${inspectPort}`]
+  appArgs: ['--tabs', ...Object.values(files), '--qtext-input-trace', `--inspect=${inspectPort}`]
 })
 const editor = "[...document.querySelectorAll('.ProseMirror')].find(e => e.offsetParent)"
 const waitFor = async (fn, label, tries = 120) => {

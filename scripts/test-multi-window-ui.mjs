@@ -20,9 +20,9 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
-import { connectCdp } from './lib/cdp.mjs'
-import { pressKey, MOD_MODIFIER } from './lib/human-input.mjs'
+import { stopBuiltElectron } from './lib/electron-test-app.mjs'
+import { launchWindows, pm, pageTargets, secondaryCount, waitFor, secondaryWith, titles, activeTitle, ready, confirmStub } from './lib/multi-window.mjs'
+import { pressKey, MOD_MODIFIER, typeTextLikeUser } from './lib/human-input.mjs'
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const root = await fs.mkdtemp(join(tmpdir(), 'qtext-multi-window-'))
@@ -32,56 +32,7 @@ for (const name of ['甲', '乙', '丙', '丁']) {
   await fs.writeFile(files[name], `# ${name}\n\n${name}的正文。\n`)
 }
 const profileDir = join(root, 'profile')
-const pm = `[...document.querySelectorAll('.ProseMirror')].find((n) => n.offsetParent)`
-
-async function launch(paths) {
-  const inspectPort = 9300 + Math.floor(Math.random() * 150)
-  const port = 9500 + Math.floor(Math.random() * 200)
-  const app = await launchBuiltElectron({ profileDir, cleanProfile: false, port, appArgs: [...paths, '--qtext-input-trace', `--inspect=${inspectPort}`] })
-  app.port = port
-  app.mainEval = async (expression) => {
-    const [target] = await (await fetch(`http://127.0.0.1:${inspectPort}/json/list`)).json()
-    const ws = new WebSocket(target.webSocketDebuggerUrl)
-    await new Promise((resolve) => ws.addEventListener('open', resolve, { once: true }))
-    const reply = await new Promise((resolve) => {
-      ws.addEventListener('message', (message) => { const data = JSON.parse(message.data); if (data.id === 1) resolve(data) })
-      ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, includeCommandLineAPI: true, awaitPromise: true, returnByValue: true } }))
-    })
-    ws.close()
-    if (reply.result?.exceptionDetails) throw new Error(reply.result.exceptionDetails.exception?.description || 'main eval failed')
-    return reply.result?.result?.value
-  }
-  return app
-}
-
-const pageTargets = async (port) => (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).filter((t) => t.type === 'page')
-const secondaryCount = async (port) => (await pageTargets(port)).filter((t) => t.url.includes('hmWindow=secondary')).length
-async function waitFor(fn, label, ms = 8000) {
-  const end = Date.now() + ms
-  let last
-  while (Date.now() < end) {
-    last = await fn()
-    if (last) return last
-    await sleep(150)
-  }
-  throw new Error(`timed out: ${label} (last: ${JSON.stringify(last)})`)
-}
-// Connect to the newest secondary window whose tab titles include `title`.
-async function secondaryWith(port, title) {
-  return waitFor(async () => {
-    for (const target of (await pageTargets(port)).filter((t) => t.url.includes('hmWindow=secondary'))) {
-      const cdp = await connectCdp({ port, attempts: 4, match: (t) => t.id === target.id })
-      const titles = await cdp.evaluate(`[...document.querySelectorAll('.tab .tab-title')].map((n) => n.textContent)`).catch(() => [])
-      if (titles.includes(title)) return Object.assign(cdp, { targetId: target.id })
-      cdp.ws.close()
-    }
-    return null
-  }, `secondary window with ${title}`)
-}
-// (A fresh profile also opens the onboarding document; not part of the test.)
-const titles = (cdp) => cdp.evaluate(`[...document.querySelectorAll('.tab .tab-title')].map((n) => n.textContent).filter((t) => !/欢迎|Welcome/.test(t))`)
-const activeTitle = (cdp) => cdp.evaluate(`document.querySelector('.tab.active .tab-title')?.textContent || null`)
-const ready = (cdp) => waitFor(() => cdp.evaluate(`Boolean((${pm})?.pmViewDesc) || Boolean(document.querySelector('.source-editor textarea, textarea.source-editor'))`), 'editor ready', 15000)
+const launch = (paths) => launchWindows(profileDir, ['--tabs', ...paths])
 
 async function tabMenu(cdp, title, labelRe) {
   const point = await cdp.evaluate(`(() => { const tab = [...document.querySelectorAll('.tab')].find((n) => n.querySelector('.tab-title')?.textContent === ${JSON.stringify(title)}); if (!tab) return null; const r = tab.getBoundingClientRect(); return { x: Math.round(r.left + 20), y: Math.round(r.top + r.height / 2) } })()`)
@@ -110,8 +61,6 @@ const dropOnTab = (cdp, title, key) => cdp.evaluate(`(() => {
   return true
 })()`)
 
-const confirmStub = (cdp, answer = true) => cdp.evaluate(`(() => { window.__confirms = []; window.confirm = (m) => { window.__confirms.push(String(m)); return ${answer} }; return true })()`)
-
 let app = await launch([files['甲'], files['乙'], files['丙'], files['丁']])
 try {
   await ready(app)
@@ -126,9 +75,9 @@ try {
   await ready(s1)
   assert.deepEqual(await titles(s1), ['乙.md'])
   assert.deepEqual(await titles(app), ['甲.md', '丙.md', '丁.md'], 'the main window lost the moved tab')
-  assert.equal(await s1.evaluate(`Boolean(document.querySelector('.activitybar, .activity-bar'))`), false, 'no activity bar in a secondary window')
+  assert.equal(await s1.evaluate(`Boolean(document.querySelector('.activity-home, .activity-bar, .activity-settings'))`), false, 'no workspace navigation or settings gear in a secondary window')
   assert.equal(await s1.evaluate(`Boolean(document.querySelector('.pane-left .sidebar, .sidebar-panes'))`), false, 'no sidebar in a secondary window')
-  assert.equal(await app.evaluate(`Boolean(document.querySelector('.activitybar, .activity-bar'))`), true, 'the main window keeps its activity bar')
+  assert.equal(await app.evaluate(`Boolean(document.querySelector('.topbar > .activity-home') && document.querySelector('.topbar .activity-bar .activity-settings'))`), true, 'the main window keeps Home and the workspace actions')
   assert.match(await s1.evaluate('document.title'), /乙\.md — QText/)
 
   // 2. Unsaved edit in source mode moves with the tab.
@@ -136,7 +85,7 @@ try {
   await sleep(500)
   await app.evaluate(`(${pm}).focus()`)
   await pressKey(app.send, { key: 'End', code: 'End', modifiers: MOD_MODIFIER })
-  await app.send('Input.insertText', { text: '新加的字' })
+  await typeTextLikeUser(app.send, '新加的字')
   await sleep(400)
   // source mode (the status bar's 源码 switch)
   assert.equal(await app.evaluate(`(() => { const b = [...document.querySelectorAll('.status-btn')].find((n) => n.offsetParent && /源码|Source|Ctrl\\+\\/|⌘\\//.test(n.title || n.textContent || '')); b?.click(); return Boolean(b) })()`), true)
@@ -207,13 +156,13 @@ try {
   // 9. Quit with a secondary holding an unsaved tab: ONE confirm in main.
   await s3.evaluate(`(${pm}).focus()`)
   await pressKey(s3.send, { key: 'End', code: 'End', modifiers: MOD_MODIFIER })
-  await s3.send('Input.insertText', { text: '副窗口改动' })
+  await typeTextLikeUser(s3.send, '副窗口改动')
   await sleep(600)
   await app.evaluate(`[...document.querySelectorAll('.tab')].find((n) => n.textContent.includes('甲.md')).click()`)
   await sleep(300)
   await app.evaluate(`(${pm}).focus()`)
   await pressKey(app.send, { key: 'End', code: 'End', modifiers: MOD_MODIFIER })
-  await app.send('Input.insertText', { text: '主窗口改动' })
+  await typeTextLikeUser(app.send, '主窗口改动')
   await sleep(600)
   await confirmStub(app, true)
   await confirmStub(s3, true)

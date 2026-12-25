@@ -29,6 +29,7 @@ const ok = (line) => console.log(`  ✓ ${line}`)
 
 const fakeSafeStorage = {
   isEncryptionAvailable: () => true,
+  getSelectedStorageBackend: () => 'gnome_libsecret',
   encryptString: (text) => Buffer.from(Buffer.from(text, 'utf8').toString('base64')),
   decryptString: (buffer) => Buffer.from(buffer.toString(), 'base64').toString('utf8')
 }

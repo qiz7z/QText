@@ -31,6 +31,8 @@ import { imageDirFor, isInside, linkForFile, markdownDestination } from './image
 import { isLoopbackEndpoint, picgoUploadRequest, picgoUploadResult, safeUploadName } from './picgo-upload.js'
 import { listThemeFiles } from './theme-list.js'
 import { readLocalImage } from './image-upload-local.js'
+import { createTrustedIpcMain } from './ipc-security.js'
+import { createPathAccess } from './path-access.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -69,6 +71,9 @@ if (backgroundTestMode || process.env.QTEXT_TEST_RUN === '1') {
 const inputTraceEnabled = process.argv.includes('--qtext-input-trace')
 
 let mainWindow = null
+// After closing its documents, keep the workspace host alive for the other
+// windows. This is distinct from hiding the whole app to the tray.
+let mainParked = false
 // When true, the window is allowed to close without re-prompting (the renderer
 // has confirmed there are no unsaved changes, or the user chose to discard).
 let allowClose = false
@@ -77,6 +82,7 @@ let allowClose = false
 // app running on window close, but Cmd+Q must fully quit).
 let isQuitting = false
 let localFontGrant = null
+let pathAccess = null
 let rendererReady = false
 // The main window's renderer process is gone (render-process-gone): nothing
 // can answer app-close-request until the window is reloaded.
@@ -133,9 +139,13 @@ const windows = createWindowManager({
   trace: (step, extra) => traceKind('window', step, extra),
   backgroundTestMode,
   onSessionEnd: () => updater.markSessionEnding(),
+  onLastSecondaryClosed: () => {
+    if (mainParked && !isQuitting) mainWindow?.close()
+  },
   onWindowCreated: (entry, options) => alwaysOnTop.attach(entry, options)
 })
 const isAppSender = (event) => windows.isAppWindowSender(event)
+const trustedIpcMain = createTrustedIpcMain(ipcMain, isAppSender)
 // 窗口置顶 (Always on Top) per document window: IPC window:setAlwaysOnTop /
 // window:isAlwaysOnTop, the View menu checkbox, the settings window floating
 // with a pinned document window (always-on-top.js).
@@ -155,14 +165,14 @@ const mainWindowState = createMainWindowState({
 // listeners or send IPC traffic. The actual trace writer is also gated here,
 // making the feature unavailable unless the process was explicitly launched
 // with --qtext-input-trace.
-ipcMain.on('debug:inputTraceEnabled', (event) => {
+trustedIpcMain.on('debug:inputTraceEnabled', (event) => {
   event.returnValue = inputTraceEnabled
 })
-ipcMain.handle('debug:inputTraceInfo', () => ({
+trustedIpcMain.handle('debug:inputTraceInfo', () => ({
   enabled: inputTraceEnabled,
   path: inputTraceEnabled ? inputTracePath() : null
 }))
-ipcMain.handle('debug:inputTrace', (event, entry) => {
+trustedIpcMain.handle('debug:inputTrace', (event, entry) => {
   if (!inputTraceEnabled || !isAppSender(event)) return false
   let line
   try {
@@ -179,17 +189,15 @@ ipcMain.handle('debug:inputTrace', (event, entry) => {
   return inputTraceQueue.then(() => true).catch(() => false)
 })
 
-// ---- Safety net: never let a stray async error abort the whole app ----
-// chokidar (and other fs/network async work) can reject with EACCES/EPERM when
-// it touches a path we can't read — e.g. watching a folder whose subtree
-// includes restricted system files. With Node's default unhandled-rejection
-// behaviour an unhandled one of these would crash (SIGABRT) the main process on
-// launch. Log and swallow instead; the watcher's own error handler does the rest.
-process.on('unhandledRejection', (reason) => {
-  console.error('Unhandled rejection (ignored):', reason?.message || reason)
+// Fatal process errors must not be swallowed: continuing after an uncaught
+// exception can leave Electron's main-process state inconsistent. Monitor the
+// exception without replacing Node's default shutdown behavior. Unhandled
+// rejections are promoted to uncaught exceptions so they follow the same path.
+process.on('uncaughtExceptionMonitor', (err, origin) => {
+  console.error('Fatal main-process error:', origin, err?.stack || err)
 })
-process.on('uncaughtException', (err) => {
-  console.error('Uncaught exception (ignored):', err?.message || err)
+process.on('unhandledRejection', (reason) => {
+  throw reason instanceof Error ? reason : new Error(String(reason))
 })
 
 // ---- Single instance: route any second launch into the existing window ----
@@ -197,23 +205,20 @@ const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) {
   app.quit()
 } else {
-  app.on('second-instance', (_e, argv) => {
+  app.on('second-instance', async (_e, argv) => {
     const { files, folders } = extractArgs(argv)
+    if (pathAccess) await grantLaunchPaths(files, folders)
     // macOS keeps the process alive after its final window closes. A new launch
     // reaches this handler before a replacement renderer is ready, so queue its
     // paths instead of sending them into a missing (or still loading) window.
     if (!rendererReady) {
       focusMainWindow()
-      enqueueLaunch(files, folders)
+      enqueueLaunch(files, folders, argv.includes('--tabs'))
       return
     }
-    // A file already open in a secondary window goes there (focused); the
-    // rest, and folders, go to the main window.
-    const { forMain, groups } = windows.planOpenPaths(files)
-    if (folders.length || forMain.length || !groups.length) focusMainWindow()
-    windows.deliverOpenPaths(groups)
+    if (folders.length || !files.length) focusMainWindow()
     if (folders.length) sendToRenderer('open-folder', folders[0])
-    if (forMain.length) sendToRenderer('open-paths', forMain)
+    windows.openExternal(files, argv.includes('--tabs'))
   })
 }
 
@@ -222,7 +227,7 @@ if (!gotLock) {
 // listener. Hold them until the renderer signals 'app-ready', then deliver —
 // otherwise the launched file is lost and the restored session shows instead.
 let pendingLaunch = { files: [], folders: [] }
-ipcMain.on('app-ready', (event) => {
+trustedIpcMain.on('app-ready', async (event, state) => {
   // A secondary window's renderer: its own listeners are up (it gets no
   // launch queue; its tabs come from window:initialTabs).
   const entry = windows.entryOf(event)
@@ -236,19 +241,26 @@ ipcMain.on('app-ready', (event) => {
     return
   }
   if (!mainWindow || event.sender.id !== mainWindow.webContents.id) return
+  // Restore ownership first. A launch path already in a saved window must
+  // activate it rather than split the previous session or create a duplicate.
+  windows.onMainReady(state)
+  windows.restoreSaved({ enabled: state?.restoreSession !== false })
   rendererReady = true
-  const { files, folders } = pendingLaunch
+  const { files, folders, forceTabs } = pendingLaunch
   pendingLaunch = { files: [], folders: [] }
-  const { forMain, groups } = windows.planOpenPaths(files)
-  windows.deliverOpenPaths(groups)
+  await grantLaunchPaths(files, folders)
   if (folders.length) sendToRenderer('open-folder', folders[0])
-  if (forMain.length) sendToRenderer('open-paths', forMain)
-  windows.onMainReady()
-  // Secondary windows of the last run come back once the main one is up.
-  windows.restoreSaved({ skipPaths: files })
+  windows.openExternal(files, forceTabs)
 })
 
-function enqueueLaunch(files = [], folders = []) {
+async function grantLaunchPaths(files = [], folders = []) {
+  if (!pathAccess) return
+  await pathAccess.ready()
+  await Promise.all([...files, ...folders].map((path) => pathAccess.grant(path).catch(() => false)))
+}
+
+function enqueueLaunch(files = [], folders = [], forceTabs = false) {
+  if (forceTabs) pendingLaunch.forceTabs = true
   for (const file of files) {
     if (!pendingLaunch.files.includes(file)) pendingLaunch.files.push(file)
   }
@@ -259,7 +271,7 @@ function enqueueLaunch(files = [], folders = []) {
 
 // Split launch args into markdown files and folders. A folder argument (from
 // the Explorer "Open with QText" folder menu) opens as a workspace; markdown
-// files open as tabs. Non-existent paths and flags are ignored.
+// files follow the open preference. Non-existent paths and flags are ignored.
 function extractArgs(argv) {
   const files = []
   const folders = []
@@ -314,6 +326,7 @@ function trayLabels() {
 }
 
 function showMainWindow() {
+  mainParked = false
   if (!mainWindow || mainWindow.isDestroyed()) {
     if (app.isReady()) createWindow()
     return
@@ -444,6 +457,7 @@ function applyGlobalShortcuts(payload) {
 }
 
 function focusMainWindow() {
+  mainParked = false
   if (!mainWindow || mainWindow.isDestroyed()) {
     if (app.isReady()) createWindow()
     return false
@@ -489,14 +503,13 @@ function appWindowOptions(extra = {}) {
     // states). macOS keeps its native traffic lights via hiddenInset above.
     titleBarOverlay: false,
     webPreferences: {
-      preload: join(__dirname, '../preload/index.mjs'),
+      preload: join(__dirname, '../preload/index.cjs'),
       // Security: keep the renderer isolated from Node. These are Electron's
-      // defaults, but we set them explicitly so the posture is obvious and
-      // robust against future default changes. sandbox stays off because the
-      // preload is an ES module (the sandbox requires a CommonJS preload).
+      // defaults, but set explicitly. The preload is emitted as CommonJS so
+      // Chromium's renderer sandbox can stay enabled.
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true,
       spellcheck: true,
       backgroundThrottling: !backgroundTestMode
     },
@@ -547,6 +560,8 @@ function createWindow() {
   // maximized before it is first shown.
   mainWindowState.attach(mainWindow)
   windows.registerMain(mainWindow)
+  mainParked = false
+  mainWindow.on('show', () => { mainParked = false })
 
   mainWindow.once('ready-to-show', () => {
     if (!backgroundTestMode) focusMainWindow()
@@ -630,7 +645,13 @@ function createWindow() {
       sendToRenderer('app-close-request', { closeToTray: toTray, scope: 'app', extraDirty: 0 })
       return
     }
-    // Closing the main window quits QText. Secondary windows are asked
+    // A window close only closes this window's documents. The main renderer
+    // continues hosting the workspace until the last document window closes.
+    if (!isQuitting) {
+      sendToRenderer('app-close-request', { closeToTray: false, scope: 'window' })
+      return
+    }
+    // Explicitly quitting QText covers all windows. Secondaries are asked
     // first (they flush and report their unsaved count); the main renderer's
     // one confirm then counts every window's unsaved documents.
     if (windows.isPreparingQuit()) return
@@ -652,18 +673,15 @@ function createWindow() {
 }
 
 // macOS: opening a file from Finder
-app.on('open-file', (event, path) => {
+app.on('open-file', async (event, path) => {
   event.preventDefault()
-  // Already open in a secondary window: that window shows it.
-  if (rendererReady) {
-    const { groups } = windows.planOpenPaths([path])
-    if (groups.length) {
-      windows.deliverOpenPaths(groups)
-      return
-    }
+  if (!pathAccess) {
+    enqueueLaunch([path])
+    return
   }
-  if (rendererReady && focusMainWindow()) {
-    sendToRenderer('open-paths', [path])
+  await grantLaunchPaths([path])
+  if (rendererReady) {
+    windows.openExternal([path])
   } else {
     // First launch: queue for the renderer's app-ready handshake (#36).
     enqueueLaunch([path])
@@ -671,7 +689,29 @@ app.on('open-file', (event, path) => {
   }
 })
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  pathAccess = createPathAccess({
+    storagePath: join(app.getPath('userData'), 'path-grants.json'),
+    requestAccess: async (root, event) => {
+      const sender = event?.sender
+      const parent = sender && !sender.isDestroyed?.() ? BrowserWindow.fromWebContents(sender) : null
+      const options = {
+        type: 'question',
+        title: '允许 QText 访问文件夹？',
+        message: 'QText 需要访问一个尚未授权的文件夹。',
+        detail: `允许 QText 访问此文件夹及其中的文件吗？\n\n${root}`,
+        buttons: ['允许访问', '拒绝'],
+        defaultId: 1,
+        cancelId: 1,
+        noLink: true
+      }
+      const result = parent && !parent.isDestroyed()
+        ? await dialog.showMessageBox(parent, options)
+        : await dialog.showMessageBox(options)
+      return result.response === 0
+    }
+  })
+  await pathAccess.ready()
   // Shut down / log off: an automatic update must not start installing
   // then (it could be killed half way). Windows: the window's session-end.
   powerMonitor.on('shutdown', () => updater.markSessionEnding())
@@ -682,7 +722,8 @@ app.whenReady().then(() => {
   // queue (macOS open-file events already pushed above). Delivered on the
   // renderer's app-ready signal (#36).
   const launched = extractArgs(process.argv)
-  enqueueLaunch(launched.files, launched.folders)
+  enqueueLaunch(launched.files, launched.folders, process.argv.includes('--tabs'))
+  await grantLaunchPaths(pendingLaunch.files, pendingLaunch.folders)
   ensureThemesDir()
   buildMenu()
   const allowLocalFonts = (webContents, permission, requestingUrl, isMainFrame) =>
@@ -725,7 +766,7 @@ app.whenReady().then(() => {
   })
 })
 
-ipcMain.handle('permissions:allowLocalFonts', (event) => {
+trustedIpcMain.handle('permissions:allowLocalFonts', (event) => {
   if (!isAppSender(event)) return false
   localFontGrant = createLocalFontGrant(event.sender.id)
   return true
@@ -757,28 +798,47 @@ app.on('window-all-closed', () => {
 
 // ----------------------------- IPC: file system -----------------------------
 
-registerDocumentIpc(ipcMain, {
+registerDocumentIpc(trustedIpcMain, {
   getMainWindow: () => mainWindow,
   getUserDataPath: () => app.getPath('userData'),
   // The HTML export's current-theme style reads the theme itself (#198).
   getThemesDir: () => themesDir(),
   markdownExtensions: MD_EXTS,
-  isTrustedSender: isAppSender
+  isTrustedSender: isAppSender,
+  grantPath: (path) => pathAccess.grant(path),
+  assertPathAllowed: (path, event) => pathAccess.assertAllowed(path, event)
 })
 
-registerFileSystemIpc(ipcMain, { shell, markdownPattern: MD_RE })
+registerFileSystemIpc(trustedIpcMain, {
+  shell,
+  markdownPattern: MD_RE,
+  isPathAllowed: (path) => pathAccess.allows(path),
+  assertPathAllowed: (path, event) => pathAccess.assertAllowed(path, event),
+  grantPath: (path) => pathAccess.grant(path)
+})
 
 // Local version history (docs/cloud-sync-review.md P1): userData/history.
 initHistory(() => join(app.getPath('userData'), 'history'))
-registerHistoryIpc(ipcMain)
+registerHistoryIpc(trustedIpcMain, {
+  assertPathAllowed: (path, event) => pathAccess.assertAllowed(path, event),
+  isPathAllowed: (path) => pathAccess.allows(path)
+})
 
 // Workspace-wide content search (issue #120) — same markdownPattern so the
 // search scope is exactly what the sidebar tree shows.
-registerGlobalSearchIpc(ipcMain, { markdownPattern: MD_RE })
+registerGlobalSearchIpc(trustedIpcMain, {
+  markdownPattern: MD_RE,
+  isPathAllowed: (path) => pathAccess.allows(path)
+})
 
 // The editor's image context menu (copy / path / reveal / save as).
-registerImageActionIpc(ipcMain, { isTrustedSender: isAppSender, getMainWindow: () => mainWindow })
-registerEditCommandIpc(ipcMain, { isTrustedSender: isAppSender })
+registerImageActionIpc(trustedIpcMain, {
+  isTrustedSender: isAppSender,
+  getMainWindow: () => mainWindow,
+  assertPathAllowed: (path, event) => pathAccess.assertAllowed(path, event),
+  grantPath: (path) => pathAccess.grant(path)
+})
+registerEditCommandIpc(trustedIpcMain, { isTrustedSender: isAppSender })
 
 const syncService = new SyncService({
     getUserDataPath: () => app.getPath('userData'),
@@ -796,18 +856,21 @@ const syncService = new SyncService({
       }
       : null
 })
-registerSyncWorkspaceIpc(ipcMain, {
+registerSyncWorkspaceIpc(trustedIpcMain, {
   getUserDataPath: () => app.getPath('userData'),
   isTrustedSender: isAppSender,
   // Stop syncing a folder: an encrypted folder's key leaves this device.
-  beforeRemove: (rootPath) => syncService.forgetWorkspaceKey(rootPath)
+  beforeRemove: (rootPath) => syncService.forgetWorkspaceKey(rootPath),
+  assertPathAllowed: (path, event) => pathAccess.assertAllowed(path, event),
+  isPathAllowed: (path) => pathAccess.allows(path)
 })
-registerSyncServiceIpc(ipcMain, {
+registerSyncServiceIpc(trustedIpcMain, {
   syncService,
   isTrustedSender: isAppSender,
   sendToRenderer,
   broadcast: (channel, payload) => windows.broadcast(channel, payload),
-  collectDirtyPaths: () => windows.collectDirtyPaths()
+  collectDirtyPaths: () => windows.collectDirtyPaths(),
+  assertPathAllowed: (path, event) => pathAccess.assertAllowed(path, event)
 })
 
 // Folder watches run in their own process (workspace-watch-host.js): a
@@ -818,13 +881,15 @@ const folderWatchHost = createWatchHost({
   modulePath: watchHostModulePath(),
   trace: (step, extra) => traceKind('watch', step, extra)
 })
-registerWatcherIpc(ipcMain, {
+registerWatcherIpc(trustedIpcMain, {
   sendToRenderer,
   markdownExtensions: MD_EXTS,
-  folderWatcher: (dir, extensions) => folderWatchHost.watch(dir, extensions)
+  folderWatcher: (dir, extensions) => folderWatchHost.watch(dir, extensions),
+  isPathAllowed: (path) => pathAccess.allows(path),
+  assertPathAllowed: (path, event) => pathAccess.assertAllowed(path, event)
 })
 
-ipcMain.handle('shell:openExternal', async (event, url) => {
+trustedIpcMain.handle('shell:openExternal', async (event, url) => {
   if (!isAppSender(event)) {
     return { ok: false, error: 'Untrusted renderer.' }
   }
@@ -832,7 +897,7 @@ ipcMain.handle('shell:openExternal', async (event, url) => {
 })
 // options.markdownInApp (a link in a document, Typora parity): an existing
 // Markdown file is not opened by the system — the renderer opens it as a tab.
-ipcMain.handle('shell:openFileUrl', async (event, url, options = {}) => {
+trustedIpcMain.handle('shell:openFileUrl', async (event, url, options = {}) => {
   if (!isAppSender(event)) {
     return { ok: false, error: 'Untrusted renderer.' }
   }
@@ -840,6 +905,7 @@ ipcMain.handle('shell:openFileUrl', async (event, url, options = {}) => {
     const parsed = new URL(url)
     if (parsed.protocol !== 'file:') return { ok: false, error: 'Only file:// URLs are supported.' }
     const targetPath = fileURLToPath(parsed)
+    await pathAccess.assertAllowed(targetPath, event)
     if (options?.markdownInApp && /\.(md|markdown|mdx)$/i.test(targetPath)) {
       const stat = await fs.stat(targetPath).catch(() => null)
       if (stat?.isFile()) return { ok: true, inApp: true, path: targetPath }
@@ -851,8 +917,12 @@ ipcMain.handle('shell:openFileUrl', async (event, url, options = {}) => {
     return { ok: false, error: e?.message || 'Invalid file URL.' }
   }
 })
-ipcMain.handle('shell:showInFolder', async (_e, path) => shell.showItemInFolder(path))
-ipcMain.handle('clipboard:writeText', (event, text) => {
+trustedIpcMain.handle('shell:showInFolder', async (_event, path) => {
+  try { await pathAccess.assertAllowed(path, _event) } catch { return false }
+  shell.showItemInFolder(path)
+  return true
+})
+trustedIpcMain.handle('clipboard:writeText', (event, text) => {
   if (!isAppSender(event)) return false
   clipboard.writeText(String(text ?? ''))
   return true
@@ -873,20 +943,20 @@ async function ensureThemesDir() {
   }
 }
 
-ipcMain.handle('themes:list', async () => {
+trustedIpcMain.handle('themes:list', async () => {
   await ensureThemesDir()
   // A theme's support CSS (fonts.css, *.user.css) is not a theme (#195).
   return listThemeFiles(themesDir())
 })
 
-ipcMain.handle('themes:read', async (_e, file) => {
+trustedIpcMain.handle('themes:read', async (_e, file) => {
   // A .css path inside the themes dir (may be nested). Reject traversal.
   const { root, full } = resolveThemeFile(themesDir(), file)
   // Relative url(...) and local @import resolve against each CSS file (#154).
   return loadThemeCss(full, root)
 })
 
-ipcMain.handle('themes:reveal', async () => {
+trustedIpcMain.handle('themes:reveal', async () => {
   await ensureThemesDir()
   return shell.openPath(themesDir())
 })
@@ -997,15 +1067,19 @@ async function uploadViaServer(endpoint, name, bytes) {
   }
 }
 
-ipcMain.handle('image:upload', (_e, command, name, bytes) => uploadImageBytes(command, name, bytes))
+trustedIpcMain.handle('image:upload', (_e, command, name, bytes) => uploadImageBytes(command, name, bytes))
 
 // An image the document already holds (#196, Typora's Upload Image / Upload
 // All Local Images): main reads it (image-upload-local.js: data:, file:,
 // absolute or relative to the document; image files only) and uploads it
 // like a pasted one. The file stays where it is.
-ipcMain.handle('image:uploadLocal', async (_e, command, src, docPath) => {
+trustedIpcMain.handle('image:uploadLocal', async (_e, command, src, docPath) => {
   if (!command || !String(command).trim()) return { ok: false, error: 'no-command' }
-  const local = await readLocalImage({ src, docPath: typeof docPath === 'string' ? docPath : '' })
+  const local = await readLocalImage({
+    src,
+    docPath: typeof docPath === 'string' ? docPath : '',
+    assertPathAllowed: (path) => pathAccess.assertAllowed(path, _e)
+  })
   if (!local.ok) return { ok: false, error: local.error, path: local.path }
   const res = await uploadImageBytes(command, local.name, local.bytes)
   return res.ok ? res : { ...res, error: 'upload', detail: res.error }
@@ -1076,13 +1150,16 @@ const uniqueAssetFile = (dir, name) => {
 
 // `folder`: where inserted images / attachments go (main/image-folder.js;
 // Settings › 文件与图片 or the document's `typora-copy-images-to`).
-ipcMain.handle('attachment:save', async (_e, docPath, sourcePath, folder) => {
+trustedIpcMain.handle('attachment:save', async (_e, docPath, sourcePath, folder) => {
   try {
     if (!docPath) return { ok: false, error: 'Save the document before attaching files.' }
+    await pathAccess.assertAllowed(docPath, _e)
     if (!sourcePath) return { ok: false, error: 'No attachment selected.' }
+    await pathAccess.assertAllowed(sourcePath, _e)
     const st = await fs.stat(sourcePath)
     if (!st.isFile()) return { ok: false, error: 'Only files can be attached.' }
     const assetsDir = imageDirFor(docPath, folder)
+    await pathAccess.assertAllowed(assetsDir, _e)
     await fs.mkdir(assetsDir, { recursive: true })
 
     const sourceReal = realpathSync(sourcePath)
@@ -1112,10 +1189,12 @@ const pasteImagesDir = () => join(app.getPath('userData'), 'paste-images')
 // (`folder`, default ./assets — main/image-folder.js) and return the path to
 // insert into the Markdown (Typora-style). Without it, pasted images become
 // in-memory blob: URLs that vanish on reload.
-ipcMain.handle('image:save', async (_e, docPath, name, bytes, folder) => {
+trustedIpcMain.handle('image:save', async (_e, docPath, name, bytes, folder) => {
   try {
     if (!docPath) return { ok: false, error: 'No document path.' }
+    await pathAccess.assertAllowed(docPath, _e)
     const dir = imageDirFor(docPath, folder)
+    await pathAccess.assertAllowed(dir, _e)
     await fs.mkdir(dir, { recursive: true })
     const file = uniqueImageFile(dir, name)
     await fs.writeFile(file, Buffer.from(bytes))
@@ -1129,7 +1208,7 @@ ipcMain.handle('image:save', async (_e, docPath, name, bytes, folder) => {
 // Save an image pasted into an UNSAVED doc to the global paste folder and return
 // a file:// URL — so it shows immediately as a real path (not a base64 blob),
 // like Typora. It's relocated into ./assets when the doc is first saved.
-ipcMain.handle('image:savePaste', async (_e, name, bytes) => {
+trustedIpcMain.handle('image:savePaste', async (_e, name, bytes) => {
   try {
     const dir = pasteImagesDir()
     await fs.mkdir(dir, { recursive: true })
@@ -1143,9 +1222,17 @@ ipcMain.handle('image:savePaste', async (_e, name, bytes) => {
 
 // Images in content pasted from another document (main/pasted-images.js):
 // relative urls of the source document → paths valid for the target.
-ipcMain.handle('image:importPasted', async (_e, sourceDocPath, targetDocPath, urls, folder) => {
+trustedIpcMain.handle('image:importPasted', async (_e, sourceDocPath, targetDocPath, urls, folder) => {
   try {
-    return { ok: true, results: await importPastedImages({ sourceDocPath, targetDocPath: targetDocPath || null, urls, pasteDir: pasteImagesDir(), folder }) }
+    if (sourceDocPath) await pathAccess.assertAllowed(sourceDocPath, _e)
+    if (targetDocPath) {
+      await pathAccess.assertAllowed(targetDocPath, _e)
+      await pathAccess.assertAllowed(imageDirFor(targetDocPath, folder), _e)
+    }
+    return { ok: true, results: await importPastedImages({
+      sourceDocPath, targetDocPath: targetDocPath || null, urls, pasteDir: pasteImagesDir(), folder,
+      assertPathAllowed: (path) => pathAccess.assertAllowed(path, _e)
+    }) }
   } catch (e) {
     return { ok: false, results: {}, error: e?.message || String(e) }
   }
@@ -1156,14 +1243,16 @@ ipcMain.handle('image:importPasted', async (_e, sourceDocPath, targetDocPath, ur
 // global paste folder are written/copied into the doc's image folder (`folder`,
 // default ./assets) and rewritten to short relative paths (the Typora
 // end-state). Other links are left untouched.
-ipcMain.handle('image:inlineForSave', async (_e, content, targetPath, folder) => {
+trustedIpcMain.handle('image:inlineForSave', async (_e, content, targetPath, folder) => {
   try {
     if (!content || !targetPath) return { content, changed: false }
+    await pathAccess.assertAllowed(targetPath, _e)
     // `![…](…)` and the aligned image's `<p align="…"><img src="…"`
     // (renderer lib/aligned-image.js).
     const matches = [...content.matchAll(/(!\[[^\]]*\]\()([^)\s]+)(\))|(<p align="(?:left|center|right)"><img src=")([^"]+)(")/g)]
     if (!matches.length) return { content, changed: false }
     const assetsDir = imageDirFor(targetPath, folder)
+    await pathAccess.assertAllowed(assetsDir, _e)
     // Real path so the startsWith test below survives symlinks (e.g. macOS
     // /tmp → /private/tmp), since the link's path and userData may differ.
     let pdir = pasteImagesDir()
@@ -1237,19 +1326,19 @@ ipcMain.handle('image:inlineForSave', async (_e, content, targetPath, folder) =>
 // Custom min/max/close buttons (the native overlay is disabled so the renderer
 // can style their hover states). macOS keeps its native traffic lights.
 // Each acts on the window that asked (main or secondary).
-ipcMain.handle('window:minimize', (event) => windows.windowOfSender(event)?.minimize())
-ipcMain.handle('window:toggleMaximize', (event) => {
+trustedIpcMain.handle('window:minimize', (event) => windows.windowOfSender(event)?.minimize())
+trustedIpcMain.handle('window:toggleMaximize', (event) => {
   const win = windows.windowOfSender(event)
   if (!win) return false
   if (win.isMaximized()) win.unmaximize()
   else win.maximize()
   return win.isMaximized()
 })
-ipcMain.handle('window:close', (event) => windows.windowOfSender(event)?.close())
-ipcMain.handle('window:isMaximized', (event) => windows.windowOfSender(event)?.isMaximized() ?? false)
+trustedIpcMain.handle('window:close', (event) => windows.windowOfSender(event)?.close())
+trustedIpcMain.handle('window:isMaximized', (event) => windows.windowOfSender(event)?.isMaximized() ?? false)
 // Settings › General. The preference itself is persisted by the renderer; main
 // only needs the live value.
-ipcMain.handle('window:setCloseToTray', (event, value) => {
+trustedIpcMain.handle('window:setCloseToTray', (event, value) => {
   if (!mainWindow || event.sender.id !== mainWindow.webContents.id) return { ok: false }
   closeToTray = value === true
   if (closeToTray) createTray()
@@ -1258,7 +1347,7 @@ ipcMain.handle('window:setCloseToTray', (event, value) => {
 })
 // Command palette ("Show / Hide Window"): the renderer can't hide/show its own
 // window, so it asks main — the same toggle the tray icon and global shortcut use.
-ipcMain.handle('window:toggleVisibility', (event) => {
+trustedIpcMain.handle('window:toggleVisibility', (event) => {
   if (!isAppSender(event)) return { ok: false }
   toggleMainWindow()
   return { ok: true }
@@ -1267,7 +1356,7 @@ ipcMain.handle('window:toggleVisibility', (event) => {
 // effective binding and sends { commandId: electronAccelerator }; only the
 // whitelisted GLOBAL_COMMANDS are accepted. `unregistered` reports combinations
 // the OS/another app already owns so the settings UI can warn about them.
-ipcMain.handle('window:setGlobalShortcuts', (event, payload) => {
+trustedIpcMain.handle('window:setGlobalShortcuts', (event, payload) => {
   if (!mainWindow || event.sender.id !== mainWindow.webContents.id) {
     return { ok: false, accelerators: {}, unregistered: [] }
   }
@@ -1275,7 +1364,7 @@ ipcMain.handle('window:setGlobalShortcuts', (event, payload) => {
 })
 // This is intentionally a narrow bridge to Electron's existing View menu role.
 // DevTools remains desktop-only and renderer code never receives Node access.
-ipcMain.handle('window:toggleDevTools', (event) => {
+trustedIpcMain.handle('window:toggleDevTools', (event) => {
   let win = windows.windowOfSender(event)
   if (!win) return false
   // From the settings window (Settings › CSS 片段 › 检查元素): the document
@@ -1294,11 +1383,11 @@ ipcMain.handle('window:toggleDevTools', (event) => {
 // crash, a forced kill or Windows ending the process at log-off lost a
 // setting changed minutes before. The renderer asks for a flush after it
 // saves the settings (rare).
-ipcMain.on('storage:flush', () => {
+trustedIpcMain.on('storage:flush', () => {
   try { session.defaultSession.flushStorageData() } catch { /* best effort */ }
 })
 
-ipcMain.on('app:confirm-close', (event) => {
+trustedIpcMain.on('app:confirm-close', (event, scope) => {
   const entry = windows.entryOf(event)
   // A secondary window's own close confirm: only that window closes.
   if (entry?.role === 'secondary') {
@@ -1309,6 +1398,18 @@ ipcMain.on('app:confirm-close', (event) => {
   if (!entry || entry.role === 'settings') return
   const multiWindow = windows.hasSecondaries()
   traceQuit('renderer-confirmed', { isQuitting, closeToTray, ...(multiWindow ? { secondaries: true } : {}) })
+  if (scope === 'window' && multiWindow && isQuitting) {
+    // Quit overtook a window-only prompt: its reply cannot authorize closing
+    // any other window. Run the aggregated quit check instead.
+    mainWindow.close()
+    return
+  }
+  if (scope === 'window' && multiWindow) {
+    mainParked = true
+    mainWindow.hide()
+    windows.settingsWindow()?.close()
+    return
+  }
   if (isQuitting) {
     allowClose = true
     windows.allowAllToClose()
@@ -1319,24 +1420,20 @@ ipcMain.on('app:confirm-close', (event) => {
     hideMainWindow()
     return
   }
-  allowClose = true
-  // Closing the main window with secondary windows open quits QText: they
-  // close too (their unsaved documents were in the confirm) and come back on
-  // the next launch.
+  // Another window may have opened while the close dialog was visible.
+  // Never quit it based on a confirmation that didn't include its edits.
   if (multiWindow) {
-    traceQuit('main-close-quits')
-    isQuitting = true
-    windows.allowAllToClose()
-    app.quit()
+    mainWindow?.close()
     return
   }
+  allowClose = true
   mainWindow?.close()
 })
 // The unsaved-changes confirm is a modal of this window: a quit from the Dock,
 // a SIGTERM or Cmd+Q in a minimized / hidden / background window asked it
 // where nobody saw it, and the app seemed to ignore the quit (mini
 // 2026-11-10). Bring the window forward first, as document apps do.
-ipcMain.handle('app:show-for-confirm', (event) => {
+trustedIpcMain.handle('app:show-for-confirm', (event) => {
   const entry = windows.entryOf(event)
   if (entry?.role === 'secondary') {
     const shown = windows.focusEntry(entry)
@@ -1351,7 +1448,7 @@ ipcMain.handle('app:show-for-confirm', (event) => {
 })
 // The user cancelled the close. Clear the quit intent so a later window-close
 // (e.g. the macOS traffic light) isn't mistaken for a quit.
-ipcMain.on('app:cancel-close', (event) => {
+trustedIpcMain.on('app:cancel-close', (event) => {
   const entry = windows.entryOf(event)
   // A secondary window kept open: nothing app-wide changes.
   if (entry?.role === 'secondary') {
@@ -1377,7 +1474,7 @@ const traceLog = inputTraceEnabled
   : null
 const updater = registerUpdater({
   app,
-  ipcMain,
+  ipcMain: trustedIpcMain,
   net,
   shell,
   sendToRenderer: (channel, payload) => sendToRenderer(channel, payload),
@@ -1388,12 +1485,12 @@ const updater = registerUpdater({
 // Default Markdown editor (#170): Settings › 通用 › 默认打开方式.
 defaultApp = registerDefaultApp({
   app,
-  ipcMain,
+  ipcMain: trustedIpcMain,
   sendToRenderer: (channel, payload) => sendToRenderer(channel, payload),
   log: traceLog
 })
 
-ipcMain.handle('menu:setKeybindings', async (_event, accelerators) => {
+trustedIpcMain.handle('menu:setKeybindings', async (_event, accelerators) => {
   const normalized = normalizeMenuKeybindingPayload(accelerators)
   if (!normalized.ok) return normalized
   menuKeybindings = normalized.keybindings
@@ -1401,9 +1498,9 @@ ipcMain.handle('menu:setKeybindings', async (_event, accelerators) => {
   return { ok: true, ignoredCommandIds: normalized.ignoredCommandIds }
 })
 
-ipcMain.handle('menu:getKeybindings', async () => ({ ...menuKeybindings }))
+trustedIpcMain.handle('menu:getKeybindings', async () => ({ ...menuKeybindings }))
 
-ipcMain.handle('menu:getSnapshot', async () => getMenuSnapshot())
+trustedIpcMain.handle('menu:getSnapshot', async () => getMenuSnapshot())
 
 // Menu actions are forwarded to renderer as commands: to the focused app
 // window (main when none); commands for the main window's own surfaces

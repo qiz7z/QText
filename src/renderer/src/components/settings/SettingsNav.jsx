@@ -29,6 +29,7 @@ export default function SettingsNav({ active, onChange, t, cloudSync = false }) 
   }, [active])
   return (
     <nav ref={navRef} className="settings-nav" aria-label={t('settings.pageTitle')}>
+      <div className="settings-caption">{t('settings.preferences')}</div>
       {visibleSettingsSections(cloudSync).map((section) => (
         <button
           key={section.id}

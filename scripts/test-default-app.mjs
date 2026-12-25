@@ -35,7 +35,7 @@ assert.deepEqual(windowsDefaultState({}, EXE), { isDefault: false, current: '' }
 const ours = '[Desktop Entry]\nName=QText\nExec=/opt/QText/qtext %U\nType=Application\nMimeType=text/markdown;text/x-markdown;\n\n[Desktop Action new]\nExec=/opt/QText/qtext --new\n'
 assert.deepEqual(parseDesktopEntry(ours), { Name: 'QText', Exec: '/opt/QText/qtext %U', Type: 'Application', MimeType: 'text/markdown;text/x-markdown;' })
 assert.equal(desktopExecProgram('/opt/QText/qtext %U'), '/opt/QText/qtext')
-assert.equal(desktopExecProgram('"/opt/Horse MD/qtext" %f'), '/opt/Horse MD/qtext')
+assert.equal(desktopExecProgram('"/opt/QText Notes/qtext" %f'), '/opt/QText Notes/qtext')
 assert.equal(desktopExecProgram('env ELECTRON_OZONE=1 FOO=x qtext %U'), 'qtext')
 assert.equal(desktopExecProgram(''), '')
 const candidates = [

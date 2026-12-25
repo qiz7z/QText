@@ -4,7 +4,7 @@
 
 ## 新功能
 
-### 源码 + 预览双栏（[#107](https://github.com/BND-1/horseMD/issues/107)）
+### 源码 + 预览双栏（[#107](https://github.com/qiz7z/QText/issues/107)）
 
 - 在富文本编辑区右键选择“源码 + 预览”，左侧编辑 Markdown 源码，右侧实时显示只读富文本效果。
 - 两侧按当前内容位置联动滚动；图片、表格和代码块高度不一致时仍定位到相近段落，而不是机械同步滚动条百分比。
@@ -18,7 +18,7 @@
 - 文件与文件夹可在同一批拖入；无效或已经移动的路径会被忽略，不影响其余项目。
 - 把图片拖到富文本正文仍按图片插入处理，不会误开成图片标签。
 
-### 恢复文档光标与阅读位置（[#111](https://github.com/BND-1/horseMD/issues/111)）
+### 恢复文档光标与阅读位置（[#111](https://github.com/qiz7z/QText/issues/111)）
 
 - 重新打开文档时恢复上次的光标和滚动位置，长文档无需每次重新寻找写作处。
 - 富文本、源码模式和快速打开的重文档都支持位置恢复。
@@ -27,7 +27,7 @@
 ## 改进
 
 - **表格单击编辑**：单击 Markdown 表格单元格即可直接放置光标，不再需要先选中表格再双击。
-- **代码块行号**（[#109](https://github.com/BND-1/horseMD/issues/109)）：编辑器代码块使用贴左、全高、不透明的行号栏和分隔线；导出 PDF 时同步保留行号。本次完成该 Issue 的行号与分隔线部分，“PDF 代码块背景可配置”仍未纳入。
+- **代码块行号**（[#109](https://github.com/qiz7z/QText/issues/109)）：编辑器代码块使用贴左、全高、不透明的行号栏和分隔线；导出 PDF 时同步保留行号。本次完成该 Issue 的行号与分隔线部分，“PDF 代码块背景可配置”仍未纳入。
 - **原生 HTML 表格自适应**：带固定宽度或 `width="100%"` 的 HTML 表格会跟随正文宽度收缩，窄排版下不再被裁掉或撑宽整个页面。
 - **本地 Markdown 链接**：富文本中的 POSIX 绝对路径、Windows 盘符路径、UNC、`file://` 与相对路径都可通过 `Ctrl/Cmd + 点击` 打开；普通网络链接仍交给系统浏览器。
 - **未保存状态即时反馈**：富文本输入、删除、粘贴或拖放后，标签和底部状态立即显示未保存，不再等待 Markdown 缓存异步更新。
@@ -65,17 +65,17 @@
 | Windows x64 | `QText-Setup-0.13.29.exe` |
 | macOS Apple Silicon | `QText-0.13.29-arm64.dmg` |
 | macOS Intel | `QText-0.13.29.dmg` |
-| Linux x64 | `horse_0.13.29_amd64.deb` |
+| Linux x64 | `qtext_0.13.29_amd64.deb` |
 
 本次桌面安装包仍未签名。Windows 遇到 SmartScreen 时选择“更多信息 → 仍要运行”；macOS 可在“应用程序”中按住 Control 点击 QText 后选择“打开”。
 
 ## 关联 Issues
 
-- [#107 源码与渲染同屏、滚动联动](https://github.com/BND-1/horseMD/issues/107)
-- [#109 PDF 代码块行号与编辑器行号样式](https://github.com/BND-1/horseMD/issues/109)（本次完成第 1、2 点）
-- [#111 重开文档恢复光标与滚动位置](https://github.com/BND-1/horseMD/issues/111)
+- [#107 源码与渲染同屏、滚动联动](https://github.com/qiz7z/QText/issues/107)
+- [#109 PDF 代码块行号与编辑器行号样式](https://github.com/qiz7z/QText/issues/109)（本次完成第 1、2 点）
+- [#111 重开文档恢复光标与滚动位置](https://github.com/qiz7z/QText/issues/111)
 
-> [#105 富文本修改无法保存](https://github.com/BND-1/horseMD/issues/105) 已属于 `v0.12.62`，本次不重复计入；更早版本已完成的 Issue 也不在本次更新说明中重复列出。
+> [#105 富文本修改无法保存](https://github.com/qiz7z/QText/issues/105) 已属于 `v0.12.62`，本次不重复计入；更早版本已完成的 Issue 也不在本次更新说明中重复列出。
 
 ## 验证
 

@@ -1,5 +1,5 @@
 const normalizeTextareaNewlines = (value) =>
-  String(value || '').replace(/\r\n?|\n/g, '\n')
+  String(value || '').replace(/\r\n?/g, '\n')
 
 const commonChange = (previous, next) => {
   let start = 0
@@ -27,44 +27,47 @@ const lineEndingNear = (source, offset) => {
   return source.includes('\r\n') ? '\r\n' : '\n'
 }
 
+// Only CRLF contracts in a textarea. A lone CR changes character, not
+// length. At a caret between CR and LF the CR already counts as one.
 export const sourceOffsetFromTextareaOffset = (source, textareaOffset) => {
-  const target = Math.max(0, Math.round(textareaOffset || 0))
-  let normalized = 0
-  let raw = 0
-  while (raw < source.length && normalized < target) {
-    if (source[raw] === '\r') {
-      raw += source[raw + 1] === '\n' ? 2 : 1
-    } else {
-      raw += 1
-    }
-    normalized += 1
-  }
-  return raw
+  let raw = Math.max(0, Math.round(textareaOffset || 0))
+  for (let cr = source.indexOf('\r\n'); cr >= 0 && cr < raw; cr = source.indexOf('\r\n', cr + 2)) raw++
+  return Math.min(source.length, raw)
 }
 
-export const textareaOffsetFromSourceOffset = (source, sourceOffset) => {
-  const target = Math.max(0, Math.min(Math.round(sourceOffset || 0), source.length))
-  let normalized = 0
-  let raw = 0
-  while (raw < target) {
-    if (source[raw] === '\r') {
-      if (source[raw + 1] === '\n' && raw + 1 < target) raw += 2
-      else raw += 1
-    } else {
-      raw += 1
+// A scroll map can contain thousands of offsets. Walk CRLF pairs once for
+// successive positions, resetting on a backwards jump. No per-document index.
+export const createTextareaOffsetMapper = (source) => {
+  let cr = source.indexOf('\r\n')
+  let skipped = 0
+  let last = 0
+  return (sourceOffset) => {
+    const target = Math.max(0, Math.min(Math.round(sourceOffset || 0), source.length))
+    if (target < last && skipped) {
+      cr = source.indexOf('\r\n')
+      skipped = 0
     }
-    normalized += 1
+    while (cr >= 0 && cr + 1 < target) {
+      skipped++
+      cr = source.indexOf('\r\n', cr + 2)
+    }
+    last = target
+    return target - skipped
   }
-  return normalized
 }
+
+export const textareaOffsetFromSourceOffset = (source, sourceOffset) =>
+  createTextareaOffsetMapper(source)(sourceOffset)
 
 // Browsers normalize every textarea newline to LF. Patch only the user's
 // normalized edit back into the raw source snapshot so CRLF, mixed line
 // endings, BOM, and every untouched byte survive source-mode editing.
 export const preserveTextareaSourceEdit = (previousSource, nextTextareaValue) => {
   const source = String(previousSource || '')
-  const previous = normalizeTextareaNewlines(source)
   const next = normalizeTextareaNewlines(nextTextareaValue)
+  // With LF-only source there are no raw line endings to reconstruct.
+  if (!source.includes('\r')) return next
+  const previous = normalizeTextareaNewlines(source)
   if (previous === next) return source
 
   const { start, previousEnd, nextEnd } = commonChange(previous, next)

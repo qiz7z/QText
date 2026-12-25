@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
+import { enableHiddenFrames, launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
 import { pressKey, typeTextLikeUser } from './lib/human-input.mjs'
 
@@ -18,7 +18,7 @@ const other = join(root, 'other.md')
 await writeFile(other, '# 另一篇\n\n' + '另一篇的正文。\n\n'.repeat(6))
 const app = await launchBuiltElectron({
   profileDir: join(root, 'profile'), cleanProfile: false,
-  port: 29600 + process.pid % 100, appArgs: [other, file, '--qtext-input-trace']
+  port: 29600 + process.pid % 100, appArgs: ['--tabs', other, file, '--qtext-input-trace']
 })
 const send = app.send.bind(app)
 const editor = "[...document.querySelectorAll('.ProseMirror')].find(e => e.offsetParent)"
@@ -60,6 +60,7 @@ const clickEnd = async (text) => {
   await pressKey(send, { key: 'End' })
 }
 try {
+  await enableHiddenFrames(app)
   await waitFor(() => app.evaluate(`(${editor})?.textContent.includes('尾段')`), 'document did not open')
   await sleep(600)
   const before = await chrome()
@@ -134,8 +135,10 @@ try {
   assert.equal(await app.evaluate(`(${editor}).textContent.includes('尾段全屏输入')`), true, 'typed text lost')
 
   // 6. Edge reveal: the pointer at the top, bottom or left edge slides the
-  // whole shell in (tab bar, status bar, activity bar, open sidebar) over the
-  // document, which does not move; leaving them all slides it out.
+  // title bar, status bar and open sidebar in together. Use a width where
+  // clearing the sidebar still requires a slide without the old 48px rail.
+  const setWidth = (width) => send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false })
+  await setWidth(1160)
   await clickSelector('.hm-immersive-btn')
   await waitFor(async () => (await chrome()).immersive, 'did not re-enter for the edge check')
   await sleep(900)
@@ -147,11 +150,11 @@ try {
   await move(centre.x, centre.y)
   await sleep(700)
   const top0 = await docTop()
-  // Left of the first character vs the right edge of the activity bar + sidebar.
+  // Only the sidebar covers text. Navigation is now inside the title bar.
   const gap = () => app.evaluate(`(() => {
     const text = ${editor}
     const r = text.getBoundingClientRect()
-    const side = [...document.querySelectorAll('.activity-bar, .pane-left:not(.collapsed)')]
+    const side = [...document.querySelectorAll('.pane-left:not(.collapsed)')]
       .map((n) => n.getBoundingClientRect()).filter((b) => b.width && b.right > 0)
     return { textLeft: Math.round(r.left + parseFloat(getComputedStyle(text).paddingLeft)), coverRight: Math.round(Math.max(0, ...side.map((b) => b.right))) }
   })()`)
@@ -165,7 +168,7 @@ try {
   const revealEdges = [
     ['top', { x: centre.x, y: 14 }, { x: centre.x, y: 20 }],
     ['bottom', { x: centre.x, y: size.h - 9 }, { x: centre.x, y: size.h - 12 }],
-    ['left', { x: 8, y: centre.y }, { x: 24, y: centre.y }]
+    ['left', { x: 8, y: centre.y }, { x: sidebarOpen ? 24 : 8, y: centre.y }]
   ]
   for (const [name, edge, onBar] of revealEdges) {
     // When the bars start to slide, the document's room is already set (same
@@ -193,7 +196,7 @@ try {
     await sleep(450) // let the 0.26 s slide finish
     const clear = await gap()
     assert.ok(clear.textLeft >= clear.coverRight + 8, `${name}: the sidebar covers the text: ${JSON.stringify(clear)}`)
-    assert.ok(clear.textLeft - clear.coverRight <= 60, `${name}: the document slid too far: ${JSON.stringify(clear)}`)
+    assert.ok(sidebarOpen ? clear.textLeft - clear.coverRight <= 60 : clear.textLeft === text0, `${name}: the document slid too far: ${JSON.stringify(clear)}`)
     // Still out while the pointer is on a bar.
     await move(onBar.x, onBar.y)
     await sleep(700)
@@ -212,7 +215,7 @@ try {
   const textClear = () => app.evaluate(`(() => {
     const text = [...document.querySelectorAll('.pane-center .ProseMirror, .pane-center textarea.source-editor')].find((n) => n.offsetParent)
     const r = text.getBoundingClientRect(); const cs = getComputedStyle(text)
-    const side = [...document.querySelectorAll('.activity-bar, .pane-left:not(.collapsed)')].map((n) => n.getBoundingClientRect()).filter((b) => b.width && b.right > 0)
+    const side = [...document.querySelectorAll('.pane-left:not(.collapsed)')].map((n) => n.getBoundingClientRect()).filter((b) => b.width && b.right > 0)
     return { textLeft: Math.round(r.left + parseFloat(cs.paddingLeft)), coverRight: Math.round(Math.max(0, ...side.map((b) => b.right))) }
   })()`)
   await move(centre.x, 1)
@@ -248,23 +251,35 @@ try {
   await waitFor(async () => noneOut(await chrome()), 'bars did not slide out after the click checks')
   await waitFor(async () => (await gap()).textLeft === text0, 'the document did not slide back after the click checks')
 
+  // A wide window has enough margin for the sidebar: the document should
+  // stay exactly where it is, even on the first frame of a reveal.
+  await setWidth(1440)
+  await sleep(500)
+  const wideLeft = (await gap()).textLeft
+  await move(1, centre.y)
+  await waitFor(async () => allOut(await chrome()), 'wide: left edge did not reveal')
+  await sleep(400)
+  assert.equal((await gap()).textLeft, wideLeft, 'wide: unnecessary shift for the title-bar controls')
+  await move(centre.x, centre.y)
+  await waitFor(async () => noneOut(await chrome()), 'wide: bars did not slide out')
+
   // A narrow window has no room to slide the text: the document is laid out
   // beside the sidebar (nothing covered, nothing pushed past the right edge).
-  await send('Emulation.setDeviceMetricsOverride', { width: 820, height: size.h, deviceScaleFactor: 0, mobile: false })
+  await setWidth(820)
   await sleep(500)
   await move(1, centre.y)
   await waitFor(async () => allOut(await chrome()), 'narrow: left edge did not reveal')
   await sleep(400)
   const narrow = await app.evaluate(`(() => {
     const text = ${editor}; const r = text.getBoundingClientRect()
-    const side = [...document.querySelectorAll('.activity-bar, .pane-left:not(.collapsed)')].map((n) => n.getBoundingClientRect()).filter((b) => b.width && b.right > 0)
+    const side = [...document.querySelectorAll('.pane-left:not(.collapsed)')].map((n) => n.getBoundingClientRect()).filter((b) => b.width && b.right > 0)
     const cs = getComputedStyle(text)
     return { textLeft: r.left + parseFloat(cs.paddingLeft), textRight: r.right - parseFloat(cs.paddingRight), coverRight: Math.max(0, ...side.map((b) => b.right)), width: innerWidth }
   })()`)
   assert.ok(narrow.textLeft >= narrow.coverRight + 8 && narrow.textRight <= narrow.width, `narrow window: ${JSON.stringify(narrow)}`)
   await move(400, centre.y)
   await waitFor(async () => noneOut(await chrome()), 'narrow: bars did not slide out')
-  await send('Emulation.clearDeviceMetricsOverride', {})
+  await setWidth(size.w)
   await sleep(500)
   await waitFor(async () => (await gap()).textLeft === text0, 'the document did not return after the narrow check')
 
@@ -304,10 +319,11 @@ try {
   if (wasOpen) {
     // Close it first (a click on the showing view), so the open below really
     // happens while revealed.
-    await clickIcon(await iconPoint(`(n) => n.classList.contains('active') && !n.classList.contains('activity-home')`))
+    await clickIcon(await iconPoint(`(n) => n.classList.contains('active') && !n.classList.contains('activity-settings')`))
     await waitFor(async () => !(await chrome()).sidebar, 'sidebar toggle did not close the sidebar')
     await sleep(400)
     assert.equal(allOut(await chrome()) || (await chrome()).activity, true, 'closing the sidebar hid the bars')
+    assert.equal((await gap()).textLeft, text0, 'title-bar navigation must not push text to the right')
   }
   {
     await clickOutline()

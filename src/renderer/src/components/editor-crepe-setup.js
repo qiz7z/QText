@@ -16,8 +16,8 @@ import { htmlBlockPlugin } from './editor-html-block.js'
 import { imageBlockConfig } from '@milkdown/kit/component/image-block'
 import { inlineImageConfig } from '@milkdown/kit/component/image-inline'
 import { codeBlockConfig } from '@milkdown/kit/component/code-block'
-import { hardbreakSchema, inlineCodeSchema } from '@milkdown/kit/preset/commonmark'
-import { remarkGFMPlugin, tableCellSchema, tableHeaderSchema } from '@milkdown/kit/preset/gfm'
+import { bulletListSchema, hardbreakSchema, inlineCodeSchema, orderedListSchema } from '@milkdown/kit/preset/commonmark'
+import { extendListItemSchemaForTask, remarkGFMPlugin, tableCellSchema, tableHeaderSchema } from '@milkdown/kit/preset/gfm'
 import { LanguageDescription, LanguageSupport, StreamLanguage } from '@codemirror/language'
 import remarkFrontmatter from 'remark-frontmatter'
 import { tabAtCursorKeymap } from './editor-codeblock-tab.js'
@@ -437,6 +437,34 @@ export function createConfiguredCrepe({
     ])
   })
 
+  // Milkdown 7.21 list runners stringify `spread` before creating list / list_item nodes,
+  // while their schemas declare boolean attrs. Normalize runner attrs at the parser boundary
+  // so ProseMirror and downstream list logic only ever see booleans (including GFM task items).
+  const normalizeListSpread = (nodeSchema) => nodeSchema.extendSchema((prev) => (ctx) => {
+    const spec = prev(ctx)
+    const runner = spec.parseMarkdown?.runner
+    if (!runner) return spec
+    return {
+      ...spec,
+      parseMarkdown: {
+        ...spec.parseMarkdown,
+        runner: (state, node, type) => {
+          const openNode = state.openNode
+          state.openNode = (nodeType, attrs) => openNode(nodeType, typeof attrs?.spread === 'string'
+            ? { ...attrs, spread: attrs.spread === 'true' }
+            : attrs)
+          try {
+            return runner(state, node, type)
+          } finally {
+            state.openNode = openNode
+          }
+        }
+      }
+    }
+  })
+  crepe.editor.use(normalizeListSpread(bulletListSchema))
+  crepe.editor.use(normalizeListSpread(orderedListSchema))
+  crepe.editor.use(normalizeListSpread(extendListItemSchemaForTask))
   crepe.editor.use(
     inlineCodeSchema.extendSchema((prev) => (ctx) => ({ ...prev(ctx), inclusive: false }))
   )

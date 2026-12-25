@@ -223,7 +223,7 @@ try {
   app = await launchBuiltElectron({
     profileDir: join(root, 'profile'),
     port,
-    appArgs: ['--lang=zh-CN', alpha, beta, gamma, '--qtext-input-trace', `--inspect=${inspectPort}`]
+    appArgs: ['--tabs', '--lang=zh-CN', alpha, beta, gamma, '--qtext-input-trace', `--inspect=${inspectPort}`]
   })
   await app.send('Runtime.enable')
   await app.evaluate(`(() => {

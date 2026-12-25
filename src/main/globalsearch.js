@@ -114,8 +114,12 @@ export async function searchWorkspace({ roots, query, showHidden, refreshNonce }
   return { ok: true, terms, files, truncated, matchTotal, scanned: scanned.count }
 }
 
-export function registerGlobalSearchIpc(ipcMain, { markdownPattern }) {
-  ipcMain.handle('search:workspace', (_event, request) =>
-    searchWorkspace(request || {}, { markdownPattern })
-  )
+export function registerGlobalSearchIpc(ipcMain, { markdownPattern, isPathAllowed = null }) {
+  ipcMain.handle('search:workspace', async (_event, request) => {
+    const roots = Array.isArray(request?.roots) ? request.roots : []
+    const allowed = isPathAllowed
+      ? (await Promise.all(roots.map(async (root) => await isPathAllowed(root) ? root : null))).filter(Boolean)
+      : roots
+    return searchWorkspace({ ...request, roots: allowed }, { markdownPattern })
+  })
 }

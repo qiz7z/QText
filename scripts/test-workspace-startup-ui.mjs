@@ -69,7 +69,7 @@ try {
   // arguments: files → tabs, a folder → the workspace), so the session the
   // app writes when it closes holds them. A session written into
   // localStorage by the test was replaced by that closing write.
-  app = await launchBuiltElectron({ ...options, appArgs: [workspace, ...[...paths].reverse()] })
+  app = await launchBuiltElectron({ ...options, appArgs: ['--tabs', workspace, ...[...paths].reverse()] })
   await waitFor(() => app.evaluate(`!![...document.querySelectorAll('.ProseMirror')]
     .find((node) => node.offsetParent && node.dataset.qtextReady === 'true' && node.textContent.includes('Startup regression'))`), 'Seed profile did not open the documents')
   await sleep(700)

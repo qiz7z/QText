@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { isHeavyDoc, shouldUseRichContentVisibility } from '../src/renderer/src/paths.js'
+import { isHeavyDoc, richVisibilityForTab, shouldUseRichContentVisibility } from '../src/renderer/src/paths.js'
 
 const mediumCjk = [
   '# WhatIf 因果推断详细笔记',
@@ -23,4 +23,12 @@ assert.equal(
   'CRLF blank lines must reset the continuous-block counter'
 )
 
-console.log('PASS rich CV gating')
+// Re-rendering the same tab does not re-read the document. A new immutable
+// snapshot with the same ID must immediately observe crossings in either direction.
+let scans = 0
+const original = { id: 'a', get content() { scans++; return mediumCjk } }
+for (let i = 0; i < 20; i++) assert.equal(richVisibilityForTab(original), false)
+assert.equal(scans, 1)
+assert.equal(richVisibilityForTab({ id: 'a', content: manyBlocks }), true)
+assert.equal(richVisibilityForTab({ id: 'a', content: 'short' }), false)
+console.log('PASS rich CV gating and per-tab reuse')

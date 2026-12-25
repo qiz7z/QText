@@ -37,7 +37,7 @@ for (let k = 1; k <= 5; k += 1) {
 
 const port = 29700 + process.pid % 100
 const app = await launchBuiltElectron({
-  profileDir: join(root, 'profile'), port, appArgs: [keep, ...others, '--qtext-input-trace']
+  profileDir: join(root, 'profile'), port, appArgs: ['--tabs', keep, ...others, '--qtext-input-trace']
 })
 const waitFor = async (check, message, attempts = 100) => {
   for (let i = 0; i < attempts; i += 1) { const value = await check(); if (value) return value; await sleep(100) }

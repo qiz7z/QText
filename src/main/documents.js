@@ -3,7 +3,7 @@ import { createPdfExportService } from './pdf-export.js'
 import { createPandocExportService } from './pandoc-export.js'
 import { createHtmlExportService } from './html-export.js'
 
-export function registerDocumentIpc(ipcMain, { getMainWindow, getUserDataPath, getThemesDir, markdownExtensions, isTrustedSender }) {
+export function registerDocumentIpc(ipcMain, { getMainWindow, getUserDataPath, getThemesDir, markdownExtensions, isTrustedSender, grantPath, assertPathAllowed }) {
   // Dialogs belong to the window that asked (main or a secondary window).
   const getParentWindow = (event) => {
     const sender = event?.sender
@@ -22,7 +22,9 @@ export function registerDocumentIpc(ipcMain, { getMainWindow, getUserDataPath, g
         { name: 'All Files', extensions: ['*'] }
       ]
     })
-    return res.canceled ? [] : res.filePaths
+    if (res.canceled) return []
+    await Promise.all(res.filePaths.map((path) => grantPath?.(path)))
+    return res.filePaths
   })
 
   ipcMain.handle('dialog:openAttachments', async () => {
@@ -30,12 +32,16 @@ export function registerDocumentIpc(ipcMain, { getMainWindow, getUserDataPath, g
       properties: ['openFile', 'multiSelections'],
       title: 'Attach Files'
     })
-    return res.canceled ? [] : res.filePaths
+    if (res.canceled) return []
+    await Promise.all(res.filePaths.map((path) => grantPath?.(path)))
+    return res.filePaths
   })
 
   ipcMain.handle('dialog:openFolder', async (event) => {
     const res = await dialog.showOpenDialog(getParentWindow(event), { properties: ['openDirectory'] })
-    return res.canceled ? null : res.filePaths[0]
+    if (res.canceled || !res.filePaths[0]) return null
+    await grantPath?.(res.filePaths[0])
+    return res.filePaths[0]
   })
 
   ipcMain.handle('dialog:saveAs', async (event, defaultName) => {
@@ -43,21 +49,27 @@ export function registerDocumentIpc(ipcMain, { getMainWindow, getUserDataPath, g
       defaultPath: defaultName || 'Untitled.md',
       filters: [{ name: 'Markdown', extensions: ['md', 'markdown'] }]
     })
-    return res.canceled ? null : res.filePath
+    if (res.canceled || !res.filePath) return null
+    await grantPath?.(res.filePath)
+    return res.filePath
   })
 
-  ipcMain.handle('pdf:preview', (event, payload) => trusted(event)
-    ? pdfExport.createPreview(event, payload)
-    : { ok: false, error: 'Untrusted renderer.' })
+  ipcMain.handle('pdf:preview', async (event, payload) => {
+    if (!trusted(event)) return { ok: false, error: 'Untrusted renderer.' }
+    if (payload?.sourcePath) await assertPathAllowed?.(payload.sourcePath, event)
+    return pdfExport.createPreview(event, payload)
+  })
   ipcMain.handle('pdf:savePreview', (event, payload) => trusted(event)
     ? pdfExport.savePreview(event, payload)
     : { ok: false, error: 'Untrusted renderer.' })
   ipcMain.handle('pdf:disposePreview', (event, token) => trusted(event)
     ? pdfExport.disposePreview(event, token)
     : false)
-  ipcMain.handle('html:preview', (event, payload) => trusted(event)
-    ? htmlExport.createPreview(event, payload)
-    : { ok: false, error: 'Untrusted renderer.' })
+  ipcMain.handle('html:preview', async (event, payload) => {
+    if (!trusted(event)) return { ok: false, error: 'Untrusted renderer.' }
+    if (payload?.sourcePath) await assertPathAllowed?.(payload.sourcePath, event)
+    return htmlExport.createPreview(event, payload)
+  })
   ipcMain.handle('html:savePreview', (event, payload) => trusted(event)
     ? htmlExport.savePreview(event, payload)
     : { ok: false, error: 'Untrusted renderer.' })
@@ -70,9 +82,11 @@ export function registerDocumentIpc(ipcMain, { getMainWindow, getUserDataPath, g
   ipcMain.handle('pandoc:selectExecutable', (event) => trusted(event)
     ? pandocExport.chooseExecutable(event)
     : { ok: false, error: 'Untrusted renderer.' })
-  ipcMain.handle('pandoc:export', (event, payload) => trusted(event)
-    ? pandocExport.exportDocument(payload, event)
-    : { ok: false, error: 'Untrusted renderer.' })
+  ipcMain.handle('pandoc:export', async (event, payload) => {
+    if (!trusted(event)) return { ok: false, error: 'Untrusted renderer.' }
+    if (payload?.sourcePath) await assertPathAllowed?.(payload.sourcePath, event)
+    return pandocExport.exportDocument(payload, event)
+  })
   ipcMain.handle('pandoc:openResult', (event, kind) => trusted(event)
     ? pandocExport.openResult(kind === 'folder' ? 'folder' : 'file', event)
     : { ok: false, error: 'Untrusted renderer.' })

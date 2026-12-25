@@ -1,7 +1,7 @@
 # 设置中心与自定义快捷键架构
 
 > 状态：第一版已实施  
-> 关联 Issue：[#63](https://github.com/BND-1/horseMD/issues/63)  
+> 关联 Issue：[#63](https://github.com/qiz7z/QText/issues/63)
 > 目标：重构设置页面，并建立可持久化、可校验、跨平台的自定义快捷键系统，同时保持现有命令行为不变。
 
 ## 0. 当前落地状态

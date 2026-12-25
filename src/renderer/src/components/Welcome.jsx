@@ -1,4 +1,5 @@
 import { Icon } from './icons.jsx'
+import WelcomeLandscape from './WelcomeLandscape.jsx'
 import logoUrl from '../assets/logo.png'
 import { getCommandShortcut } from '../lib/commands/shortcut-labels.js'
 import { displayPath } from '../paths.js'
@@ -33,32 +34,39 @@ function ShortcutHint({ commandId, label, effectiveKeybindings }) {
   return <span><kbd>{shortcut}</kbd> {label}</span>
 }
 
-export default function Welcome({ t, lang, recents, onNew, onOpen, onOpenFolder, onOpenRecent, onRemoveRecent, effectiveKeybindings }) {
+export default function Welcome({ t, lang, isMobile, recents, onNew, onOpen, onOpenFolder, onOpenRecent, onRemoveRecent, effectiveKeybindings }) {
+  const newShortcut = !isMobile && getCommandShortcut('file.new', effectiveKeybindings)
+  const openShortcut = !isMobile && getCommandShortcut('file.open', effectiveKeybindings)
   return (
     <div className="welcome">
       <div className="welcome-card">
-        <img className="welcome-logo" src={logoUrl} alt="QText" />
-        <h1>
-          QText
-          {APP_VERSION && <span className="welcome-version">v{APP_VERSION}</span>}
-        </h1>
-        {/* Two phrases that each stay whole; a narrow screen breaks between
-            them, not inside 写作空间. */}
-        <p className="welcome-tagline">
-          {t('welcome.tagline').split(/\s+(?=——|—\s)/).map((part, i) => (
-            <span key={i} className="welcome-tagline-part">{i ? ' ' : ''}{part}</span>
-          ))}
-        </p>
+        {isMobile ? (
+          <>
+            <img className="welcome-logo" src={logoUrl} alt="QText" />
+            <h1>QText{APP_VERSION && <span className="welcome-version">v{APP_VERSION}</span>}</h1>
+            <p className="welcome-tagline">{t('welcome.tagline')}</p>
+          </>
+        ) : (
+          <header className="welcome-heading">
+            <div>
+              <h1>{t('welcome.heading')}</h1>
+              <p>{t('welcome.intro')}</p>
+            </div>
+            <WelcomeLandscape />
+          </header>
+        )}
         <div className="welcome-actions">
           <button className="btn-primary" onClick={onNew}>
             <Icon name="file-plus" size={16} /> {t('welcome.newFile')}
+            {newShortcut && <kbd>{newShortcut}</kbd>}
           </button>
           <button onClick={onOpen}>
             <Icon name="file" size={16} /> {t('welcome.openFile')}
+            {openShortcut && <kbd>{openShortcut}</kbd>}
           </button>
           <button onClick={onOpenFolder}>
             {/* On a phone the folder is added to the workspace, the same words as the drawer's button. */}
-            <Icon name="folder" size={16} /> {t(window.api?.platform === 'ios' || window.api?.platform === 'android' ? 'workspace.addFolder' : 'welcome.openFolder')}
+            <Icon name="folder" size={16} /> {t(isMobile ? 'workspace.addFolder' : 'welcome.openFolder')}
           </button>
         </div>
 
@@ -92,12 +100,14 @@ export default function Welcome({ t, lang, recents, onNew, onOpen, onOpenFolder,
           </div>
         )}
 
-        <div className="welcome-hints">
-          <ShortcutHint commandId="view.commandPalette" label={t('hint.palette')} effectiveKeybindings={effectiveKeybindings} />
-          <ShortcutHint commandId="view.toggleSidebar" label={t('hint.sidebar')} effectiveKeybindings={effectiveKeybindings} />
-          <ShortcutHint commandId="file.new" label={t('hint.new')} effectiveKeybindings={effectiveKeybindings} />
-          <ShortcutHint commandId="file.save" label={t('hint.save')} effectiveKeybindings={effectiveKeybindings} />
-        </div>
+        {isMobile && (
+          <div className="welcome-hints">
+            <ShortcutHint commandId="view.commandPalette" label={t('hint.palette')} effectiveKeybindings={effectiveKeybindings} />
+            <ShortcutHint commandId="view.toggleSidebar" label={t('hint.sidebar')} effectiveKeybindings={effectiveKeybindings} />
+            <ShortcutHint commandId="file.new" label={t('hint.new')} effectiveKeybindings={effectiveKeybindings} />
+            <ShortcutHint commandId="file.save" label={t('hint.save')} effectiveKeybindings={effectiveKeybindings} />
+          </div>
+        )}
       </div>
     </div>
   )

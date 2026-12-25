@@ -1,21 +1,21 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { pathToFileURL } from 'node:url'
 import { join } from 'node:path'
 import { stagePdfImages } from '../src/main/pdf-images.js'
 
-const root = '/tmp/qtext-test-pdf-images'
+const root = await fs.mkdtemp(join(tmpdir(), 'qtext-test-pdf-images-'))
 const localImage = join(root, 'local image.svg')
 const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="30"><rect width="80" height="30" fill="#c86b35"/></svg>')
 
-await fs.rm(root, { recursive: true, force: true })
-await fs.mkdir(root, { recursive: true })
 await fs.writeFile(localImage, svg)
 
 const source = {
   html: '<p>before</p><img src="qtext-pdf-resource-1"><img src="qtext-pdf-resource-2"><img src="qtext-pdf-resource-3">',
   headings: [],
   images: [
-    { placeholder: 'qtext-pdf-resource-1', src: new URL(`file://${localImage.replace(/ /g, '%20')}`).href },
+    { placeholder: 'qtext-pdf-resource-1', src: pathToFileURL(localImage).href },
     { placeholder: 'qtext-pdf-resource-2', src: 'https://example.test/remote.svg?x=1&y=2' },
     { placeholder: 'qtext-pdf-resource-3', src: 'blob:https://example.test/unavailable' }
   ]
@@ -78,7 +78,7 @@ assert.equal(totalLimited.stagedBytes, svg.length)
     headings: [],
     images: Array.from({ length: COUNT }, (_, i) => ({
       placeholder: `qtext-pdf-resource-${pad(i)}`,
-      src: new URL(`file://${localImage.replace(/ /g, '%20')}`).href
+      src: pathToFileURL(localImage).href
     }))
   }
   const many = await stagePdfImages(manySource, { assetsDir: join(root, 'many'), fetchImpl })

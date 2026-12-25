@@ -19,6 +19,8 @@ description: 在桌面端为指定文件夹连接 WebDAV 或 S3 兼容存储，�
 
 密码和 S3 Secret Access Key 只保存在当前系统的安全凭据存储中，不会写入 Markdown、工作区文件夹或远端清单。少数服务商要求指定 HTTP `User-Agent` 时，可在连接表单填写可选客户端标识（例如 `QText/1.0`）；它不是密钥，通常留空即可。
 
+Linux 上需要可用的 GNOME Keyring 或 KWallet。若系统没有连接安全钥匙串，QText 会拒绝保存同步密码和密钥；启动或登录桌面环境的钥匙串服务后，再重新打开 QText 添加连接。
+
 “测试并保存”和已保存连接旁的“测试连接”都会验证列举、上传和删除权限。验证时，QText 会在 Bucket 的 `QText/.connection-check/` 下短暂创建一个空测试对象后立即删除；这不会写入任何同步工作区。
 
 ## 添加云端连接

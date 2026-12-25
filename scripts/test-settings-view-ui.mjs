@@ -250,7 +250,7 @@ async function main() {
       }
 
       await clickNav(['Appearance', '外观'])
-      const themeClasses = ['theme-morandi', 'theme-morandi-rose', 'theme-morandi-blue', 'theme-morandi-dark']
+      const themeClasses = ['theme-ink', 'theme-morandi', 'theme-morandi-rose', 'theme-morandi-blue', 'theme-morandi-dark']
       const assertBuiltInTheme = (expected) => {
         const actual = document.body.className
         if (!document.body.classList.contains(expected.base)) {
@@ -277,7 +277,8 @@ async function main() {
         }
       }
       const builtInThemes = [
-        { id: 'light', name: 'Warm Light', base: 'light', cls: '' },
+        { id: 'light', name: 'Clear Ink', base: 'light', cls: 'theme-ink' },
+        { id: 'warm', name: 'Warm Light', base: 'light', cls: '' },
         { id: 'dark', name: 'Warm Dark', base: 'dark', cls: '' },
         { id: 'morandi', name: 'Morandi Sage', base: 'light', cls: 'theme-morandi' },
         { id: 'morandi-rose', name: 'Morandi Rose', base: 'light', cls: 'theme-morandi-rose' },
@@ -301,8 +302,8 @@ async function main() {
       if (!/codex-custom-theme-marker/.test(document.querySelector('#hm-custom-theme')?.textContent || '')) {
         throw new Error('Custom theme CSS was not injected')
       }
-      const lightTheme = buttons().find((button) => (button.title || textOf(button)) === 'Warm Light')
-      if (!lightTheme) throw new Error('Missing Warm Light after custom theme')
+      const lightTheme = buttons().find((button) => (button.title || textOf(button)) === 'Clear Ink')
+      if (!lightTheme) throw new Error('Missing Clear Ink after custom theme')
       lightTheme.click()
       await sleep(520)
       assertBuiltInTheme(builtInThemes[0])
@@ -321,7 +322,7 @@ async function main() {
       if (settings().fontSize !== 14) throw new Error('Status bar font size did not persist 14: ' + JSON.stringify(settings()))
       if (cssVar('--editor-font-size') !== '14px') throw new Error('Status bar font size CSS variable did not update: ' + cssVar('--editor-font-size'))
       const themeButton = [...document.querySelectorAll('.statusbar .status-btn')].filter(visible)
-        .find((button) => /Morandi|Warm|Codex Custom|暖|莫兰迪/.test(textOf(button)))
+        .find((button) => button.querySelector('.theme-swatch'))
       if (!themeButton) throw new Error('Missing status bar theme button')
       themeButton.click()
       await sleep(260)

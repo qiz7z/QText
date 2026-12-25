@@ -70,6 +70,16 @@ export async function launchBuiltElectron({
   return { ...cdp, child, profileDir, launched: true }
 }
 
+// Hidden Windows webContents can stop producing compositor frames even with
+// backgroundThrottling off. Opt in for media queries, transitions or resize
+// observers. A tiny CDP stream keeps frames ticking without showing the window;
+// no images are saved and closing the test session releases the stream.
+export async function enableHiddenFrames(app) {
+  if (process.platform === 'win32') {
+    await app.send('Page.startScreencast', { format: 'jpeg', maxWidth: 2, maxHeight: 2 })
+  }
+}
+
 export async function connectOrLaunchBuiltElectron({
   profileDir,
   port,

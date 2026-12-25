@@ -34,25 +34,8 @@ const hasImageDropInsideEditor = (event) => {
     files.some(isEmbeddableFile)
 }
 
-const droppedNativePaths = (dataTransfer, accept = () => true) => {
-  const resolvePath = window.api.getPathForDroppedFile
-  if (!resolvePath) return []
-  const paths = []
-  const seen = new Set()
-  for (const file of [...(dataTransfer?.files || [])]) {
-    if (!accept(file)) continue
-    let path = ''
-    try {
-      path = resolvePath(file)
-    } catch {
-      path = ''
-    }
-    if (!path || seen.has(path)) continue
-    seen.add(path)
-    paths.push(path)
-  }
-  return paths
-}
+const droppedNativeFiles = (dataTransfer, accept = () => true) =>
+  [...(dataTransfer?.files || [])].filter(accept)
 
 // Desktop shell drop-open boundary. External image drops inside ProseMirror
 // stay owned by editor-dom-content.js so they are inserted/persisted rather
@@ -62,20 +45,20 @@ export function useDropOpen({ enabled, openPaths, addFolder }) {
   const [active, setActive] = useState(false)
 
   useEffect(() => {
-    if (!enabled || !window.api.classifyDroppedPaths || !window.api.getPathForDroppedFile) {
+    if (!enabled || !window.api.authorizeDroppedFiles || !window.api.getPathForDroppedFile) {
       setActive(false)
       return undefined
     }
 
-    const openDroppedPaths = async (paths) => {
-      if (!paths.length) return
-      const entries = await window.api.classifyDroppedPaths(paths)
-      const files = []
+    const openDroppedFiles = async (files) => {
+      if (!files.length) return
+      const entries = await window.api.authorizeDroppedFiles(files)
+      const paths = []
       for (const entry of entries || []) {
         if (entry?.type === 'dir') addFolder(entry.path)
-        else if (entry?.type === 'file') files.push(entry.path)
+        else if (entry?.type === 'file') paths.push(entry.path)
       }
-      if (files.length) await openPaths(files)
+      if (paths.length) await openPaths(paths)
     }
 
     const onDragOver = (event) => {
@@ -100,14 +83,14 @@ export function useDropOpen({ enabled, openPaths, addFolder }) {
         // Let the editor insert every image in the payload, while still opening
         // any accompanying documents/folders instead of silently discarding
         // them. Synthetic/clipboard Files have no native path and are ignored.
-        const remaining = droppedNativePaths(event.dataTransfer, (file) => !isEmbeddableFile(file))
-        void openDroppedPaths(remaining).catch(() => {})
+        const remaining = droppedNativeFiles(event.dataTransfer, (file) => !isEmbeddableFile(file))
+        void openDroppedFiles(remaining).catch(() => {})
         return
       }
       event.preventDefault()
       event.stopPropagation()
-      const paths = droppedNativePaths(event.dataTransfer)
-      void openDroppedPaths(paths)
+      const files = droppedNativeFiles(event.dataTransfer)
+      void openDroppedFiles(files)
         // The dropped item may disappear or become unreadable after the native
         // drag starts. Treat that like a cancelled drop instead of leaving an
         // unhandled renderer promise rejection.

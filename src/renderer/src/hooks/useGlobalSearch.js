@@ -95,7 +95,7 @@ export function useGlobalSearch({
 
   const jumpToMatch = useCallback(
     async (file, match) => {
-      await openPaths([file.path])
+      await openPaths([file.path], { local: true })
       const wanted = normalizePath(file.path)
       const tab = tabsRef.current.find((t) => normalizePath(t.path) === wanted)
       if (!tab) return

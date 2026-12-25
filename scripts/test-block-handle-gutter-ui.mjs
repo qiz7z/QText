@@ -176,7 +176,7 @@ async function main() {
     for (const layout of layouts) {
       await app.evaluate(`(() => {
         window.resizeTo(${layout.width}, 900)
-        document.querySelector('.pane-left')?.style.setProperty('--pane-left-w', '${layout.paneWidth}px')
+        document.querySelector('.app')?.style.setProperty('--pane-left-w', '${layout.paneWidth}px')
         document.body.classList.toggle('hm-full-width', ${layout.pageWidth === 'full'})
         if (${layout.pageWidth === 'full'}) return
         document.documentElement.style.setProperty('--editor-max-width', '${layout.pageWidth}px')

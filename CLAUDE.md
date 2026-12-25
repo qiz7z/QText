@@ -2677,7 +2677,7 @@ guide/                 VitePress user tutorial + versioned current-app screensho
   true})` throws instead of answering [] so a share away (laptop asleep)
   keeps the tree. A changed folder patches the quick-open list
   (`useWorkspace` `patchListedDir`) — never a whole re-listing: the Air's
-  workspace (/Volumes/vibe_the_wrold) takes 4 min / 9 785 folders to list.
+  workspace (/Volumes/QText-workspace) takes 4 min / 9 785 folders to list.
   Local roots keep the watcher only; Windows / Linux / phones ask nothing
   (`networkPaths` false / absent). `QTEXT_TEST_NETWORK_PATHS` (with
   QTEXT_TEST_RUN=1) makes folders count as on a share. Locked by

@@ -22,13 +22,13 @@ assert.deepEqual(resolveUpdateCheckState({
   ok: true,
   latest: '0.7.0',
   current: '0.6.5',
-  url: 'https://github.com/BND-1/horseMD/releases/tag/v0.7.0'
+  url: 'https://github.com/qiz7z/QText/releases/tag/v0.7.0'
 }), {
   status: 'available',
   info: {
     latest: '0.7.0',
     current: '0.6.5',
-    url: 'https://github.com/BND-1/horseMD/releases/tag/v0.7.0',
+    url: 'https://github.com/qiz7z/QText/releases/tag/v0.7.0',
     name: '',
     notes: '',
     download: null

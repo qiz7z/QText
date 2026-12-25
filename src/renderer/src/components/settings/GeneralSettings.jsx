@@ -49,6 +49,28 @@ export default function GeneralSettings({ lang, setLang, settings, onUpdateSetti
           {supportsSettingsWindow && (
             <div className="settings-row">
               <div className="settings-row-text">
+                <div className="settings-row-label">{t('settings.fileOpenMode')}</div>
+                <div className="settings-row-desc">{t(`settings.fileOpenMode.${settings.fileOpenMode}Desc`)}</div>
+              </div>
+              <div className="settings-segmented" data-setting="file-open-mode" role="group" aria-label={t('settings.fileOpenMode')}>
+                {['smart', 'tabs', 'windows'].map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    value={mode}
+                    className={`settings-segmented-option${settings.fileOpenMode === mode ? ' active' : ''}`}
+                    aria-pressed={settings.fileOpenMode === mode}
+                    onClick={() => onUpdateSettings({ fileOpenMode: mode })}
+                  >
+                    {t(`settings.fileOpenMode.${mode}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {supportsSettingsWindow && (
+            <div className="settings-row">
+              <div className="settings-row-text">
                 <div className="settings-row-label">{t('settings.settingsInNewWindow')}</div>
                 <div className="settings-row-desc">{t('settings.settingsInNewWindowDesc')}</div>
               </div>

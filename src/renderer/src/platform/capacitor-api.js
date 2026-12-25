@@ -971,6 +971,7 @@ export function makeCapacitorApi() {
     openFolderTree,
     getPathForDroppedFile: () => '',
     classifyDroppedPaths: async () => [],
+    authorizeDroppedFiles: async () => [],
     ...syncApi(),
     // Foreground state for automatic sync (desktop: not present).
     isAppActive: () => appActive,

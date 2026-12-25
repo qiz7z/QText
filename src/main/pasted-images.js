@@ -62,13 +62,14 @@ export async function copyInto(dir, sourceFile, size) {
   throw new Error('No free file name.')
 }
 
-async function sourceFileFor(srcDir, url) {
+async function sourceFileFor(srcDir, url, assertPathAllowed = null) {
   const candidates = []
   try { candidates.push(decodeURI(url)) } catch {}
   candidates.push(url)
   for (const c of candidates) {
     const file = resolve(srcDir, c)
     try {
+      await assertPathAllowed?.(file)
       const st = await fs.stat(file)
       if (st.isFile()) return { file, size: st.size }
     } catch {}
@@ -76,7 +77,7 @@ async function sourceFileFor(srcDir, url) {
   return null
 }
 
-export async function importPastedImages({ sourceDocPath, targetDocPath, urls, pasteDir, folder }) {
+export async function importPastedImages({ sourceDocPath, targetDocPath, urls, pasteDir, folder, assertPathAllowed = null }) {
   const results = {}
   if (typeof sourceDocPath !== 'string' || !isAbsolute(sourceDocPath) || !Array.isArray(urls)) return results
   if (targetDocPath != null && (typeof targetDocPath !== 'string' || !isAbsolute(targetDocPath))) return results
@@ -86,13 +87,15 @@ export async function importPastedImages({ sourceDocPath, targetDocPath, urls, p
   for (const url of urls.slice(0, MAX_URLS)) {
     if (typeof url !== 'string' || !url || url in results) continue
     try {
-      const found = await sourceFileFor(srcDir, url)
+      const found = await sourceFileFor(srcDir, url, assertPathAllowed)
       if (!found || !IMAGE_EXT_RE.test(found.file) || found.size > MAX_BYTES) continue
       const real = realOr(found.file)
       if (targetReal && real.startsWith(targetReal.endsWith(sep) ? targetReal : targetReal + sep)) {
         results[url] = relative(targetReal, real).split(sep).join('/')
       } else if (targetDir) {
-        const file = await copyInto(imageDirFor(targetDocPath, folder), real, found.size)
+        const assetsDir = imageDirFor(targetDocPath, folder)
+        await assertPathAllowed?.(assetsDir)
+        const file = await copyInto(assetsDir, real, found.size)
         results[url] = linkForFile(targetDocPath, file)
       } else if (pasteDir) {
         results[url] = pathToFileURL(await copyInto(pasteDir, real, found.size)).href

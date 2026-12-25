@@ -40,6 +40,14 @@ export function useFindReplace({ editorHostRef, sourceRef, editorApis, activeId,
   const findQueryRef = useRef('')
   const replaceRef = useRef('')
   const activeIdxRef = useRef(-1)
+  // A delayed source refresh must not undo newer navigation, even when the
+  // query text hasn't changed (Next/Previous in the same animation frame).
+  const sourceRefreshRef = useRef(null)
+  const cancelSourceRefresh = useCallback(() => {
+    if (sourceRefreshRef.current !== null) cancelAnimationFrame(sourceRefreshRef.current)
+    sourceRefreshRef.current = null
+  }, [])
+  useEffect(() => cancelSourceRefresh, [cancelSourceRefresh])
   // performance.now() of the last find navigation (query typed, next/prev,
   // replace). A rich/source switch keeps the find result only when this is
   // newer than the user's last click/keystroke in the document.
@@ -110,21 +118,16 @@ export function useFindReplace({ editorHostRef, sourceRef, editorApis, activeId,
     clearSourceFindHighlight(sourceFindTextareaRef.current || sourceEl)
     sourceFindTextareaRef.current = null
     findRangesRef.current = []
+    cancelSourceRefresh()
+    sourceRefreshRef.current = requestAnimationFrame(() => {
+      sourceRefreshRef.current = null
+      const latest = activeSourceTextarea()
+      if (latest && findQueryRef.current === q) runSourceFind(latest, q, preferActive, reveal)
+    })
     if (sourceEl) {
-      // Source textarea: live-count + SELECT/reveal the active match. Textarea
-      // selections are not reliably visible while the FindBar keeps focus, so a
-      // lightweight overlay paints the current match without stealing focus.
       runSourceFind(sourceEl, q, preferActive, reveal)
-      requestAnimationFrame(() => {
-        const latestSourceEl = activeSourceTextarea()
-        if (latestSourceEl && findQueryRef.current === q) runSourceFind(latestSourceEl, q, preferActive, reveal)
-      })
       return
     }
-    requestAnimationFrame(() => {
-      const lateSourceEl = activeSourceTextarea()
-      if (lateSourceEl && findQueryRef.current === q) runSourceFind(lateSourceEl, q, preferActive, reveal)
-    })
     const root = richRoot()
     const ranges = q ? findRangesInEl(root, q) : []
     findRangesRef.current = ranges
@@ -139,12 +142,13 @@ export function useFindReplace({ editorHostRef, sourceRef, editorApis, activeId,
       if (reveal) scrollRangeIntoView(ranges[i], root.closest('.editor-scroll'))
     }
     setFind((f) => ({ ...f, matches: ranges.length, active: i + 1 }))
-  }, [])
+  }, [cancelSourceRefresh])
 
   // Move to the next / previous match (wrapping around).
   const stepFind = useCallback((backwards = false) => {
     const items = findRangesRef.current
     if (!items.length) return
+    cancelSourceRefresh()
     findNavAtRef.current = performance.now()
     let i = activeIdxRef.current + (backwards ? -1 : 1)
     if (i < 0) i = items.length - 1
@@ -160,9 +164,10 @@ export function useFindReplace({ editorHostRef, sourceRef, editorApis, activeId,
       scrollRangeIntoView(items[i], richRoot()?.closest('.editor-scroll'))
     }
     setFind((f) => ({ ...f, active: i + 1 }))
-  }, [])
+  }, [cancelSourceRefresh])
 
   const closeFind = useCallback(() => {
+    cancelSourceRefresh()
     clearFindHighlights()
     clearSourceFindHighlight(sourceFindTextareaRef.current || activeSourceTextarea())
     sourceFindTextareaRef.current = null
@@ -171,7 +176,7 @@ export function useFindReplace({ editorHostRef, sourceRef, editorApis, activeId,
     findQueryRef.current = ''
     // Keep the replace text across open/close (mirrors editors like VSCode).
     setFind((f) => ({ open: false, query: '', matches: 0, active: 0, replace: f.replace }))
-  }, [])
+  }, [cancelSourceRefresh])
 
   // Replace the active match (then land on the next), or every match. Works in
   // both the rich editor (DOM Range → ProseMirror positions, one transaction)

@@ -62,11 +62,11 @@
 | Windows x64 | `QText-Setup-0.13.187.exe` |
 | macOS Apple Silicon | `QText-0.13.187-arm64.dmg` |
 | macOS Intel | `QText-0.13.187.dmg` |
-| Linux x64 | `horse_0.13.187_amd64.deb` |
+| Linux x64 | `qtext_0.13.187_amd64.deb` |
 
 桌面安装包未签名。Windows 遇到 SmartScreen 时选择"更多信息 → 仍要运行"；macOS 首次启动请在"应用程序"中按住 Control 点击 QText 选择"打开"（或执行 `xattr -dr com.apple.quarantine /Applications/QText.app`）。
 
-**完整变更**：[v0.13.29...v0.13.187](https://github.com/BND-1/horseMD/compare/v0.13.29...v0.13.187)
+**完整变更**：[v0.13.29...v0.13.187](https://github.com/qiz7z/QText/compare/v0.13.29...v0.13.187)
 
 ## 验证证据
 

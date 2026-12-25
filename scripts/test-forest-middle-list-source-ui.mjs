@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
 
-const sourceFixture = process.env.FILE || '/Users/yangtingyi/vibe_everything/test/无序列表测试.md'
+const sourceFixture = process.env.FILE || '/tmp/qtext-fixtures/test/无序列表测试.md'
 const root = `/tmp/qtext-forest-middle-list-${process.pid}`
 const file = join(root, 'fixture.md')
 const port = 10600 + (process.pid % 100)

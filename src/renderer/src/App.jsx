@@ -10,8 +10,7 @@ import CommandPalette from './components/CommandPalette.jsx'
 import { Icon } from './components/icons.jsx'
 import { I18nProvider, translate } from './i18n.jsx'
 import Welcome from './components/Welcome.jsx'
-import SettingsView from './components/SettingsView.jsx'
-import ActivityBar from './components/shell/ActivityBar.jsx'
+import ActivityBar, { ActivityHome } from './components/shell/ActivityBar.jsx'
 import Topbar from './components/shell/Topbar.jsx'
 import FindBar from './components/shell/FindBar.jsx'
 import EditorArea from './components/shell/EditorArea.jsx'
@@ -79,8 +78,10 @@ import { moveHeadingSection } from './outline-reorder.js'
 // stay >= PANE_MAX.
 const PANE_MIN = 160
 const PANE_MAX = 560
-const PANE_DEFAULT = 260
+const PANE_DEFAULT = 264
 
+
+const SettingsView = lazy(() => import('./components/SettingsView.jsx'))
 
 // Phones too (platform/mobile-export.js); Pandoc stays desktop-only.
 const PdfExportStudio = lazy(() => import('./components/pdf-export/PdfExportStudio.jsx'))
@@ -90,10 +91,10 @@ const PandocExportStatus = __MOBILE_BUILD__
   : lazy(() => import('./components/pandoc-export/PandocExportStatus.jsx'))
 
 export default function App() {
-  const session = useRef(loadSession()).current
+  const [session] = useState(loadSession)
   // Migrate + sanitize the session's workspace folder roots once (stable session).
   // Legacy single-folder and short-lived multi-workspace sessions are flattened.
-  const initialFolderRoots = useRef(loadFolderRootsFromSession(session)).current
+  const [initialFolderRoots] = useState(() => loadFolderRootsFromSession(session))
   // Mobile (Capacitor) builds run the same renderer; a few affordances differ
   // (drawer sidebar, no split/image-host buttons). Desktop is unaffected.
   const isMobile = window.api.platform === 'ios' || window.api.platform === 'android'
@@ -121,6 +122,13 @@ export default function App() {
     pickBuiltinTheme, pickCustomTheme, cycleTheme, markdownSyntax
   } = useSharedPrefs({ session, isSecondary })
   const [recents, setRecents] = useState(session.recents || [])
+  useEffect(() => {
+    if (isSecondary) return
+    return window.api.onWindowRecent?.(({ path, ok }) => {
+      if (ok) rememberRecentPath(setRecents, path)
+      else forgetRecentPath(setRecents, path)
+    })
+  }, [isSecondary])
   const [paletteOpen, setPaletteOpen] = useState(false)
   // "Home" shows the welcome/landing page while keeping open tabs mounted (so
   // returning to a document doesn't re-create its editor). Cleared whenever a
@@ -862,7 +870,7 @@ export default function App() {
   // sidebar's "Open in Split" so it works even if the file isn't open yet.
   const openFileRight = useCallback(
     async (path) => {
-      await openPaths([path])
+      await openPaths([path], { local: true })
       const norm = (path || '').replace(/\\/g, '/')
       const tab = tabsRef.current.find((t) => (t.path || '').replace(/\\/g, '/') === norm)
       if (tab) openRight(tab.id)
@@ -1203,6 +1211,7 @@ export default function App() {
     sidebarMode,
     paneWidth,
     restoreSession: settings.restoreSession,
+    fileOpenMode: settings.fileOpenMode,
     updateMode: settings.updateMode,
     openPaths,
     isMobile,
@@ -1262,6 +1271,14 @@ export default function App() {
     setTabs(apply)
   }, [editorApis, setTabs, sourceTextareas, tabsRef])
 
+  // The workspace host stays alive when other document windows are open.
+  // Only clear its own tabs after the user has confirmed this window close.
+  const closeMainDocuments = useCallback(() => {
+    removeTabs(tabsRef.current.map((tab) => tab.id))
+    setHome(true)
+    flushSession()
+  }, [removeTabs, flushSession])
+
   // Global menu IPC + keyboard shortcuts (US-6) — flushSession comes from
   // useAppLifecycle just above, so this call sits after it.
   useGlobalKeys({
@@ -1283,7 +1300,7 @@ export default function App() {
     setActiveId,
     setHome,
     effectiveKeybindings,
-    onWindowCloseConfirmed: isSecondary ? stopWindowSession : undefined
+    onWindowCloseConfirmed: isSecondary ? stopWindowSession : closeMainDocuments
   })
   // --------------------------- commands ----------------------------
   const commands = useCommands({ t, handlers, effectiveKeybindings })
@@ -1393,7 +1410,7 @@ export default function App() {
       }
       if (typeof p.content !== 'string') {
         if (p.path) {
-          await openPaths([p.path], true)
+          await openPaths([p.path], { routed: true, silent: !p.explicitOpen })
           const opened = tabsRef.current.find((tab) => tab.path && norm(tab.path) === key)
           if (opened) lastId = opened.id
           ids.push(opened?.id || null)
@@ -1648,31 +1665,41 @@ export default function App() {
     hoverFont.write ?? settings.fontWrite
   )
   const fmStack = fontStack(hoverFont.mono ?? settings.fontMono, DEFAULT_FONT_MONO)
-  const appFontStyle = {
+  // Home precedes the tabs on desktop and stays in the drawer on mobile.
+  const homeButton = !isSecondary && (
+    <ActivityHome isMobile={isMobile} home={home} t={t} onHome={() => handlers.current.home()} />
+  )
+  const activityBar = !isSecondary && (
+    <ActivityBar
+      isMobile={isMobile}
+      homeButton={isMobile && homeButton}
+      sidebarMode={sidebarMode}
+      sidebarOpen={sidebarOpen}
+      settingsActive={!home && activeTab?.kind === 'settings'}
+      effectiveKeybindings={effectiveKeybindings}
+      t={t}
+      onFiles={() => handlers.current.toggleFiles()}
+      onOutline={() => handlers.current.toggleOutline()}
+      onSearch={() => handlers.current.globalSearch()}
+      onToggleSidebar={() => setSidebarOpen((v) => !v)}
+      onSettings={openSettingsHere}
+    />
+  )
+  const workspaceOpen = sidebarOpen && !isMobile && !isSecondary && !immersive
+  const appStyle = {
+    '--pane-left-w': paneWidth + 'px',
     ...(fwStack ? { '--font-write': fwStack } : {}),
     ...(fmStack ? { '--font-mono': fmStack } : {})
   }
 
   return (
     <I18nProvider lang={lang} setLang={setLang}>
-    <div className={`app${platformClass}${isMobile && sidebarOpen ? ' drawer-open' : ''}${settings.selectionToolbar === false ? ' hm-selection-toolbar-disabled' : ''} hm-toolbar-size-${settings.selectionToolbarSize || 'medium'}${immersive ? ' hm-immersive' : ''}${immersive && !isMobile ? ' hm-immersive-edges' : ''}${immersiveReveal ? ' hm-reveal' : ''}${isSecondary ? ' hm-secondary-window' : ''}${fwStack ? ' hm-user-font-write' : ''}${isMobile && mobileBars.scrollHidden && onDocument && !home && !sidebarOpen ? ' hm-bars-hidden' : ''}`} style={appFontStyle}>
+    <div className={`app${platformClass}${workspaceOpen ? ' hm-workspace-open' : ''}${isMobile && sidebarOpen ? ' drawer-open' : ''}${settings.selectionToolbar === false ? ' hm-selection-toolbar-disabled' : ''} hm-toolbar-size-${settings.selectionToolbarSize || 'medium'}${immersive ? ' hm-immersive' : ''}${immersive && !isMobile ? ' hm-immersive-edges' : ''}${immersiveReveal ? ' hm-reveal' : ''}${isSecondary ? ' hm-secondary-window' : ''}${fwStack ? ' hm-user-font-write' : ''}${isMobile && mobileBars.scrollHidden && onDocument && !home && !sidebarOpen ? ' hm-bars-hidden' : ''}`} style={appStyle}>
       {dropOpenActive && <DropOpenOverlay t={t} />}
-      {!isSecondary && <ActivityBar
-        home={home}
-        sidebarMode={sidebarMode}
-        sidebarOpen={sidebarOpen}
-        settingsActive={!home && activeTab?.kind === 'settings'}
-        effectiveKeybindings={effectiveKeybindings}
-        t={t}
-        onHome={() => handlers.current.home()}
-        onFiles={() => handlers.current.toggleFiles()}
-        onOutline={() => handlers.current.toggleOutline()}
-        onSearch={() => handlers.current.globalSearch()}
-        onSettings={openSettingsHere}
-        onToggleSidebar={() => setSidebarOpen((v) => !v)}
-      />}
-
+      {isMobile && activityBar}
       <Topbar
+        homeButton={!isMobile && homeButton}
+        navigation={!isMobile && activityBar}
         isMobile={isMobile}
         readOnly={mobileReadOnly}
         t={t}
@@ -1725,7 +1752,6 @@ export default function App() {
       <div className="body">
         {!isSecondary && <aside
           className={`pane-left${sidebarOpen ? '' : ' collapsed'}`}
-          style={{ '--pane-left-w': paneWidth + 'px' }}
         >
           {sidebarOpen && (
             sidebarMode === 'files' ? (
@@ -1879,53 +1905,56 @@ export default function App() {
           )}
 
           {/* Settings page — a full-tab view for kind:'settings' tabs (the
-              ActivityBar gear button opens one). EditorArea skips settings
+              settings button opens one). EditorArea skips settings
               tabs, so this sibling renders in their place. */}
           {!isSecondary && !home && activeTab?.kind === 'settings' && (
-            <SettingsView
-              settings={settings}
-              onUpdateSettings={updateSettings}
-              onHoverFont={setHoverFont}
-              activeSection={settingsViewState.activeSection}
-              onActiveSectionChange={(activeSection) => setSettingsViewState((current) => ({
-                ...current,
-                activeSection
-              }))}
-              activeCssSnippetId={settingsViewState.activeCssSnippetId}
-              onActiveCssSnippetIdChange={(activeCssSnippetId) => setSettingsViewState((current) => ({
-                ...current,
-                activeCssSnippetId
-              }))}
-              theme={effectiveTheme}
-              setTheme={pickBuiltinTheme}
-              customThemes={customThemes}
-              customTheme={effectiveCustomTheme}
-              onPickCustom={pickCustomTheme}
-              onOpenThemesFolder={() => window.api.themesReveal?.()}
-              onGetMoreThemes={() => window.api.openExternal('https://theme.typora.io/')}
-              followsSystemTheme={followsSystemTheme}
-              lang={lang}
-              setLang={setLang}
-              effectiveKeybindings={effectiveKeybindings}
-              keybindingState={keybindingState}
-              onSetKeybindings={setKeybindings}
-              onResetCommandKeybindings={resetCommandKeybindings}
-              onResetAllKeybindings={resetAllKeybindings}
-              globalShortcutStatus={globalShortcutStatus}
-              cloudSync={syncWorkspaces.supported}
-              syncAutoSave={syncAutoSave}
-              syncWorkspaces={syncWorkspaces}
-              autoSync={autoSync}
-              folderRoots={folderRoots}
-              onEnableSyncFolder={enableSyncFolder}
-              onAddSyncFolder={addSyncFolder}
-              onRemoveSyncFolder={removeSyncFolder}
-              syncLibraryRoot={syncLibraryRoot}
-            />
+            <Suspense fallback={null}>
+              <SettingsView
+                settings={settings}
+                onUpdateSettings={updateSettings}
+                onHoverFont={setHoverFont}
+                activeSection={settingsViewState.activeSection}
+                onActiveSectionChange={(activeSection) => setSettingsViewState((current) => ({
+                  ...current,
+                  activeSection
+                }))}
+                activeCssSnippetId={settingsViewState.activeCssSnippetId}
+                onActiveCssSnippetIdChange={(activeCssSnippetId) => setSettingsViewState((current) => ({
+                  ...current,
+                  activeCssSnippetId
+                }))}
+                theme={effectiveTheme}
+                setTheme={pickBuiltinTheme}
+                customThemes={customThemes}
+                customTheme={effectiveCustomTheme}
+                onPickCustom={pickCustomTheme}
+                onOpenThemesFolder={() => window.api.themesReveal?.()}
+                onGetMoreThemes={() => window.api.openExternal('https://theme.typora.io/')}
+                followsSystemTheme={followsSystemTheme}
+                lang={lang}
+                setLang={setLang}
+                effectiveKeybindings={effectiveKeybindings}
+                keybindingState={keybindingState}
+                onSetKeybindings={setKeybindings}
+                onResetCommandKeybindings={resetCommandKeybindings}
+                onResetAllKeybindings={resetAllKeybindings}
+                globalShortcutStatus={globalShortcutStatus}
+                cloudSync={syncWorkspaces.supported}
+                syncAutoSave={syncAutoSave}
+                syncWorkspaces={syncWorkspaces}
+                autoSync={autoSync}
+                folderRoots={folderRoots}
+                onEnableSyncFolder={enableSyncFolder}
+                onAddSyncFolder={addSyncFolder}
+                onRemoveSyncFolder={removeSyncFolder}
+                syncLibraryRoot={syncLibraryRoot}
+              />
+            </Suspense>
           )}
 
           {!isSecondary && (home || !activeTab) && (
             <Welcome
+              isMobile={isMobile}
               t={t}
               lang={lang}
               recents={recents}

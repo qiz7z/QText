@@ -62,10 +62,10 @@ WebDAV 和 S3 连接现在可选填 User-Agent，满足部分服务商的客户�
 
 ## 修复
 
-- 修复 Windows 命令面板在悬停或滚动结果时可能发生的合成闪烁（[#62](https://github.com/BND-1/horseMD/issues/62)）。
-- 修复 H5/H6 英文标题被强制转为大写，保留作者原有大小写（[#63](https://github.com/BND-1/horseMD/issues/63)）。
-- 修复反复插入表格行/列后内容写入相邻单元格、生成空行/列，或保存、重开后未编辑单元格出现多余 `<br>` 的问题；有意添加的单元格内换行仍会保持（[#86](https://github.com/BND-1/horseMD/issues/86)）。
-- 修复宽表格右侧列控件和列宽调整在横向滚动后的定位与状态问题（[#86](https://github.com/BND-1/horseMD/issues/86)）。
+- 修复 Windows 命令面板在悬停或滚动结果时可能发生的合成闪烁（[#62](https://github.com/qiz7z/QText/issues/62)）。
+- 修复 H5/H6 英文标题被强制转为大写，保留作者原有大小写（[#63](https://github.com/qiz7z/QText/issues/63)）。
+- 修复反复插入表格行/列后内容写入相邻单元格、生成空行/列，或保存、重开后未编辑单元格出现多余 `<br>` 的问题；有意添加的单元格内换行仍会保持（[#86](https://github.com/qiz7z/QText/issues/86)）。
+- 修复宽表格右侧列控件和列宽调整在横向滚动后的定位与状态问题（[#86](https://github.com/qiz7z/QText/issues/86)）。
 
 ## 安装
 
@@ -76,7 +76,7 @@ WebDAV 和 S3 连接现在可选填 User-Agent，满足部分服务商的客户�
 | macOS | `QText-0.10.4-arm64.dmg` | Apple Silicon |
 | macOS | `QText-0.10.4.dmg` | Intel x64 |
 | Windows | `QText-Setup-0.10.4.exe` | x64 |
-| Linux | `horse_0.10.4_amd64.deb` | x64 |
+| Linux | `qtext_0.10.4_amd64.deb` | x64 |
 
 > 桌面安装包暂未签名。Windows 出现 SmartScreen 提示时，选择“更多信息 -> 仍要运行”；macOS 可以右键应用选择“打开”，必要时执行：
 >
@@ -98,9 +98,9 @@ WebDAV 和 S3 连接现在可选填 User-Agent，满足部分服务商的客户�
 
 ## 关联 Issues
 
-- [#62](https://github.com/BND-1/horseMD/issues/62) Windows 命令面板显示问题
-- [#63](https://github.com/BND-1/horseMD/issues/63) 标题大小写问题
-- [#81](https://github.com/BND-1/horseMD/issues/81) 自定义 CSS
-- [#86](https://github.com/BND-1/horseMD/issues/86) 表格编辑、保存和宽表格交互
+- [#62](https://github.com/qiz7z/QText/issues/62) Windows 命令面板显示问题
+- [#63](https://github.com/qiz7z/QText/issues/63) 标题大小写问题
+- [#81](https://github.com/qiz7z/QText/issues/81) 自定义 CSS
+- [#86](https://github.com/qiz7z/QText/issues/86) 表格编辑、保存和宽表格交互
 
 完整变更记录见 [CHANGELOG.md](../CHANGELOG.md)。

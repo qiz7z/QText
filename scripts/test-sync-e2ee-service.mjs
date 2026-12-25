@@ -27,6 +27,7 @@ const SECRET_TEXT = 'launch code 4471 绝密正文'
 // safeStorage stand-in (the real one needs Electron): reversible, never plain.
 const fakeSafeStorage = {
   isEncryptionAvailable: () => true,
+  getSelectedStorageBackend: () => 'gnome_libsecret',
   encryptString: (text) => Buffer.from(Buffer.from(text, 'utf8').toString('base64').split('').reverse().join('')),
   decryptString: (buffer) => Buffer.from(buffer.toString().split('').reverse().join(''), 'base64').toString('utf8')
 }

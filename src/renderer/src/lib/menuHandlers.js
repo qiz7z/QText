@@ -346,9 +346,8 @@ export function useGlobalKeys({
       flushPendingRichEdits?.()
       flushSession()
       const dirtyTabs = tabsRef.current.filter(isTabDirty)
-      // Multi-window (tab tear-off): closing the main window quits QText and
-      // main adds the unsaved documents of every other window (`extraDirty`);
-      // closing a secondary window (`scope: 'window'`) asks about its own.
+      // An explicit quit aggregates unsaved documents from all windows;
+      // closing one window asks about only its own documents.
       const windowScope = payload?.scope === 'window'
       const extraDirty = windowScope ? 0 : Math.max(0, Number(payload?.extraDirty) || 0)
       const dirtyCount = dirtyTabs.length + extraDirty
@@ -377,7 +376,7 @@ export function useGlobalKeys({
       if (!ask || window.confirm(question)) {
         trace('confirmed')
         if (windowScope) onWindowCloseConfirmed?.()
-        window.api.confirmAppClose()
+        window.api.confirmAppClose(payload?.scope)
       } else {
         trace('cancelled')
         window.api.cancelAppClose?.()

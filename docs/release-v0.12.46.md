@@ -15,9 +15,9 @@ QText 现在同时维护原始 Markdown 与编辑器结构，只把真实修改�
 
 ### 更完整的外观与启动设置
 
-- [#95](https://github.com/BND-1/horseMD/issues/95)：可跟随系统明暗模式，并分别指定日间、夜间使用的 QText 主题。
-- [#96](https://github.com/BND-1/horseMD/issues/96)：新增标题间距，可在设置页或底部“排版”面板调整。
-- [#98](https://github.com/BND-1/horseMD/issues/98)：新增“恢复上次打开的文档”开关；关闭后仍会正常响应文件关联、Finder/资源管理器和命令行显式打开。
+- [#95](https://github.com/qiz7z/QText/issues/95)：可跟随系统明暗模式，并分别指定日间、夜间使用的 QText 主题。
+- [#96](https://github.com/qiz7z/QText/issues/96)：新增标题间距，可在设置页或底部“排版”面板调整。
+- [#98](https://github.com/qiz7z/QText/issues/98)：新增“恢复上次打开的文档”开关；关闭后仍会正常响应文件关联、Finder/资源管理器和命令行显式打开。
 - 正文右键“转换为”可直接把当前段落变成有序列表、无序列表或待办清单。
 
 ### PDF 正文字号
@@ -33,10 +33,10 @@ PDF 导出中心新增 8–24pt 正文字号。标题、表格、代码和间距
 
 ## 修复
 
-- [#93](https://github.com/BND-1/horseMD/issues/93)：修复逐字输入 `` `内容` `` 不渲染、右反引号后无法退出以及普通多反引号被吞字符。
-- [#97](https://github.com/BND-1/horseMD/issues/97)：修复 PDF 快速修改页眉、页脚、页码等设置时的预览竞态，以及无图片文档出现资源失败误报。
-- [#98](https://github.com/BND-1/horseMD/issues/98)：修复代码块复制提示成功但剪贴板为空；富文本复制的纯文本通道保留成对 Markdown 标记；撤销继续使用编辑器原生历史。
-- [#101](https://github.com/BND-1/horseMD/issues/101)：修复 PDF 中本地/网络图片、中文或空格相对路径加载失败，以及表格行高不随字号变化。
+- [#93](https://github.com/qiz7z/QText/issues/93)：修复逐字输入 `` `内容` `` 不渲染、右反引号后无法退出以及普通多反引号被吞字符。
+- [#97](https://github.com/qiz7z/QText/issues/97)：修复 PDF 快速修改页眉、页脚、页码等设置时的预览竞态，以及无图片文档出现资源失败误报。
+- [#98](https://github.com/qiz7z/QText/issues/98)：修复代码块复制提示成功但剪贴板为空；富文本复制的纯文本通道保留成对 Markdown 标记；撤销继续使用编辑器原生历史。
+- [#101](https://github.com/qiz7z/QText/issues/101)：修复 PDF 中本地/网络图片、中文或空格相对路径加载失败，以及表格行高不随字号变化。
 - 修复 PDF 中 Mermaid 退化为源码、显示公式和表格与编辑器布局不一致的问题；打印使用物化后的 SVG/MathML 和编辑器实测列宽。
 - 修复任务清单勾选只更新界面，保存重开后状态丢失的问题。
 - 修复粘贴一段 Mermaid 却生成两个代码块和两份预览的问题；节点文字包含 `flowchart TD`、`sequenceDiagram` 等关键词也不会被误拆。
@@ -50,7 +50,7 @@ PDF 导出中心新增 8–24pt 正文字号。标题、表格、代码和间距
 | macOS | `QText-0.12.46-arm64.dmg` | Apple Silicon |
 | macOS | `QText-0.12.46.dmg` | Intel x64 |
 | Windows | `QText-Setup-0.12.46.exe` | x64 |
-| Linux | `horse_0.12.46_amd64.deb` | x64 |
+| Linux | `qtext_0.12.46_amd64.deb` | x64 |
 
 本次桌面安装包暂未签名。Windows 出现 SmartScreen 时选择“更多信息 → 仍要运行”；macOS 可右键应用选择“打开”，必要时执行：
 
@@ -75,12 +75,12 @@ Android 当前仍使用 `0.12.10` 安装包；本次 `0.12.46` 发布不提供�
 
 ## 关联 Issues
 
-- [#93 行内代码无法渲染](https://github.com/BND-1/horseMD/issues/93)
-- [#95 自动切换明/暗主题](https://github.com/BND-1/horseMD/issues/95)
-- [#96 增加标题间距的设置项](https://github.com/BND-1/horseMD/issues/96)
-- [#97 导出 PDF bug](https://github.com/BND-1/horseMD/issues/97)
-- [#98 代码块复制、撤销与会话恢复设置](https://github.com/BND-1/horseMD/issues/98)
-- [#101 导出 PDF 图片与表格密度](https://github.com/BND-1/horseMD/issues/101)
+- [#93 行内代码无法渲染](https://github.com/qiz7z/QText/issues/93)
+- [#95 自动切换明/暗主题](https://github.com/qiz7z/QText/issues/95)
+- [#96 增加标题间距的设置项](https://github.com/qiz7z/QText/issues/96)
+- [#97 导出 PDF bug](https://github.com/qiz7z/QText/issues/97)
+- [#98 代码块复制、撤销与会话恢复设置](https://github.com/qiz7z/QText/issues/98)
+- [#101 导出 PDF 图片与表格密度](https://github.com/qiz7z/QText/issues/101)
 
 完整变更见 [CHANGELOG.md](../CHANGELOG.md)。
 

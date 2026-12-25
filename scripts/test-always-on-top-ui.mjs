@@ -47,7 +47,7 @@ async function launch(paths) {
   const port = 9500 + Math.floor(Math.random() * 200)
   const app = await launchBuiltElectron({
     profileDir, cleanProfile: false, port, settingsWindow: true,
-    appArgs: [...paths, '--qtext-input-trace', `--inspect=${inspectPort}`]
+    appArgs: ['--tabs', ...paths, '--qtext-input-trace', `--inspect=${inspectPort}`]
   })
   app.port = port
   app.mainEval = async (expression) => {

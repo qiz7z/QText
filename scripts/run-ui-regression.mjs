@@ -5,8 +5,8 @@ import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.
 
 const repoRoot = process.cwd()
 const fixture = (...parts) => path.join(repoRoot, 'scripts', 'fixtures', ...parts)
-const realLargeDoc = '/Users/yangtingyi/vibe_everything/置身钉内/MinerU_markdown_置身钉内_14.34.50_2064164636132720640.md'
-const realComputerDoc = '/Users/yangtingyi/vibe_everything/电脑档案.md'
+const realLargeDoc = '/tmp/qtext-fixtures/置身钉内/MinerU_markdown_置身钉内_14.34.50_2064164636132720640.md'
+const realComputerDoc = '/tmp/qtext-fixtures/电脑档案.md'
 
 async function exists(file) {
   try {
@@ -99,7 +99,7 @@ const sessions = [
     name: 'Issues 66-67: split outline and bold/sidebar shortcuts',
     port: 9485,
     profileDir: '/tmp/qtext-ui-regression-66-67',
-    appArgs: [fixture('outline-split-left.md'), fixture('outline-split-right.md')],
+    appArgs: ['--tabs', fixture('outline-split-left.md'), fixture('outline-split-right.md')],
     tests: [{ script: 'scripts/test-issues-66-67-ui.mjs' }]
   }
 ]

@@ -8,7 +8,7 @@
 // preview — with (0, 0) and both scroll ends as the first and last points, so
 // the panes start and finish together.
 import { textareaOffsetsY } from '../textarea-metrics.js'
-import { textareaOffsetForSource } from '../source-text-fidelity.js'
+import { createTextareaOffsetMapper, getTextareaSourceValue } from '../source-text-fidelity.js'
 
 const elementTop = (view, pos, scrollerTop, scrollTop) => {
   let el = null
@@ -22,7 +22,8 @@ export function buildSplitScrollMap({ textarea, scroller, view, anchors }) {
   const sourceMax = textarea.scrollHeight - textarea.clientHeight
   const richMax = scroller.scrollHeight - scroller.clientHeight
   if (!anchors?.pairs?.length || sourceMax <= 0 || richMax <= 0) return null
-  const offsets = anchors.pairs.map((p) => textareaOffsetForSource(textarea, p.raw))
+  const toTextarea = createTextareaOffsetMapper(getTextareaSourceValue(textarea))
+  const offsets = anchors.pairs.map((p) => toTextarea(p.raw))
   const sourceYs = textareaOffsetsY(textarea, offsets)
   const scrollerTop = scroller.getBoundingClientRect().top
   const scrollTop = scroller.scrollTop

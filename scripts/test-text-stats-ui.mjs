@@ -34,7 +34,7 @@ const expected = summarizeCounts(visible.map(countText).reduce((a, b) => ({ char
 const port = 29600 + process.pid % 100
 const mod = process.platform === 'darwin' ? 4 : 2
 const SHIFT = 8
-const app = await launchBuiltElectron({ profileDir: join(root, 'profile'), port, appArgs: [plain, right, file] })
+const app = await launchBuiltElectron({ profileDir: join(root, 'profile'), port, appArgs: ['--tabs', plain, right, file] })
 const waitFor = async (check, message, attempts = 80) => {
   let last
   for (let i = 0; i < attempts; i += 1) { last = await check(); if (last) return last; await sleep(100) }

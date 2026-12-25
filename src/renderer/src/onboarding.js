@@ -5,10 +5,9 @@
 
 const EN = `# Welcome to QText
 
-**QText** is a warm, modern **Markdown editor** — a Typora alternative built
-around one idea: *every file opens as a tab in the same window*, not a new app
-instance. Browse a whole folder in the sidebar, flip between files in tabs, and
-write in a clean WYSIWYG editor.
+**QText** is a **Markdown editor** that formats text as you write. Browse a folder
+in the sidebar and switch between documents in tabs. To compare two documents
+side by side, drag a tab out of the window.
 
 > This page is a quick tour. Edit it, or close the tab — you won't see it again
 > on the next launch.
@@ -16,13 +15,13 @@ write in a clean WYSIWYG editor.
 ## The Outline panel
 
 This document is written with a clear heading hierarchy so you can see the
-**Outline** (the navigation bar) in action. Toggle it on the left and the whole
-document's structure appears as a tree you can click.
+**Outline** (the navigation bar) in action. Open it to see a clickable tree of
+headings in the left sidebar.
 
 ### How to open it
 
-- Click the **outline icon** in the left activity bar, or
-- Press \`Ctrl+Shift+B\` to toggle the sidebar, then switch to the outline tab, or
+- Click the **outline icon** at the top right, or
+- Press \`Ctrl+Shift+B\` to toggle the sidebar if the outline is already selected, or
 - Press \`Ctrl+Shift+L\` to jump straight to the outline.
 
 ### What it does
@@ -83,7 +82,7 @@ Review marks annotate a draft while keeping the source readable:
 - **Layout** — font size, line height, paragraph spacing, page width from the
   status bar's *Layout* button
 - **Find & replace** — \`Ctrl+F\` in the document
-- **Themes** — Warm Light/Dark plus three **Morandi** palettes
+- **Themes** — Clear Ink, Warm Light/Dark and four **Morandi** palettes
 
 ### Keyboard shortcuts
 
@@ -102,9 +101,8 @@ Happy writing! ✨
 
 const ZH = `# 欢迎使用 QText
 
-**QText** 是一款温暖、现代的 **Markdown 编辑器** —— Typora 的替代品。核心理念
-只有一个：*每个文件都在同一个窗口里作为标签页打开*，而不是新开一个程序。在侧边栏
-浏览整个文件夹，用标签页切换文件，在干净的所见即所得编辑器里写作。
+**QText** 是一款所见即所得的 **Markdown 编辑器**。从左侧文件树打开文档，
+用上方的标签页切换。想并排看两篇文档时，把一个标签拖出窗口即可。
 
 > 这一页是一份快速导览。你可以编辑它，或者直接关掉 —— 下次启动不会再出现。
 
@@ -115,8 +113,8 @@ const ZH = `# 欢迎使用 QText
 
 ### 如何打开大纲
 
-- 点左侧活动栏的 **大纲图标**，或
-- 按 \`Ctrl+Shift+B\` 打开侧边栏，再切到「大纲」标签，或
+- 点顶栏右侧的 **大纲图标**，或
+- 如果上次查看的是大纲，按 \`Ctrl+Shift+B\` 重新展开侧栏，或
 - 直接按 \`Ctrl+Shift+L\` 跳到大纲。
 
 ### 大纲能做什么
@@ -174,7 +172,7 @@ $$\\int_{0}^{\\infty} e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}$$
 - **命令面板**（\`Ctrl+P\`）—— 模糊跳转到任意文件或命令
 - **排版** —— 状态栏「排版」按钮可调字号、行间距、段落间距、页宽
 - **查找替换** —— 文档内 \`Ctrl+F\`
-- **多套主题** —— 暖光 / 暖夜，外加三套**莫兰迪**配色
+- **多套主题** —— 清墨、暖光、暖夜和四套**莫兰迪**配色
 
 ### 快捷键
 

@@ -59,7 +59,7 @@ async function main() {
   await mkdir(root, { recursive: true })
   await writeFile(fixture, markdown, 'utf8')
   await writeFile(splitFixture, markdown.replace('# Introduction', '# Split document'), 'utf8')
-  const app = await launchBuiltElectron({ profileDir: join(root, 'profile'), port, appArgs: [fixture, splitFixture] })
+  const app = await launchBuiltElectron({ profileDir: join(root, 'profile'), port, appArgs: ['--tabs', fixture, splitFixture] })
   try {
     // Start from the file browser to validate the compact navigator's default
     // state before checking that it remains available beside the full outline.

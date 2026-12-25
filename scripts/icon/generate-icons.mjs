@@ -6,6 +6,8 @@ import { createCanvas, loadImage } from '@napi-rs/canvas'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const iconSvgPath = join(root, 'assets/qtext-icon.svg')
 const iconSvg = await readFile(iconSvgPath, 'utf8')
+const documentIconSvg = await readFile(join(root, 'assets/qtext-markdown-icon.svg'), 'utf8')
+const fileIcon = await loadImage(svgData(documentIconSvg))
 const markSvg = iconSvg.replace(/^\s*<rect\b[^>]*\/>(?:\r?\n|$)/gm, '')
 const icon = await loadImage(svgData(iconSvg))
 const mark = await loadImage(svgData(markSvg))
@@ -18,7 +20,10 @@ function canvasWithImage(image, size, fill = 1) {
   const canvas = createCanvas(size, size)
   const inset = Math.round(size * (1 - fill) / 2)
   const extent = size - inset * 2
-  canvas.getContext('2d').drawImage(image, inset, inset, extent, extent)
+  const context = canvas.getContext('2d')
+  context.imageSmoothingEnabled = true
+  context.imageSmoothingQuality = 'high'
+  context.drawImage(image, inset, inset, extent, extent)
   return canvas
 }
 
@@ -36,8 +41,12 @@ async function save(relativePath, data) {
   await writeFile(target, data)
 }
 
-function makeIco(sizes) {
-  const images = sizes.map((size) => ({ size, data: png(icon, size, 0.92) }))
+function makeIco(sizes, source = icon) {
+  const images = sizes.map((size) => ({ size, data: png(source, size, 0.92) }))
+  return encodeIco(images)
+}
+
+function encodeIco(images) {
   const header = Buffer.alloc(6 + images.length * 16)
   header.writeUInt16LE(0, 0)
   header.writeUInt16LE(1, 2)
@@ -60,7 +69,7 @@ function makeIco(sizes) {
   return Buffer.concat([header, ...images.map(({ data }) => data)])
 }
 
-function makeIcns(sizes) {
+function makeIcns(sizes, source = icon) {
   const typeForSize = new Map([
     [16, 'icp4'],
     [32, 'icp5'],
@@ -71,7 +80,7 @@ function makeIcns(sizes) {
     [1024, 'ic10']
   ])
   const chunks = sizes.map((size) => {
-    const data = png(icon, size)
+    const data = png(source, size)
     const header = Buffer.alloc(8)
     header.write(typeForSize.get(size), 0, 'ascii')
     header.writeUInt32BE(data.length + header.length, 4)
@@ -98,14 +107,29 @@ async function saveSplash(relativePath, logoRatio) {
   await save(relativePath, canvas.toBuffer('image/png'))
 }
 
-const iconIcoSizes = [16, 24, 32, 48, 64, 128, 256]
+// Rasterize each Windows size at its native resolution, including fractional DPI steps.
+const iconIcoSizes = [16, 20, 24, 28, 30, 32, 36, 40, 42, 48, 56, 60, 64, 72, 80, 84, 96, 112, 120, 128, 144, 160, 192, 224, 256]
+async function windowsIcon(svg) {
+  const frames = []
+  for (const size of iconIcoSizes) {
+    const extent = size - 2 * Math.round(size * 0.04)
+    const image = await loadImage(svgData(svg.replace('width="1024" height="1024"',
+      'width="' + extent + '" height="' + extent + '"')))
+    frames.push({ size, data: png(image, size, extent / size) })
+  }
+  return encodeIco(frames)
+}
+
+await save('build/icon.ico', await windowsIcon(iconSvg))
+await save('build/file-icon.ico', await windowsIcon(documentIconSvg))
+if (process.argv.includes('--windows-only')) process.exit(0)
 const faviconSizes = [16, 32, 48, 64, 128, 256]
 
 // Desktop, Linux package-manager, website, guide, and renderer brand assets.
 await save('icon.png', png(icon, 1024))
 await save('assets/logo.png', png(icon, 1024))
-await save('build/icon.ico', makeIco(iconIcoSizes))
 await save('build/icon.icns', makeIcns([16, 32, 64, 128, 256, 512, 1024]))
+await save('build/file-icon.icns', makeIcns([16, 32, 64, 128, 256, 512, 1024], fileIcon))
 for (const size of [16, 24, 32, 48, 64, 128, 256, 512]) {
   await savePng(`build/icons/${size}x${size}.png`, icon, size, 0.92)
 }
@@ -209,4 +233,4 @@ const ogIconSize = 46
 ogContext.drawImage(icon, 77, 62, ogIconSize, ogIconSize)
 await save(ogPath, ogCanvas.toBuffer('image/jpeg', 92))
 
-console.log('Generated QText desktop, web, Android, and iOS icon assets from assets/qtext-icon.svg')
+console.log('Generated QText app and Markdown document icon assets from their SVG sources')

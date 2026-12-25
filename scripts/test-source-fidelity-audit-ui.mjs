@@ -22,7 +22,7 @@ const original = [
   '[QText][horse] 与引用链接共存。',
   '[shortcut] 简写引用与 SHORTCUT_AFTER 共存。',
   '',
-  '[horse]: https://github.com/BND-1/horseMD "QText"',
+  '[horse]: https://github.com/qiz7z/QText "QText"',
   '[shortcut]: https://example.com/shortcut',
   '',
   'REF_AFTER 位于引用定义之后。',

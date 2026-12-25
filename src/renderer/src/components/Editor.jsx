@@ -1340,10 +1340,10 @@ export default function Editor({
       onActiveBlock,
       lastBlockRef
     })
-    const setBlock = (id, blockPos = null) => {
+    const setBlock = (id, blockPos = null, toggleSameHeading = false) => {
       if (readOnlyRef.current) return false
       markUserEdit()
-      return setEditableBlock(id, blockPos)
+      return setEditableBlock(id, blockPos, toggleSameHeading)
     }
     const convertBlockToList = (targetType, blockPos) => {
       if (readOnlyRef.current) return false

@@ -1,3 +1,4 @@
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 
@@ -6,7 +7,7 @@ const fixture = join(process.cwd(), 'scripts', 'fixtures', 'list-spacing.md')
 
 async function main() {
   const app = await launchBuiltElectron({
-    profileDir: '/tmp/qtext-issue-79-list-spacing-ui',
+    profileDir: join(tmpdir(), `qtext-list-spacing-${process.pid}`),
     port,
     appArgs: [fixture]
   })
@@ -44,6 +45,10 @@ async function main() {
         const orderedItem = directItem(ordered)
         if (!unordered || !ordered || !nested || !unorderedItem || !orderedItem) return null
         return {
+          rowSteps: [unordered, ordered].map((list) => {
+            const [first, second] = [...list.querySelectorAll('p')]
+            return second.getBoundingClientRect().top - first.getBoundingClientRect().top
+          }),
           unordered: metric(unordered),
           ordered: metric(ordered),
           nested: metric(nested),
@@ -136,6 +141,26 @@ async function main() {
       appearanceNav.click()
       await sleep(220)
 
+      await clickPreset(['Line Height', '行间距'], ['Compact', '紧凑'])
+      const showDocument = async () => {
+        const documentTab = [...document.querySelectorAll('.tab')].find((tab) =>
+          visible(tab) && /list-spacing\\.md/i.test(tab.title || textOf(tab))
+        )
+        if (!documentTab) throw new Error('missing list fixture tab')
+        documentTab.click()
+        await sleep(300)
+      }
+      await showDocument()
+      const compact = listMetrics(currentEditor())
+      for (const step of compact.rowSteps) {
+        nearly(step, compact.unorderedItem.fontSize * 1.6 + before.unorderedItem.marginTop, 'compact row spacing')
+      }
+      settingsButton.click()
+      await sleep(350)
+      if (!groupByTitle(['Line Height', '行间距'])) {
+        buttons().find((button) => ['外观', 'Appearance'].includes(textOf(button))).click()
+        await sleep(220)
+      }
       await clickPreset(['Line Height', '行间距'], ['Loose', '宽松'])
       await clickPreset(['Paragraph Spacing', '段落间距'], ['Loose', '松散'])
 
@@ -147,12 +172,7 @@ async function main() {
       const previewMetrics = { list: metric(previewList), item: metric(previewItem) }
       const previewMarkerColor = getComputedStyle(previewItem, '::marker').color
 
-      const documentTab = [...document.querySelectorAll('.tab')].find((tab) =>
-        visible(tab) && /list-spacing\\.md/i.test(tab.title || textOf(tab))
-      )
-      if (!documentTab) throw new Error('missing list fixture tab')
-      documentTab.click()
-      await sleep(300)
+      await showDocument()
 
       const after = listMetrics(currentEditor())
       if (!after) throw new Error('list fixture disappeared after returning from settings')
@@ -166,8 +186,8 @@ async function main() {
       }
       const expectedLineHeight = after.unorderedItem.fontSize * 2.2
       const expectedOuterMargin = after.unordered.fontSize * 1.6 * 1.25
-      const expectedItemMargin = after.unorderedItem.fontSize * 1.6 * 0.625
-      const expectedNestedMargin = after.nested.fontSize * 1.6 * 0.5
+      const expectedItemMargin = after.unorderedItem.fontSize * 1.6 * 0.125
+      const expectedNestedMargin = after.nested.fontSize * 1.6 * 0.125
 
       for (const [name, metrics] of Object.entries({ unordered: after.unorderedItem, ordered: after.orderedItem })) {
         nearly(metrics.lineHeight, expectedLineHeight, name + ' list item line height')
@@ -179,6 +199,13 @@ async function main() {
       nearly(after.orderedItem.marginTop, expectedItemMargin, 'ordered item margin')
       nearly(after.nested.marginTop, expectedNestedMargin, 'nested list margin')
 
+      for (const metrics of [before, after]) {
+        const item = metrics.unorderedItem
+        for (const step of metrics.rowSteps) {
+          nearly(step, item.lineHeight + item.marginTop, 'adjacent list row spacing')
+        }
+      }
+      nearly(previewMetrics.item.marginTop, previewMetrics.item.fontSize * 1.6 * 0.125, 'preview item margin')
       const previewExpectedLineHeight = previewMetrics.item.fontSize * 2.2
       nearly(previewMetrics.item.lineHeight, previewExpectedLineHeight, 'preview list item line height')
 
@@ -187,10 +214,13 @@ async function main() {
         throw new Error('list spacing did not increase after selecting loose presets')
       }
 
-      return { before, after, preview: previewMetrics }
+      return { before, compact, after, preview: previewMetrics }
     })()`)
 
     console.log('issue #79 list spacing UI ok:', {
+      compactSteps: result.compact.rowSteps,
+      defaultSteps: result.before.rowSteps,
+      looseSteps: result.after.rowSteps,
       unorderedLineHeight: result.after.unorderedItem.lineHeight,
       orderedLineHeight: result.after.orderedItem.lineHeight,
       unorderedMargin: result.after.unordered.marginTop,

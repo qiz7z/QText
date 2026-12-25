@@ -4,6 +4,7 @@
 // modal and App can share one source of truth.
 
 import { IMAGE_SAVE_MODES } from './lib/image-folder.js'
+import { THEMES } from './themes.js'
 import { HTML_CUSTOM_CSS_MAX, HTML_THEME_CHOICES, HTML_TOC_POSITIONS } from '../../shared/html-options.js'
 
 export const SETTINGS_KEY = 'qtext.settings.v1'
@@ -167,9 +168,17 @@ export const writeFontStack = (latin, cjk) => {
   const l = clean(latin)
   const c = clean(cjk)
   if (!l && !c) return null
-  return [l ? `'${l}'` : DEFAULT_FONT_LATIN, c ? `'${c}'` : null, DEFAULT_FONT_WRITE]
-    .filter(Boolean)
-    .join(', ')
+  const latinStack = !l
+    ? DEFAULT_FONT_LATIN
+    : l.toLowerCase() === 'times new roman'
+      ? "'Times New Roman', Times, 'Liberation Serif', Georgia, serif"
+      : "'" + l + "'"
+  const cjkStack = !c
+    ? null
+    : /^(simsun|宋体)$/i.test(c)
+      ? "SimSun, 宋体, 'Songti SC', 'Noto Serif CJK SC', STSong, serif"
+      : "'" + c + "'"
+  return [latinStack, cjkStack, DEFAULT_FONT_WRITE].filter(Boolean).join(', ')
 }
 
 export const DEFAULT_SETTINGS = {
@@ -248,6 +257,7 @@ export const DEFAULT_SETTINGS = {
   // 2026-11-28: change themes / fonts / CSS with the documents in view);
   // off = the Settings tab. Phones always use the tab.
   settingsInNewWindow: true,
+  fileOpenMode: 'smart',
   // Keep ordinary source newlines visible in rich mode without changing their
   // Markdown meaning or serializing them as explicit hard breaks.
   preserveSoftBreaks: true,
@@ -304,7 +314,7 @@ function normalizeWidth(w) {
 }
 
 function normalizeThemeId(value, fallback) {
-  return typeof value === 'string' && ['light', 'dark', 'morandi', 'morandi-rose', 'morandi-blue', 'morandi-dark'].includes(value)
+  return THEMES.some((theme) => theme.id === value)
     ? value
     : fallback
 }
@@ -380,6 +390,7 @@ export function loadSettings() {
       selectionToolbar: selectionToolbarFor(raw),
       selectionToolbarSize: SELECTION_TOOLBAR_SIZES.includes(raw.selectionToolbarSize) ? raw.selectionToolbarSize : 'medium',
       settingsInNewWindow: raw.settingsInNewWindow !== false,
+      fileOpenMode: ['smart', 'tabs', 'windows'].includes(raw.fileOpenMode) ? raw.fileOpenMode : 'smart',
       preserveSoftBreaks: raw.preserveSoftBreaks !== false,
       restoreSession: raw.restoreSession !== false,
       autoSaveDelay: AUTO_SAVE_DELAYS.includes(raw.autoSaveDelay) ? raw.autoSaveDelay : 0,

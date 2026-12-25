@@ -1,7 +1,7 @@
 // Activity bar toggles like VS Code (user report 2026-11-23): a click on the
 // view that is showing (files / outline / search) hides the sidebar, another
 // click shows it again; a click on another view switches to it. An icon is
-// marked active only while its view shows. No separate collapse button; the
+// marked active only while its view shows. The header can also collapse it; the
 // toggle-sidebar shortcut still works. The status bar has no language
 // switch (Settings › 通用 has it).
 import assert from 'node:assert/strict'
@@ -21,7 +21,7 @@ const state = () => ev(`(() => {
   const pane = document.querySelector('.pane-left')
   return {
     open: Boolean(pane) && !pane.classList.contains('collapsed'),
-    active: [...document.querySelectorAll('.activity-bar .activity-item.active:not(.activity-home)')].map((n) => n.title),
+    active: [...document.querySelectorAll('.activity-bar .activity-item.active:not(.activity-settings)')].map((n) => n.title),
     items: [...document.querySelectorAll('.activity-bar .activity-item')].map((n) => n.title)
   }
 })()`)
@@ -46,7 +46,7 @@ try {
   }
   await sleep(600)
   let s = await state()
-  assert.equal(s.items.some((t) => /侧边栏|Sidebar/i.test(t)), false, `no collapse button: ${s.items}`)
+  assert.equal(await ev(`document.querySelector('.topbar .activity-collapse')?.ariaExpanded`), String(s.open), 'title bar toggle reflects the sidebar')
   assert.equal(await ev(`[...document.querySelectorAll('.statusbar .status-btn')].some((n) => /中文|EN/.test(n.textContent) || /语言|Language/.test(n.title))`), false, 'no language switch in the status bar')
 
   // Outline: show → click again hides → click again shows.
@@ -58,6 +58,8 @@ try {
   s = await clickItem('/大纲|Outline/')
   assert.equal(s.open, false, 'a click on the showing view hides the sidebar')
   assert.deepEqual(s.active, [], 'no icon is active while the sidebar is hidden')
+  assert.equal(await ev(`document.querySelector('.topbar .activity-collapse')?.ariaExpanded`), 'false')
+  assert.equal(await ev(`document.querySelector('.pane-center').getBoundingClientRect().left`), 0, 'no rail remains')
   s = await clickItem('/大纲|Outline/')
   assert.equal(s.open, true, 'another click shows it again')
   // Another view switches (stays open); clicking it again hides.
@@ -71,7 +73,7 @@ try {
   assert.match(s.active[0] || '', /搜索|Search/)
   s = await clickItem('/搜索|Search/')
   assert.equal(s.open, false)
-  console.log('PASS activity bar: files / outline / search toggle the sidebar (VS Code), active only while showing, no collapse button, no language switch in the status bar')
+  console.log('PASS activity bar: files / outline / search toggle the sidebar (VS Code), active only while showing, header collapse control, no language switch in the status bar')
 } finally {
   await stopBuiltElectron(app, { removeProfile: true })
   await fs.rm(root, { recursive: true, force: true })

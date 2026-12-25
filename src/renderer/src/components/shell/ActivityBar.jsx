@@ -1,31 +1,47 @@
-// Left activity bar: Home / Files / Outline / Search / Settings. Extracted
-// from App.jsx (phase-2 refactor, US-7).
-//
-// Files / Outline / Search toggle like VS Code's activity bar (user report
-// 2026-11-23): a click on the view that is showing hides the sidebar, any
-// other click shows that view. The separate collapse button at the bottom
-// went with it (VS Code has none; the toggle-sidebar shortcut stays). An icon
-// is marked active only while its view is showing.
+// Desktop title-bar navigation and mobile drawer. Pressing the selected
+// view again hides the sidebar; another view opens it in place.
 import { Icon } from '../icons.jsx'
 import logoUrl from '../../assets/logo-small.png'
 import { labelWithShortcut } from '../../lib/commands/shortcut-labels.js'
 
-export default function ActivityBar({ home, sidebarMode, sidebarOpen, settingsActive, effectiveKeybindings, t, onHome, onFiles, onOutline, onSearch, onSettings, onToggleSidebar }) {
+export function ActivityHome({ isMobile, home, t, onHome }) {
+  return (
+    <button
+      className={`activity-item activity-home${home ? ' active' : ''}`}
+      title={t('nav.home')}
+      aria-label={t('nav.home')}
+      aria-pressed={home}
+      onClick={onHome}
+    >
+      <img className="activity-logo" src={logoUrl} alt="QText" />
+      {!isMobile && <span className="activity-label">QText</span>}
+    </button>
+  )
+}
+
+export default function ActivityBar({
+  isMobile, homeButton, sidebarMode, sidebarOpen, settingsActive, effectiveKeybindings, t,
+  onFiles, onOutline, onSearch, onToggleSidebar, onSettings
+}) {
+  const toggleLabel = t(sidebarOpen ? 'side.collapsePane' : 'side.expandPane')
   const showing = (mode) => sidebarOpen && sidebarMode === mode
   const view = (mode, open) => () => (showing(mode) ? onToggleSidebar() : open())
   return (
     <div className="activity-bar">
+      {homeButton}
+      {!isMobile && (
+        <button
+          className="icon-btn drag-no activity-collapse"
+          title={labelWithShortcut(toggleLabel, 'view.toggleSidebar', effectiveKeybindings)}
+          aria-label={toggleLabel}
+          aria-expanded={sidebarOpen}
+          onClick={onToggleSidebar}
+        >
+          <Icon name="sidebar" size={17} />
+        </button>
+      )}
       <button
-        className={`activity-item activity-home${home ? ' active' : ''}`}
-        title={t('nav.home')}
-        aria-label={t('nav.home')}
-        aria-pressed={home}
-        onClick={onHome}
-      >
-        <img className="activity-logo" src={logoUrl} alt="QText" />
-      </button>
-      <button
-        className={`activity-item${showing('files') ? ' active' : ''}`}
+        className={`activity-item activity-files${showing('files') ? ' active' : ''}`}
         title={labelWithShortcut(t('cmd.files'), 'view.showFiles', effectiveKeybindings)}
         aria-label={t('cmd.files')}
         onClick={view('files', onFiles)}
@@ -34,7 +50,7 @@ export default function ActivityBar({ home, sidebarMode, sidebarOpen, settingsAc
         <Icon name="folder" size={20} />
       </button>
       <button
-        className={`activity-item${showing('outline') ? ' active' : ''}`}
+        className={`activity-item activity-outline${showing('outline') ? ' active' : ''}`}
         title={labelWithShortcut(t('outline.title'), 'view.showOutline', effectiveKeybindings)}
         aria-label={t('outline.title')}
         onClick={view('outline', onOutline)}
@@ -43,7 +59,7 @@ export default function ActivityBar({ home, sidebarMode, sidebarOpen, settingsAc
         <Icon name="outline" size={20} />
       </button>
       <button
-        className={`activity-item${showing('search') ? ' active' : ''}`}
+        className={`activity-item activity-search${showing('search') ? ' active' : ''}`}
         title={labelWithShortcut(t('cmd.globalSearch'), 'view.globalSearch', effectiveKeybindings)}
         aria-label={t('cmd.globalSearch')}
         onClick={view('search', onSearch)}
@@ -51,9 +67,9 @@ export default function ActivityBar({ home, sidebarMode, sidebarOpen, settingsAc
       >
         <Icon name="search" size={20} />
       </button>
-      <div className="activity-spacer" />
+      {isMobile && <div className="activity-spacer" />}
       <button
-        className={`activity-item${settingsActive ? ' active' : ''}`}
+        className={`activity-item activity-settings${settingsActive ? ' active' : ''}`}
         title={labelWithShortcut(t('nav.settings'), 'app.settings', effectiveKeybindings)}
         aria-label={t('nav.settings')}
         aria-pressed={settingsActive}

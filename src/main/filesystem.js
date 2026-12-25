@@ -109,7 +109,11 @@ export async function classifyFileSystemPaths(paths, { stat = fs.stat } = {}) {
   return classified
 }
 
-export function registerFileSystemIpc(ipcMain, { shell, markdownPattern, network = networkVolumes }) {
+export function registerFileSystemIpc(ipcMain, { shell, markdownPattern, network = networkVolumes, isPathAllowed = null, assertPathAllowed = null, grantPath = null }) {
+  const assertPath = async (path, event) => {
+    if (assertPathAllowed) return assertPathAllowed(path, event)
+    if (isPathAllowed && !await isPathAllowed(path)) throw new Error('Path is outside the folders selected in QText.')
+  }
   let showHidden = false
   // On a network share, look the file up again first: the share's client may
   // still answer with the file another machine just replaced
@@ -117,7 +121,8 @@ export function registerFileSystemIpc(ipcMain, { shell, markdownPattern, network
   // auto-save.
   const refresh = (path) => network.refresh(path).catch(() => false)
 
-  ipcMain.handle('fs:readFile', async (_event, path) => {
+  ipcMain.handle('fs:readFile', async (event, path) => {
+    await assertPath(path, event)
     await refresh(path)
     const content = await fs.readFile(path, 'utf8')
     const stat = await fs.stat(path)
@@ -127,7 +132,8 @@ export function registerFileSystemIpc(ipcMain, { shell, markdownPattern, network
   // Serialize simultaneous manual/automatic saves to the same path. Each
   // writer rechecks its own snapshot after the preceding writer finishes.
   const writes = new Map()
-  ipcMain.handle('fs:writeFile', async (_event, path, content, options) => {
+  ipcMain.handle('fs:writeFile', async (event, path, content, options) => {
+    await assertPath(path, event)
     const previous = writes.get(path)
     const operation = (async () => {
       if (previous) await previous.catch(() => {})
@@ -177,7 +183,8 @@ export function registerFileSystemIpc(ipcMain, { shell, markdownPattern, network
   // A free "name (冲突副本 <device> <time>).md" next to `path`: the editor
   // saves the user's version there when the file was changed elsewhere in
   // the same place (docs/cloud-sync-review.md R1). Never an existing file.
-  ipcMain.handle('fs:conflictCopyPath', async (_event, path) => {
+  ipcMain.handle('fs:conflictCopyPath', async (event, path) => {
+    await assertPath(path, event)
     const suffix = conflictSuffixFor()
     for (let n = 1; n < 100; n += 1) {
       const candidate = conflictCopyName(path, n === 1 ? suffix : `${suffix} ${n}`)
@@ -191,7 +198,9 @@ export function registerFileSystemIpc(ipcMain, { shell, markdownPattern, network
     throw new Error('冲突副本太多，请先整理这个文件夹。')
   })
 
-  ipcMain.handle('fs:rename', async (_event, oldPath, newPath) => {
+  ipcMain.handle('fs:rename', async (event, oldPath, newPath) => {
+    await assertPath(oldPath, event)
+    await assertPath(newPath, event)
     if (existsSync(newPath) && newPath.toLowerCase() !== oldPath.toLowerCase()) {
       throw new Error('A file or folder with that name already exists.')
     }
@@ -201,18 +210,21 @@ export function registerFileSystemIpc(ipcMain, { shell, markdownPattern, network
     return true
   })
 
-  ipcMain.handle('fs:delete', async (_event, path) => {
+  ipcMain.handle('fs:delete', async (event, path) => {
+    await assertPath(path, event)
     await recordBeforeTrash(path)
     await shell.trashItem(path)
     return true
   })
 
-  ipcMain.handle('fs:createFile', async (_event, path, content = '') => {
+  ipcMain.handle('fs:createFile', async (event, path, content = '') => {
+    await assertPath(path, event)
     await fs.writeFile(path, content, { flag: 'wx' })
     return true
   })
 
-  ipcMain.handle('fs:createDir', async (_event, path) => {
+  ipcMain.handle('fs:createDir', async (event, path) => {
+    await assertPath(path, event)
     await fs.mkdir(path, { recursive: true })
     return true
   })
@@ -222,33 +234,55 @@ export function registerFileSystemIpc(ipcMain, { shell, markdownPattern, network
     return true
   })
 
-  ipcMain.handle('fs:readDir', async (_event, dir, options) =>
-    readDirectoryTree(dir, { showHidden, markdownPattern, strict: options?.strict === true })
-  )
+  ipcMain.handle('fs:readDir', async (event, dir, options) => {
+    await assertPath(dir, event)
+    return readDirectoryTree(dir, { showHidden, markdownPattern, strict: options?.strict === true })
+  })
 
   // Which of these folders are on a network share (the tree re-reads those,
   // useSidebarTree.js).
   ipcMain.handle('fs:networkPaths', async (_event, paths) => {
     if (!Array.isArray(paths)) return []
-    return Promise.all(paths.slice(0, 500).map((path) =>
-      Promise.resolve().then(() => network.isNetworkPath(path)).then(Boolean, () => false)
-    ))
+    return Promise.all(paths.slice(0, 500).map(async (path) => {
+      if (isPathAllowed && !await isPathAllowed(path)) return false
+      return Promise.resolve().then(() => network.isNetworkPath(path)).then(Boolean, () => false)
+    }))
   })
 
-  ipcMain.handle('fs:listFiles', async (_event, root) =>
-    listMarkdownFiles(root, { showHidden, markdownPattern })
-  )
+  ipcMain.handle('fs:listFiles', async (event, root) => {
+    await assertPath(root, event)
+    return listMarkdownFiles(root, { showHidden, markdownPattern })
+  })
 
-  ipcMain.handle('fs:openFolderTree', async (_event, dir) => ({
-    root: { name: basename(dir), path: dir, type: 'dir' },
-    children: await readDirectoryTree(dir, { showHidden, markdownPattern })
-  }))
+  ipcMain.handle('fs:openFolderTree', async (event, dir) => {
+    await assertPath(dir, event)
+    return {
+      root: { name: basename(dir), path: dir, type: 'dir' },
+      children: await readDirectoryTree(dir, { showHidden, markdownPattern })
+    }
+  })
 
-  ipcMain.handle('fs:classifyPaths', async (_event, paths) =>
-    classifyFileSystemPaths(paths)
-  )
+  ipcMain.handle('fs:classifyPaths', async (_event, paths) => {
+    const allowed = []
+    for (const path of Array.isArray(paths) ? paths.slice(0, 200) : []) {
+      if (!isPathAllowed || await isPathAllowed(path)) allowed.push(path)
+    }
+    return classifyFileSystemPaths(allowed)
+  })
 
-  ipcMain.handle('fs:duplicate', async (_event, path) => {
+  ipcMain.handle('fs:authorizeDroppedPaths', async (_event, paths) => {
+    if (!grantPath || !Array.isArray(paths)) return []
+    const authorized = []
+    for (const path of paths.slice(0, 200)) {
+      try {
+        if (await grantPath(path)) authorized.push(path)
+      } catch { /* stale drag source */ }
+    }
+    return classifyFileSystemPaths(authorized)
+  })
+
+  ipcMain.handle('fs:duplicate', async (event, path) => {
+    await assertPath(path, event)
     const target = nextDuplicatePath(path)
     // Fail rather than overwrite if the target appears after name selection.
     await fs.copyFile(path, target, fsConstants.COPYFILE_EXCL)

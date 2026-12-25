@@ -87,7 +87,8 @@ const root = await fs.mkdtemp(join(tmpdir(), 'qtext-sync-providers-'))
 try {
   const credentialStore = new CredentialStore({
     userDataPath: root,
-    safeStorage: { isEncryptionAvailable: () => true, encryptString: (v) => Buffer.from(`x:${v}`), decryptString: (v) => v.toString().slice(2) }
+    safeStorage: { isEncryptionAvailable: () => true,
+  getSelectedStorageBackend: () => 'gnome_libsecret', encryptString: (v) => Buffer.from(`x:${v}`), decryptString: (v) => v.toString().slice(2) }
   })
   const registry = new ConnectionRegistry({
     userDataPath: root,

@@ -13,7 +13,7 @@ Issue #104 的原始描述是“双屏 Bug：滑动 MD 源页面，渲染后的�
 真实复现文件：
 
 ```text
-/Users/yangtingyi/vibe_everything/置身钉内/WhatIf因果推断详细笔记(长文本卡顿）.md
+/tmp/qtext-fixtures/置身钉内/WhatIf因果推断详细笔记(长文本卡顿）.md
 ```
 
 该文件约 489KB。复现点之一为“单参数模型（无 β₂aL 项）=…”所在段落；修复前切源码会错误落到前文“理想的做法：敏感性分析…”。

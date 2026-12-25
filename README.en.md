@@ -151,4 +151,4 @@ security problem? Please report it privately via [SECURITY.md](./SECURITY.md).
 
 ## License and acknowledgments
 
-QText is based on HorseMD by 杨庭毅 and is distributed under the [MIT License](./LICENSE).
+QText is distributed under the [MIT License](./LICENSE).

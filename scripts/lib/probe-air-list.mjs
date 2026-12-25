@@ -2,7 +2,7 @@
 // list, IME-commit a phrase, Backspace it away and once more on the empty item.
 import { readFile } from 'node:fs/promises'
 import { open, sleep } from './probe-session.mjs'
-const scratch = '/private/tmp/claude-501/-Users-yangtingyi-macmini-vibe-the-wrold-QText/da3fdb75-779f-4c34-aca2-1aa16686fda8/scratchpad/air-doc.md'
+const scratch = '/private/tmp/claude-501/-Users-local-user-macmini-vibe-the-wrold-QText/da3fdb75-779f-4c34-aca2-1aa16686fda8/scratchpad/air-doc.md'
 const original = (await readFile(scratch, 'utf8')).replace('4. 数据给老\n5. 费用', '4. 费用').replace('6. 中标通知书', '5. 中标通知书')
 const s = await open('air-list', original, 9991)
 const { app } = s

@@ -92,7 +92,7 @@ async function fetchImage(url) {
   }
 }
 
-export function registerImageActionIpc(ipcMain, { isTrustedSender, getMainWindow }) {
+export function registerImageActionIpc(ipcMain, { isTrustedSender, getMainWindow, assertPathAllowed = null, grantPath = null }) {
   const trusted = (event) => !isTrustedSender || isTrustedSender(event)
   const parentOf = (event) => {
     const sender = event?.sender
@@ -118,6 +118,7 @@ export function registerImageActionIpc(ipcMain, { isTrustedSender, getMainWindow
     if (!trusted(event)) return { ok: false, error: 'untrusted' }
     const path = filePathOfImageUrl(url)
     if (!path) return { ok: false, error: 'not-local' }
+    try { await assertPathAllowed?.(path, event) } catch (error) { return { ok: false, error: error?.message || 'unauthorized' } }
     const stat = await fs.stat(path).catch(() => null)
     if (!stat?.isFile()) return { ok: false, error: 'missing', path }
     shell.showItemInFolder(path)
@@ -133,6 +134,7 @@ export function registerImageActionIpc(ipcMain, { isTrustedSender, getMainWindow
     const remote = !local && !data && /^https?:/i.test(source)
     if (!local && !data && !remote) return { ok: false, error: 'unsupported' }
     if (local) {
+      try { await assertPathAllowed?.(local, event) } catch (error) { return { ok: false, error: error?.message || 'unauthorized' } }
       const stat = await fs.stat(local).catch(() => null)
       if (!stat?.isFile()) return { ok: false, error: 'missing', path: local }
     }
@@ -144,6 +146,7 @@ export function registerImageActionIpc(ipcMain, { isTrustedSender, getMainWindow
     const choice = await dialog.showSaveDialog(parentOf(event), { defaultPath: join(dir, name) })
     if (choice.canceled || !choice.filePath) return { ok: false, canceled: true }
     const target = choice.filePath
+    await grantPath?.(target)
     try {
       if (local) await fs.copyFile(local, target)
       else if (data) await fs.writeFile(target, data.bytes)

@@ -17,7 +17,8 @@ export function registerWatcherIpc(ipcMain, {
   // look-up before every stat, see network-volume.js); any other by chokidar.
   isNetworkPath = networkVolumes.isNetworkPath,
   networkFileWatcher = watchNetworkFile,
-  lookUp = lookUpAgain
+  lookUp = lookUpAgain,
+  isPathAllowed = null
 }) {
   const folderWatchers = new Map()
   const fileWatchers = new Map()
@@ -29,6 +30,7 @@ export function registerWatcherIpc(ipcMain, {
   // file goes unnoticed. Owners are names, not counts: a reloaded renderer
   // starting again for the same owner is a no-op, as before.
   ipcMain.handle('watch:start', async (_event, dir, owner = 'workspace') => {
+    if (isPathAllowed && !await isPathAllowed(dir)) return false
     const existing = folderWatchers.get(dir)
     if (existing) {
       existing.owners.add(String(owner))
@@ -106,6 +108,7 @@ export function registerWatcherIpc(ipcMain, {
   }
 
   ipcMain.handle('watch:file', async (event, path) => {
+    if (isPathAllowed && !await isPathAllowed(path)) return false
     const { key, sender } = ownerOf(event)
     trackSender(sender)
     const existing = fileWatchers.get(path)

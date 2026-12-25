@@ -28,7 +28,6 @@ html {
   /* Dimensions */
   --topbar-h: 40px;
   --status-h: 26px;
-  --activity-bar-w: 48px;
 
   /* Typography */
   --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -421,9 +420,12 @@ body.hm-has-custom-theme .milkdown .ProseMirror code:not(pre code) {
    the document whenever any child changes class (e.g. an inline HTML node
    gaining selection on click) — 50 000 restyles per click on a Yuque export,
    even with no custom theme active. */
-body.hm-has-custom-theme .milkdown .ProseMirror p > .hm-html-block:first-child + img.ProseMirror-separator,
-body.hm-has-custom-theme .milkdown .ProseMirror p > .hm-html-block:first-child + br.ProseMirror-trailingBreak,
-body.hm-has-custom-theme .milkdown .ProseMirror p > .hm-html-block:first-child + img.ProseMirror-separator + br.ProseMirror-trailingBreak {
+/* Some Chromium versions insert a leading separator too. Match only its
+   immediate sibling, never a paragraph subtree or the HTML content itself. */
+body.hm-has-custom-theme .milkdown .ProseMirror p > img.ProseMirror-separator:first-child:has(+ .hm-html-block),
+body.hm-has-custom-theme .milkdown .ProseMirror p > .hm-html-block + img.ProseMirror-separator:last-of-type,
+body.hm-has-custom-theme .milkdown .ProseMirror p > .hm-html-block + br.ProseMirror-trailingBreak,
+body.hm-has-custom-theme .milkdown .ProseMirror p > .hm-html-block + img.ProseMirror-separator + br.ProseMirror-trailingBreak {
   display: none !important; /* prosemirror.css forces inline */
 }
 /* Let the custom theme own content text colors. Our defaults (heading/emphasis
@@ -529,9 +531,6 @@ button:focus-visible,
 .tab:active { background: var(--active); }
 /* Drag-reorder indicator: accent left border on the tab being hovered (#31). */
 .tab.drag-over { box-shadow: inset 2px 0 0 var(--accent); }
-/* Multi-window (tab tear-off): a secondary window has no activity bar or
-   sidebar — the grid's left column collapses, like on phones. */
-.app.hm-secondary-window { --activity-bar-w: 0; }
 /* The settings window (SettingsWindowApp.jsx, Obsidian 1.13): a title bar to
    drag the window by (macOS: the traffic lights sit in it, as in the main
    window), then the Settings page. The documents in the other windows show
@@ -588,7 +587,7 @@ button:focus-visible,
    ===================================================== */
 .app {
   display: grid;
-  grid-template-columns: var(--activity-bar-w) 1fr;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: var(--topbar-h) 1fr var(--status-h);
   height: 100%;
 }
@@ -639,20 +638,11 @@ button:focus-visible,
   to { opacity: 1; transform: scale(1); }
 }
 
-/* Activity Bar — VSCode style */
+/* Desktop navigation is inside the top bar. Only phones retain a rail. */
 .activity-bar {
-  grid-row: 1 / -1;
-  grid-column: 1;
-  background: var(--bg-activity);
-  border-right: 1px solid var(--border);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  padding: 8px 0;
   gap: 4px;
-  z-index: 20;
-  /* Empty areas of the activity bar drag the window too (top-left corner). */
-  -webkit-app-region: drag;
 }
 .activity-spacer {
   flex: 1;
@@ -678,7 +668,7 @@ button:focus-visible,
 .activity-item.active {
   color: var(--text-strong);
 }
-.activity-item.active::before {
+.app.is-mobile .activity-item.active::before {
   content: '';
   position: absolute;
   left: 0;
@@ -703,7 +693,7 @@ button:focus-visible,
 
 /* Top Bar */
 .topbar {
-  grid-column: 2;
+  grid-column: 1 / -1;
   grid-row: 1;
   display: flex;
   align-items: center;
@@ -721,13 +711,8 @@ button:focus-visible,
    so the top bar no longer reserves space for a native overlay. */
 .app.is-win .topbar,
 .app.is-linux .topbar { padding-right: 0; }
-/* macOS: give the traffic lights their own full-width title bar so they no
-   longer straddle the activity-bar / top-bar seam. The top bar spans BOTH
-   columns and the activity bar drops to start *below* it — so the lights rest on
-   one continuous background instead of crossing two regions. padding-left
-   reserves a clear band for the lights (matches trafficLightPosition in main). */
-.app.is-mac .topbar { grid-column: 1 / -1; padding-left: 80px; }
-.app.is-mac .activity-bar { grid-row: 2 / -1; }
+/* Reserve the native traffic lights (trafficLightPosition in main). */
+.app.is-mac .topbar { padding-left: 80px; }
 /* The whole top bar drags the window; only the actual interactive controls
    opt out. Crucially the tab STRIP background stays draggable — only the tab
    pills and buttons are no-drag — so there's a generous grab area up top. */
@@ -1762,7 +1747,7 @@ button:focus-visible,
 
 /* Body */
 .body {
-  grid-column: 2;
+  grid-column: 1 / -1;
   grid-row: 2;
   display: flex;
   min-height: 0;
@@ -1953,10 +1938,6 @@ body.resizing-pane .pane-left-resizer::before {
 }
 .tab:hover .tab-close.dirty .dot { opacity: 0; }
 .tab-close.dirty:hover::before { content: '×'; font-size: 11px; }
-
-.tab-new {
-  display: none; /* New tab via Ctrl+N, not button */
-}
 
 /* =====================================================
    Sidebar & Tree
@@ -4126,7 +4107,7 @@ body.hm-full-width .source-editor {
    Status Bar
    ===================================================== */
 .statusbar {
-  grid-column: 2;
+  grid-column: 1 / -1;
   grid-row: 3;
   display: flex;
   align-items: center;
@@ -4831,7 +4812,7 @@ body.hm-full-width .source-editor {
   padding-left: 1.2em;
 }
 .settings-preview li {
-  margin: calc(var(--editor-para-spacing, 0.8em) * 0.625) 0;
+  margin: calc(var(--editor-para-spacing, 0.8em) * 0.125) 0;
   line-height: inherit;
 }
 .settings-preview li::marker {
@@ -6777,8 +6758,7 @@ body.dark .milkdown .hm-pair-highlight { background: #7a6c12; }
    Its default 24px marker + 10px gap sits after our 1.8em list padding,
    which made the text start about 63px from the paragraph edge and put the
    marker above the first line. Keep the label in a 20px gutter and give it
-   the same first-line box as a Crepe paragraph (1lh + its 4px top/bottom
-   padding). This stays aligned when the user changes editor line height. */
+   one line of height to match the unpadded list paragraph. */
 .milkdown .ProseMirror ul,
 .milkdown .ProseMirror ol {
   padding-left: 0.25em;
@@ -6790,7 +6770,7 @@ body.dark .milkdown .hm-pair-highlight { background: #7a6c12; }
 .milkdown .ProseMirror .milkdown-list-item-block li .label-wrapper {
   width: 20px;
   flex: 0 0 20px;
-  height: calc(1lh + 8px);
+  height: 1lh;
   color: var(--hm-list-marker-color);
 }
 .milkdown .ProseMirror .milkdown-list-item-block li .label-wrapper svg {
@@ -6809,11 +6789,14 @@ body.dark .milkdown .hm-pair-highlight { background: #7a6c12; }
   justify-content: center;
 }
 .milkdown .ProseMirror li {
-  margin: calc(var(--editor-para-spacing, 0.8em) * 0.625) 0;
+  margin: calc(var(--editor-para-spacing, 0.8em) * 0.125) 0;
   line-height: inherit;
 }
 .milkdown .ProseMirror li p {
   margin: 0;
+}
+.milkdown .ProseMirror li > .children > .content-dom > p {
+  padding-block: 0;
 }
 .milkdown .ProseMirror li::marker {
   color: var(--hm-list-marker-color);
@@ -6824,7 +6807,7 @@ body.dark .milkdown .hm-pair-highlight { background: #7a6c12; }
 .milkdown .ProseMirror ol ol,
 .milkdown .ProseMirror ul ol,
 .milkdown .ProseMirror ol ul {
-  margin: calc(var(--editor-para-spacing, 0.8em) * 0.5) 0;
+  margin: calc(var(--editor-para-spacing, 0.8em) * 0.125) 0 0;
 }
 
 /* Math (KaTeX) — keep long formulas inside the column. A long display equation
@@ -7904,7 +7887,6 @@ body.dark .milkdown .ProseMirror .hm-review-card-text {
 
 .app.is-mobile {
   position: relative; /* anchor the slide-in drawer + scrim overlays */
-  --activity-bar-w: 0; /* collapse the grid's left column so content is full width */
   /* Real status bar height (from StatusBar.getInfo), falling back to the CSS
      safe-area inset. env() alone is unreliable on Android (cutout only) and on
      MIUI (overlaps the clock), so the measured height wins when available. */
@@ -8022,6 +8004,9 @@ body.dark .milkdown .ProseMirror .hm-review-card-text {
 /* ---- Slide-in drawer: activity rail + sidebar panel ---- */
 /* Both are positioned against .app and hidden off-screen by default. */
 .app.is-mobile .activity-bar {
+  flex-direction: column;
+  background: var(--bg-activity);
+  border-right: 1px solid var(--border);
   position: absolute;
   top: 0;
   bottom: 0;
@@ -8315,11 +8300,9 @@ body.dark .milkdown .ProseMirror .hm-review-card-text {
    UI (selection toolbar, slash menu, find bar, menus) still appears on demand.
    ===================================================== */
 .app.hm-immersive {
-  --activity-bar-w: 0;
-  grid-template-columns: 0 1fr;
   grid-template-rows: 0 1fr 0;
 }
-.app.hm-immersive .activity-bar,
+.app.hm-immersive > .activity-bar,
 .app.hm-immersive .topbar,
 .app.hm-immersive .statusbar,
 .app.hm-immersive .pane-left,
@@ -8334,10 +8317,8 @@ body.dark .milkdown .ProseMirror .hm-review-card-text {
   grid-column: 1 / -1;
   grid-row: 1 / -1;
 }
-/* Desktop edge reveal (useImmersiveMode): the pointer at the top, bottom or
-   left window edge slides the whole shell — top bar, status bar, activity
-   bar + open sidebar — in OVER the document (fixed, so the document never
-   moves); it slides out when the pointer leaves all of them. Hidden ones sit outside the window and take no
+/* Desktop edge reveal (useImmersiveMode): the top bar (including navigation),
+   status bar and open sidebar slide in over the document. Hidden bars take no
    window drag region (only a revealed bar drags the window). */
 .app.hm-immersive-edges {
   /* In: decelerate onto place; out: a little quicker, accelerating away. */
@@ -8346,7 +8327,6 @@ body.dark .milkdown .ProseMirror .hm-review-card-text {
 }
 .app.hm-immersive-edges .topbar,
 .app.hm-immersive-edges .statusbar,
-.app.hm-immersive-edges .activity-bar,
 .app.hm-immersive-edges .pane-left {
   display: flex !important;
   position: fixed;
@@ -8365,30 +8345,22 @@ body.dark .milkdown .ProseMirror .hm-review-card-text {
 .app.hm-immersive-edges .pane-left.collapsed { display: none !important; }
 /* Same arrangement as the normal window, laid over the document. */
 .app.hm-immersive-edges .topbar {
-  top: 0; left: 48px; right: 0;
+  top: 0; left: 0; right: 0;
   height: var(--topbar-h);
   transform: translateY(-100%);
 }
-.app.is-mac.hm-immersive-edges .topbar { left: 0; }
 .app.hm-immersive-edges .statusbar {
-  bottom: 0; left: 48px; right: 0;
+  bottom: 0; left: 0; right: 0;
   height: var(--status-h);
   transform: translateY(100%);
 }
-.app.hm-immersive-edges .activity-bar {
-  top: 0; bottom: 0; left: 0;
-  width: 48px;
-  transform: translateX(-100%);
-}
-/* macOS: the top bar spans the width, the activity bar starts below it. */
-.app.is-mac.hm-immersive-edges .activity-bar { top: var(--topbar-h); }
 .app.hm-immersive-edges .pane-left {
-  top: var(--topbar-h); bottom: var(--status-h); left: 48px;
-  transform: translateX(calc(-100% - 48px));
+  top: var(--topbar-h); bottom: var(--status-h); left: 0;
+  max-width: min(40vw, 560px);
+  transform: translateX(-100%);
 }
 .app.hm-reveal .topbar,
 .app.hm-reveal .statusbar,
-.app.hm-reveal .activity-bar,
 .app.hm-reveal .pane-left {
   visibility: visible;
   opacity: 1;
@@ -8401,7 +8373,7 @@ body.dark .milkdown .ProseMirror .hm-review-card-text {
 /* Hidden bars never drag the window. Only the elements that declare a drag
    region are named: a `.topbar *` rule here made every hm-reveal toggle
    restyle the WHOLE app (a universal descendant invalidates the subtree). */
-.app.hm-immersive-edges:not(.hm-reveal) :is(.topbar, .topbar .tabs, .topbar .tabs-scroll, .topbar-spacer, .activity-bar, .activity-spacer) {
+.app.hm-immersive-edges:not(.hm-reveal) :is(.topbar, .topbar .tabs, .topbar .tabs-scroll, .topbar-spacer) {
   -webkit-app-region: no-drag !important;
 }
 /* The document slides right just enough to clear the revealed sidebar: an

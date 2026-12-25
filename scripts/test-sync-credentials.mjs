@@ -6,15 +6,46 @@ import { CredentialStore } from '../src/main/sync/credential-store.js'
 import { ConnectionRegistry } from '../src/main/sync/connections.js'
 
 const root = await fs.mkdtemp(join(tmpdir(), 'qtext-sync-credentials-'))
+let rotateOnNextRead = false
+let encryptCount = 0
+let decryptCount = 0
 const fakeSafeStorage = {
-  isEncryptionAvailable: () => true,
-  encryptString: (value) => Buffer.from(`secret:${value}`),
-  decryptString: (value) => value.toString().replace(/^secret:/, '')
+  isAsyncEncryptionAvailable: async () => true,
+  getSelectedStorageBackend: () => 'gnome_libsecret',
+  encryptStringAsync: async (value) => { encryptCount += 1; return Buffer.from(`secret:${value}`) },
+  decryptStringAsync: async (value) => {
+    decryptCount += 1
+    if (rotateOnNextRead) {
+      rotateOnNextRead = false
+      return { result: value.toString().replace(/^secret:/, ''), shouldReEncrypt: true }
+    }
+    return { result: value.toString().replace(/^secret:/, ''), shouldReEncrypt: false }
+  }
 }
 try {
   const credentials = new CredentialStore({ userDataPath: root, safeStorage: fakeSafeStorage })
   await credentials.set('one', { password: 'do-not-leak' })
   assert.deepEqual(await credentials.get('one'), { password: 'do-not-leak' })
+  rotateOnNextRead = true
+  const encryptedBeforeRotation = await fs.readFile(join(root, 'sync', 'credentials.json'), 'utf8')
+  const decryptCountBeforeRotation = decryptCount
+  assert.deepEqual(await credentials.get('one'), { password: 'do-not-leak' })
+  assert.equal(decryptCount, decryptCountBeforeRotation + 2, 'key rotation retries asynchronous decryption')
+  assert.equal(encryptCount, 1, 'decrypt rotation does not invent or persist a new ciphertext')
+  assert.equal(await fs.readFile(join(root, 'sync', 'credentials.json'), 'utf8'), encryptedBeforeRotation)
+  assert.deepEqual(await credentials.get('one'), { password: 'do-not-leak' })
+  assert.equal(encryptCount, 1, 'reading credentials never rewrites ciphertext')
+  await credentials.writeAll({ legacy: Buffer.from('secret:{\"password\":\"legacy\"}').toString('base64') })
+  assert.deepEqual(await credentials.get('legacy'), { password: 'legacy' }, 'async decrypt reads credentials created by the synchronous API')
+
+  const weakLinuxStore = new CredentialStore({
+    userDataPath: root,
+    platform: 'linux',
+    safeStorage: { ...fakeSafeStorage, getSelectedStorageBackend: () => 'basic_text' }
+  })
+  await assert.rejects(weakLinuxStore.set('weak', { password: 'must-not-store' }), /GNOME Keyring 或 KWallet/)
+  const afterWeakAttempt = await fs.readFile(join(root, 'sync', 'credentials.json'), 'utf8')
+  assert.equal(afterWeakAttempt.includes('must-not-store'), false)
   const raw = await fs.readFile(join(root, 'sync', 'credentials.json'), 'utf8')
   assert.equal(raw.includes('do-not-leak'), false)
 

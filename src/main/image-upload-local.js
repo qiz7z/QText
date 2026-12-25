@@ -71,7 +71,7 @@ export function candidatePaths(src, docPath) {
 
 // { ok, name, bytes } or { ok: false, error: 'remote' | 'no-document' |
 // 'missing' | 'not-image' | 'too-large' | 'empty', path }.
-export async function readLocalImage({ src, docPath }) {
+export async function readLocalImage({ src, docPath, isPathAllowed = null, assertPathAllowed = null }) {
   const raw = String(src || '').trim()
   if (!raw) return { ok: false, error: 'empty' }
   if (/^data:/i.test(raw)) {
@@ -83,7 +83,14 @@ export async function readLocalImage({ src, docPath }) {
   if (isRemoteImageSrc(raw) || /^(?:blob|https?):/i.test(raw)) return { ok: false, error: 'remote' }
   const paths = candidatePaths(raw, docPath)
   if (!paths.length) return { ok: false, error: docPath ? 'missing' : 'no-document' }
+  let deniedPath = null
   for (const path of paths) {
+    if (assertPathAllowed) {
+      try { await assertPathAllowed(path) } catch { deniedPath = path; continue }
+    } else if (isPathAllowed && !await isPathAllowed(path)) {
+      deniedPath = path
+      continue
+    }
     let stat
     try { stat = await fs.stat(path) } catch { continue }
     if (!stat.isFile()) continue
@@ -91,7 +98,9 @@ export async function readLocalImage({ src, docPath }) {
     if (stat.size > MAX_UPLOAD_BYTES) return { ok: false, error: 'too-large', path }
     return { ok: true, name: basename(path), bytes: await fs.readFile(path), path }
   }
-  return { ok: false, error: 'missing', path: paths[paths.length - 1] }
+  return deniedPath
+    ? { ok: false, error: 'unauthorized', path: deniedPath }
+    : { ok: false, error: 'missing', path: paths[paths.length - 1] }
 }
 
 

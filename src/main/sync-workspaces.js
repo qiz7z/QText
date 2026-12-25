@@ -15,7 +15,7 @@ export const unregisterSyncWorkspace = (userDataPath, rootPath) => shared.unregi
 export const bindSyncWorkspace = (userDataPath, rootPath, connectionId) => shared.bindSyncWorkspace(platformFor(userDataPath), rootPath, connectionId)
 export const joinSyncWorkspace = (userDataPath, rootPath, remoteWorkspaceId) => shared.joinSyncWorkspace(platformFor(userDataPath), rootPath, remoteWorkspaceId)
 
-export function registerSyncWorkspaceIpc(ipcMain, { getUserDataPath, isTrustedSender, beforeRemove = null }) {
+export function registerSyncWorkspaceIpc(ipcMain, { getUserDataPath, isTrustedSender, beforeRemove = null, assertPathAllowed = null, isPathAllowed = null }) {
   const trusted = (event) => {
     if (isTrustedSender?.(event)) return
     throw new Error('Untrusted renderer.')
@@ -23,14 +23,20 @@ export function registerSyncWorkspaceIpc(ipcMain, { getUserDataPath, isTrustedSe
 
   ipcMain.handle('sync:workspaceList', async (event) => {
     trusted(event)
-    return shared.listSyncWorkspaces(platformFor(getUserDataPath()))
+    const entries = await shared.listSyncWorkspaces(platformFor(getUserDataPath()))
+    if (!isPathAllowed) return entries
+    const allowed = []
+    for (const entry of entries) if (await isPathAllowed(entry.rootPath)) allowed.push(entry)
+    return allowed
   })
   ipcMain.handle('sync:workspaceAdopt', async (event, rootPath) => {
     trusted(event)
+    await assertPathAllowed?.(rootPath, event)
     return adoptSyncWorkspace(getUserDataPath(), rootPath)
   })
   ipcMain.handle('sync:workspaceRemove', async (event, rootPath) => {
     trusted(event)
+    await assertPathAllowed?.(rootPath, event)
     await beforeRemove?.(rootPath)
     return unregisterSyncWorkspace(getUserDataPath(), rootPath)
   })

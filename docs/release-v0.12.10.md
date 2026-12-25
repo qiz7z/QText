@@ -50,7 +50,7 @@
 | macOS | `QText-0.12.10-arm64.dmg` | Apple Silicon |
 | macOS | `QText-0.12.10.dmg` | Intel x64 |
 | Windows | `QText-Setup-0.12.10.exe` | x64 |
-| Linux | `horse_0.12.10_amd64.deb` | x64 |
+| Linux | `qtext_0.12.10_amd64.deb` | x64 |
 
 安装包暂未签名。Windows 出现 SmartScreen 提示时选择“更多信息 -> 仍要运行”；macOS 可右键应用选择“打开”，必要时执行：
 
@@ -71,6 +71,6 @@ xattr -dr com.apple.quarantine /Applications/QText.app
 
 ## 关联 Issues
 
-- [#91 PDF 导出中的普通代码块误渲染](https://github.com/BND-1/horseMD/issues/91)，本版本已覆盖该修复项，等待更多实际文档反馈。
+- [#91 PDF 导出中的普通代码块误渲染](https://github.com/qiz7z/QText/issues/91)，本版本已覆盖该修复项，等待更多实际文档反馈。
 
 完整变更见 [CHANGELOG.md](../CHANGELOG.md)。

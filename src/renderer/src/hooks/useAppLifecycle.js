@@ -63,6 +63,7 @@ export function useAppLifecycle({
   sidebarMode,
   paneWidth,
   restoreSession,
+  fileOpenMode,
   updateMode = 'notify',
   openPaths,
   isMobile,
@@ -158,13 +159,30 @@ export function useAppLifecycle({
   // signal, so registering this in the later global menu hook races on empty
   // sessions and can leave a file launch stuck on the welcome document.
   useEffect(() => {
-    return window.api.onOpenPaths((paths) => openPaths(paths))
+    return window.api.onOpenPaths((paths) => openPaths(paths, { routed: true }))
   }, [openPaths])
+
+  // Publish the mode before appReady, including on a cold start without a
+  // session. Reuse an empty workspace for the first document, not a draft.
+  const mainOpenPathsKey = isSecondary ? '' : tabs.map((t) => t.path).filter(Boolean).join('\n')
+  const hasDocuments = !isSecondary && tabs.some((t) => t.kind !== 'settings' &&
+    (t.id !== welcomeRef.current?.id || t.path || isTabDirty(t)))
+  useEffect(() => {
+    if (isSecondary) return
+    window.api.saveWindowSession?.({
+      openPaths: mainOpenPathsKey ? mainOpenPathsKey.split('\n') : [], hasDocuments, fileOpenMode
+    })
+  }, [isSecondary, mainOpenPathsKey, hasDocuments, fileOpenMode])
 
   // Restore session tabs on first mount. A secondary window gets its tabs from
   // main instead (App: takeInitialTabs).
   useEffect(() => {
     if (isSecondary) return
+    const ready = () => window.api.appReady?.({
+      restoreSession,
+      openPaths: tabsRef.current.map((tab) => tab.path).filter(Boolean),
+      hasDocuments: tabsRef.current.length > 0
+    })
     const paths = restoreSession === false ? [] : (session.openPaths || []).filter(Boolean)
     const untitled = restoreSession === false
       ? []
@@ -190,7 +208,7 @@ export function useAppLifecycle({
     // Restore silently: skip files that were deleted/moved since last session
     // without popping an error for each one.
     if (paths.length) {
-      openPaths(paths, true).catch(() => {}).then(() => {
+      openPaths(paths, { silent: true }).catch(() => {}).then(() => {
         addUntitled()
         restoringRef.current = null
         if (session.activePath) {
@@ -203,13 +221,13 @@ export function useAppLifecycle({
         // Restore done — tell main to deliver any argv / open-file queued at
         // launch LAST, so the freshly opened file wins active tab over the
         // restored session (#36).
-        window.api.appReady?.()
+        ready()
       })
     } else {
       const created = addUntitled()
       restoringRef.current = null
       if (created && created.length) setActiveId(created[0].id)
-      window.api.appReady?.()
+      ready()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -221,14 +239,6 @@ export function useAppLifecycle({
     const id = setTimeout(flushSession, 400)
     return () => clearTimeout(id)
   }, [isSecondary, tabs, activeId, flushSession])
-
-  // Main window: tell main which files it holds, so a file opened again from
-  // Finder / Explorer is routed to the window that already has it.
-  const mainOpenPathsKey = isSecondary ? '' : tabs.map((t) => t.path).filter(Boolean).join('\n')
-  useEffect(() => {
-    if (isSecondary) return
-    window.api.saveWindowSession?.({ openPaths: mainOpenPathsKey ? mainOpenPathsKey.split('\n') : [] })
-  }, [isSecondary, mainOpenPathsKey])
 
   useEffect(() => {
     if (isSecondary) return undefined

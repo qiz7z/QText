@@ -1,42 +1,47 @@
-// CDP regression for source-mode find. Launch QText with a real document and
-// --remote-debugging-port first; this verifies selection, scrolling and overlay.
+// Standalone by default; the large-document runner supplies CDP_PORT.
+import { mkdtemp, writeFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
+import { pressKey, MOD_MODIFIER } from './lib/human-input.mjs'
 import { connectCdp, sleep } from './lib/cdp.mjs'
 
 const commonQuery = process.env.FIND_QUERY || '企业'
 const testModeSwitch = process.argv.includes('--mode-switch')
 
-async function main() {
-  const { ws, send, evaluate } = await connectCdp()
-  await sleep(800)
-  const commandModifier = await evaluate(`navigator.platform?.toLowerCase().includes('mac') ? 4 : 2`)
-  await evaluate(`(() => {
-    document.querySelector('.tab[title="欢迎使用 QText.md"] .tab-close')?.click()
-    if (!document.querySelector('textarea.source-editor')) {
-      [...document.querySelectorAll('.status-btn')].find((button) => /源码|Source|Ctrl\\+\\/|⌘\\//.test(button.title || button.textContent || ''))?.click()
+async function main({ send, evaluate }) {
+  const source = "[...document.querySelectorAll('textarea.source-editor')].find(el => el.offsetParent)"
+  const toggle = "[...document.querySelectorAll('.status-btn')].find(b => b.offsetParent && /源码|Source/i.test(b.title))"
+  const waitFor = async (expression, label) => {
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      if (await evaluate(`Boolean(${expression})`)) return
+      await sleep(100)
     }
-    return true
-  })()`)
-  await sleep(700)
-  await send('Input.dispatchKeyEvent', {
-    type: 'rawKeyDown', key: 'f', code: 'KeyF', modifiers: commandModifier,
-    windowsVirtualKeyCode: 70, nativeVirtualKeyCode: 3
-  })
-  await send('Input.dispatchKeyEvent', {
-    type: 'keyUp', key: 'f', code: 'KeyF', modifiers: commandModifier,
-    windowsVirtualKeyCode: 70, nativeVirtualKeyCode: 3
-  })
-  await sleep(150)
+    throw new Error('Timed out waiting for ' + label)
+  }
+  if (!process.env.CDP_PORT) {
+    await waitFor(`[...document.querySelectorAll('.ProseMirror, textarea.source-editor')].some(el =>
+      el.offsetParent && (el.value || el.textContent).includes('独一无二的末尾查询'))`, 'fixture')
+  }
+  await waitFor(`${source} || ${toggle}`, 'source toggle')
+  if (!await evaluate(`Boolean(${source})`)) await evaluate(`${toggle}.click()`)
+  await waitFor(`${source}?.value`, 'visible source text')
+  await pressKey(send, { key: 'f', code: 'KeyF', modifiers: MOD_MODIFIER })
+  await waitFor("document.querySelector('.findbar input')", 'find bar')
 
-  const setQuery = async (query) => {
+  const setQuery = async (query, direction = null) => {
     await evaluate(`(() => {
       const input = document.querySelector('.findbar input')
       if (!input) return false
       input.focus()
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(query)})
       input.dispatchEvent(new Event('input', { bubbles: true }))
+      if (${direction !== null}) document.querySelector('.findbar-row').querySelectorAll('button')[${direction === 'prev' ? 0 : 1}].click()
       return true
     })()`)
-    await sleep(250)
+    // Drain the deferred source refresh even in throttled background windows.
+    await evaluate('new Promise(resolve => requestAnimationFrame(() => resolve(true)))')
+    await sleep(100)
   }
   const snapshot = () => evaluate(`(() => {
     const textarea = [...document.querySelectorAll('textarea.source-editor')].find((node) => node.offsetParent)
@@ -82,6 +87,12 @@ async function main() {
   const uniqueState = await snapshot()
   const uniquePass = uniqueState.selection[0] === unique.offset && revealed(uniqueState)
 
+  await setQuery(commonQuery, 'prev')
+  const previous = await snapshot()
+  await setQuery(unique.query)
+  await setQuery(commonQuery, 'next')
+  const immediate = await snapshot()
+  await setQuery(unique.query)
   await setQuery(commonQuery)
   const initial = await snapshot()
   const total = Number(initial.count.split('/')[1] || 0)
@@ -99,11 +110,11 @@ async function main() {
   if (testModeSwitch) {
     const countBefore = steps.at(-1)?.count || initial.count
     const toggleMode = async () => {
-      await evaluate(`([...document.querySelectorAll('.status-btn')].find((button) => /源码|Source|Ctrl\\+\\/|⌘\\//.test(button.title || button.textContent || ''))?.click(), true)`)
+      await evaluate(`${toggle}.click()`)
       await sleep(850)
     }
     const modeSnapshot = () => evaluate(`(() => {
-      const textarea = document.querySelector('textarea.source-editor')
+      const textarea = [...document.querySelectorAll('textarea.source-editor')].find(el => el.offsetParent)
       return {
         mode: textarea ? 'source' : 'rich',
         count: document.querySelector('.findbar-count')?.textContent || '',
@@ -125,13 +136,27 @@ async function main() {
       source
     }
   }
-  const passed = uniquePass && stepsPass && (!modeSwitch || modeSwitch.passed)
-  console.log(JSON.stringify({ passed, unique: { ...unique, state: uniqueState }, commonQuery, total, steps, modeSwitch }, null, 2))
-  ws.close()
-  process.exit(passed ? 0 : 2)
+  const fastPass = previous.count === total + '/' + total && revealed(previous) &&
+    immediate.count === '2/' + total && revealed(immediate) &&
+    immediate.selection[0] === steps[0].selection[0]
+  const passed = fastPass && initial.count === '1/' + total && uniquePass && stepsPass && (!modeSwitch || modeSwitch.passed)
+  console.log(JSON.stringify({ passed, previous, immediate, initial, unique: { ...unique, state: uniqueState }, commonQuery, total, steps, modeSwitch }, null, 2))
+  if (!passed) process.exitCode = 2
 }
 
-main().catch((error) => {
-  console.error(`SOURCE_FIND_FAIL: ${error.message}`)
-  process.exit(1)
-})
+let app, root
+try {
+  if (process.env.CDP_PORT) {
+    app = await connectCdp()
+  } else {
+    root = await mkdtemp(join(tmpdir(), 'qtext-source-find-'))
+    const file = join(root, 'find.md')
+    await writeFile(file, (commonQuery + '信息与测试。\n\n').repeat(180) + '这里是独一无二的末尾查询文本。\n')
+    app = await launchBuiltElectron({ port: 19824, profileDir: join(root, 'profile'), appArgs: [file] })
+  }
+  await main(app)
+} finally {
+  if (app?.launched) await stopBuiltElectron(app, { removeProfile: true })
+  else app?.ws.close()
+  if (root) await rm(root, { recursive: true, force: true })
+}

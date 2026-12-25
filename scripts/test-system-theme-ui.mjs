@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
+import { enableHiddenFrames, launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
 
 const PROFILE_DIR = '/tmp/qtext-system-theme-ui'
@@ -17,6 +17,7 @@ async function main() {
   const app = await launchBuiltElectron({ profileDir: PROFILE_DIR, port })
 
   try {
+    await enableHiddenFrames(app)
     await setScheme(app, 'light')
     const ready = await app.evaluate(`(async () => {
       const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))

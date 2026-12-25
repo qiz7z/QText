@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { resolveToFileUrl } from '../src/renderer/src/components/editor-images.js'
 
 assert.equal(
-  resolveToFileUrl('/tmp/Horse MD', './images/local%20image.svg'),
-  'file:///tmp/Horse%20MD/images/local%20image.svg'
+  resolveToFileUrl('/tmp/QText Notes', './images/local%20image.svg'),
+  'file:///tmp/QText%20Notes/images/local%20image.svg'
 )
 assert.equal(
   resolveToFileUrl('/tmp/文档', './图片/示例.png'),

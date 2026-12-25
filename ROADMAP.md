@@ -65,7 +65,7 @@ QText 已具备 Windows、macOS、Android 和 iOS 共用的 Markdown 编辑器�
 
 ## 自定义快捷键（第一版已落地）
 
-自定义快捷键来自 [上游 Issue #63](https://github.com/BND-1/horseMD/issues/63)。第一版已经建立统一命令系统，不再向各组件继续追加零散 `keydown` 判断：
+自定义快捷键来自 [上游 Issue #63](https://github.com/qiz7z/QText/issues/63)。第一版已经建立统一命令系统，不再向各组件继续追加零散 `keydown` 判断：
 
 1. **统一命令注册表**：为应用命令和首批编辑器块命令定义稳定 ID、默认快捷键、作用域与执行入口。
 2. **设置页录制**：直接按键录入组合键，支持清除、单项恢复和全部恢复默认。

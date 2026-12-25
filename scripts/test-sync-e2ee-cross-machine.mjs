@@ -19,6 +19,7 @@ if (!dav || !dir || !['create', 'join', 'check'].includes(step)) throw new Error
 
 const fakeSafeStorage = {
   isEncryptionAvailable: () => true,
+  getSelectedStorageBackend: () => 'gnome_libsecret',
   encryptString: (text) => Buffer.from(Buffer.from(text, 'utf8').toString('base64').split('').reverse().join('')),
   decryptString: (buffer) => Buffer.from(buffer.toString().split('').reverse().join(''), 'base64').toString('utf8')
 }

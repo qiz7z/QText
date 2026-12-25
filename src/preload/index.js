@@ -75,6 +75,12 @@ const api = {
   openFolderTree: (dir) => ipcRenderer.invoke('fs:openFolderTree', dir),
   getPathForDroppedFile: (file) => webUtils.getPathForFile(file),
   classifyDroppedPaths: (paths) => ipcRenderer.invoke('fs:classifyPaths', paths),
+  authorizeDroppedFiles: (files) => {
+    const paths = [...(files || [])].map((file) => {
+      try { return webUtils.getPathForFile(file) || '' } catch { return '' }
+    }).filter(Boolean)
+    return ipcRenderer.invoke('fs:authorizeDroppedPaths', paths)
+  },
   setShowHidden: (val) => ipcRenderer.invoke('settings:setShowHidden', val),
 
   // Workspace-wide content search (issue #120).
@@ -207,7 +213,7 @@ const api = {
 
   // app close: main asks before closing so the renderer can warn about unsaved
   // changes, then calls confirmAppClose() to proceed or cancelAppClose() to abort.
-  confirmAppClose: () => ipcRenderer.send('app:confirm-close'),
+  confirmAppClose: (scope) => ipcRenderer.send('app:confirm-close', scope),
   // Bring the window forward before the unsaved-changes confirm (a modal of it).
   showForConfirm: () => ipcRenderer.invoke('app:show-for-confirm'),
   // Write localStorage to disk now (after the settings change).
@@ -216,7 +222,7 @@ const api = {
   // Renderer signals it has registered its main→renderer listeners (e.g.
   // open-paths); main then delivers any files/folders queued at launch (#36).
   // A secondary window calls it too (main then routes opens / closes to it).
-  appReady: () => ipcRenderer.send('app-ready'),
+  appReady: (state) => ipcRenderer.send('app-ready', state),
 
   // Multi-window (tab tear-off). Tab payloads are the renderer's own JSON;
   // main reads only `path`.
@@ -236,7 +242,9 @@ const api = {
   takeInitialTabs: () => ipcRenderer.invoke('window:initialTabs'),
   // Paths this window should open itself; ones open in another window are
   // shown there (focused) by main.
-  claimPaths: (paths) => ipcRenderer.invoke('window:claimPaths', paths),
+  claimPaths: (paths, intent) => ipcRenderer.invoke('window:claimPaths', paths, intent),
+  reportOpenResult: (path, ok, recent) => ipcRenderer.send('window:openResult', path, ok, recent),
+  onWindowRecent: on('window:recent'),
   // Secondary: { tabs: [{ path, title, untitledContent? }], activePath, openPaths };
   // main: { openPaths } (routing only).
   saveWindowSession: (state) => ipcRenderer.send('window:session', state),

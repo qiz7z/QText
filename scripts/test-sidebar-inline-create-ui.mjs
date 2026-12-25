@@ -89,7 +89,7 @@ async function main() {
 
     const rootCollapsed = await app.evaluate(`(() => {
       const root = [...document.querySelectorAll('.tree-row')]
-        .find((node) => node.title === ${JSON.stringify(workspace)})
+        .find((node) => node.title.replaceAll('\\\\', '/') === ${JSON.stringify(workspace.replaceAll('\\', '/'))})
       root?.click()
       return !!root
     })()`)
@@ -98,7 +98,7 @@ async function main() {
       app.evaluate,
       `(() => {
         const root = [...document.querySelectorAll('.tree-row')]
-          .find((node) => node.title === ${JSON.stringify(workspace)})
+          .find((node) => node.title.replaceAll('\\\\', '/') === ${JSON.stringify(workspace.replaceAll('\\', '/'))})
         return !root?.querySelector('.tree-chevron')?.classList.contains('chevron-expanded')
       })()`,
       'collapsed workspace root'

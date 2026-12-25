@@ -172,7 +172,7 @@ export function mountEditorInteractionBindings({
     for (let level = 1; level <= 6; level += 1) {
       if (keybindingMatchesEvent(keybindings[`editor.block.h${level}`]?.[0], event, platform)) {
         event.preventDefault()
-        setBlock('h' + level)
+        setBlock('h' + level, null, true)
         return
       }
     }

@@ -34,7 +34,8 @@ function StatsControl({ stats, selection }) {
   return (
     <div className="block-switch hm-stats" ref={ref}>
       <button className="status-btn" onClick={() => setOpen((v) => !v)} title={t('status.stats')}>
-        <Icon name="stats" size={14} /> {t('status.chars', { n: selection ? `${n(selection.chars)} / ${shown}` : shown })}
+        <Icon name="stats" size={14} />
+        <span className="status-count-label">{t('status.chars', { n: selection ? `${n(selection.chars)} / ${shown}` : shown })}</span>
       </button>
       {open && (
         <div className="hm-pop hm-stats-pop">
@@ -60,7 +61,7 @@ function SyncStatusItem({ sync, autoSync, syncAuto, onOpen }) {
   if (!summary) return null
   return (
     <button className={`status-btn hm-sync-status ${summary.state}`} onClick={onOpen} title={summary.title}>
-      <Icon name={summary.state === 'busy' ? 'refresh' : 'cloud'} size={14} /> {summary.text}
+      <Icon name={summary.state === 'busy' ? 'refresh' : 'cloud'} size={14} /> <span className="status-compact-label">{summary.text}</span>
     </button>
   )
 }
@@ -90,7 +91,7 @@ function ThemePicker({
     <div className="block-switch" ref={ref}>
       <button className="status-btn" onClick={toggle} title={t('tip.toggleTheme')}>
         <span className="theme-swatch" style={{ background: activeCustom ? 'var(--accent)' : cur.swatch }} />
-        {triggerLabel}
+        <span className="status-theme-label">{triggerLabel}</span>
         <span className="block-switch-caret">▾</span>
       </button>
       {open && (
@@ -429,7 +430,7 @@ export default function StatusBar({
           ) : (
             <>
               <span className="status-path" title={tab.path || t('status.unsaved')}>
-                {tab.path || t('status.unsaved')}
+                {tab.path ? tab.path.split(/[\\/]/).slice(-2).join(' / ') : t('status.unsaved')}
               </span>
               {/* Static dirty/saved indicator; the Save action is a floating
                   button (see App.jsx) so its position doesn't shift with the
@@ -481,7 +482,7 @@ export default function StatusBar({
             {updateReady && (
               // Update mode 'auto' (#170): downloaded, installed on quit.
               <button className="status-btn hm-update-ready" onClick={onOpenUpdate} title={t('update.quietReadyTip', { v: updateReady.latest })}>
-                <Icon name="sparkle" size={14} /> {t('update.quietReady', { v: updateReady.latest })}
+                <Icon name="sparkle" size={14} /> <span className="status-compact-label">{t('update.quietReady', { v: updateReady.latest })}</span>
               </button>
             )}
             {showSync && <SyncStatusItem sync={sync} autoSync={autoSync} syncAuto={syncAuto} onOpen={onOpenSync} />}
@@ -493,7 +494,7 @@ export default function StatusBar({
                 aria-pressed={readingMode}
                 title={labelWithShortcut(t('tip.toggleReading'), 'view.readingMode', effectiveKeybindings)}
               >
-                <Icon name={readingMode ? 'book' : 'pencil'} size={14} /> {readingMode ? t('status.reading') : t('status.editing')}
+                <Icon name={readingMode ? 'book' : 'pencil'} size={14} /> <span className="status-compact-label">{readingMode ? t('status.reading') : t('status.editing')}</span>
               </button>
             )}
             <button
@@ -501,7 +502,7 @@ export default function StatusBar({
               onClick={onToggleSource}
               title={labelWithShortcut(t('tip.toggleSource'), 'view.toggleSource', effectiveKeybindings)}
             >
-              <Icon name="code" size={14} /> {sourceMode ? t('status.source') : t('status.rich')}
+              <Icon name="code" size={14} /> <span className="status-compact-label">{sourceMode ? t('status.source') : t('status.rich')}</span>
             </button>
             <LayoutControl
               fontSize={fontSize}

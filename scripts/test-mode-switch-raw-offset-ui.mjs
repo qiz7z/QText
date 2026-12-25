@@ -2,12 +2,13 @@
 // the exact Markdown raw offset across both continuous switch chains. Keeping
 // this test source-driven prevents duplicate text from hiding a wrong match.
 import assert from 'node:assert/strict'
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { tmpdir } from 'node:os'
 import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
 
-const root = '/tmp/qtext-mode-switch-raw-offset'
+const root = await mkdtemp(join(tmpdir(), 'qtext-mode-switch-raw-offset-'))
 const port = Number(process.env.CDP_PORT || 9494)
 const fixture = join(root, 'raw-offset.md')
 
@@ -269,8 +270,6 @@ async function runImmediateInputAfterSourceSwitch(app) {
 }
 
 async function main() {
-  await rm(root, { recursive: true, force: true })
-  await mkdir(root, { recursive: true })
   await writeFile(fixture, markdown, 'utf8')
   const app = await launchBuiltElectron({ profileDir: join(root, 'profile'), port, appArgs: [fixture] })
   try {
