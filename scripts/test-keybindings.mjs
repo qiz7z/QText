@@ -5,6 +5,7 @@ import { COMMAND_CATEGORIES, COMMAND_DEFINITIONS, getCommandHandler, resolveComm
 import { DEFAULT_MENU_ACCELERATORS, defaultMenuAcceleratorFor, menuAcceleratorFor, normalizeMenuKeybindingPayload } from '../src/main/menu-keybindings.js'
 import { assertValidCommandDefinitions, validateCommandDefinitions } from '../src/renderer/src/lib/commands/command-registry.js'
 import { buildElectronAcceleratorPayload, buildGlobalAcceleratorPayload } from '../src/renderer/src/lib/commands/electron-accelerators.js'
+import { shortcutHelp } from '../src/renderer/src/lib/commands/shortcut-help.js'
 import { findKeybindingConflicts } from '../src/renderer/src/lib/commands/keybinding-conflicts.js'
 import { getReservedKeybindingReason, isAlwaysReservedKeybinding, isReservedKeybinding } from '../src/renderer/src/lib/commands/keybinding-reserved.js'
 import { getCommandShortcut, labelWithShortcut } from '../src/renderer/src/lib/commands/shortcut-labels.js'
@@ -157,6 +158,13 @@ assert.ok(commandsWithDefaults.length >= 15)
 // Eight quick insertions belong to the focused editor, not the global menu.
 const insertions = COMMAND_DEFINITIONS.filter(({ id }) => id.startsWith('editor.insert.'))
 assert.equal(COMMAND_DEFINITIONS.length, 68)
+for (const lang of ['zh', 'en']) {
+  const help = shortcutHelp(lang)
+  assert.equal(Object.keys(help).length, COMMAND_DEFINITIONS.length)
+  for (const { id } of COMMAND_DEFINITIONS) {
+    assert.ok(help[`shortcutHelp.${id}`]?.trim(), `Missing ${lang} guide for ${id}`)
+  }
+}
 assert.equal(insertions.length, 8)
 assert.ok(insertions.every((entry) => entry.editorOwned && entry.configurable !== false && entry.context === 'editor'))
 assert.equal(getCommandShortcut('editor.insert.table', getEffectiveKeybindingMap(), 'darwin'), '⌘T')

@@ -165,6 +165,26 @@ async function main() {
       const commandCount = rows().length
       if (commandCount < 30) throw new Error('Expected shortcut rows, got ' + commandCount)
       assertDefaultRows()
+      const mode = (title) => clickButton((b) => b.closest('.shortcut-mode-row') && textOf(b) === title, title)
+      const guideRows = () => [...document.querySelectorAll('.shortcut-guide-row')]
+      await mode('Shortcut guide')
+      if (guideRows().length !== commandCount || guideRows().some(row => !textOf(row.querySelector('p')) || textOf(row).includes('shortcutHelp.'))) {
+        throw new Error('Guide does not cover every available command')
+      }
+      if (document.querySelector('.settings-shortcut-recorder, .settings-shortcut-action')) throw new Error('Guide must be read only')
+      await setSearch('first header')
+      if (guideRows().length !== 1 || guideRows()[0].dataset.command !== 'editor.insert.table' || !textOf(guideRows()[0]).includes('/table')) {
+        throw new Error('Guide purpose search did not find the table example')
+      }
+      await clickButton((b) => b.closest('.shortcut-categories') && textOf(b) === 'Review', 'review filter')
+      if (guideRows().length || !document.querySelector('.settings-shortcut-no-results')) throw new Error('Guide failed to combine category and query')
+      await setSearch('')
+      if (!guideRows().length || guideRows().some(r => !r.dataset.command.startsWith('review.'))) throw new Error('Bad review category')
+      await clickButton((b) => b.closest('.shortcut-categories') && textOf(b) === 'All', 'all categories')
+      await setSearch('/mermaid')
+      if (guideRows().length !== 1 || guideRows()[0].dataset.command !== 'editor.insert.mermaid') throw new Error('Slash search failed')
+      await mode('Customize')
+      if (rows().length !== 1 || !rowByTitle(['Mermaid diagram'])) throw new Error('Lost query when switching views')
 
       await setSearch('保存')
       let filteredRows = rowTexts()
@@ -264,6 +284,10 @@ async function main() {
         throw new Error('Clear did not show unassigned state')
       }
 
+      await mode('Shortcut guide')
+      const guideSave = guideRows().find(r => r.dataset.command === 'file.save')
+      if (!guideSave || !textOf(guideSave).includes('Unassigned')) throw new Error('Cleared binding in guide is stale')
+      await mode('Customize')
       await clickButton((button) => ['全部恢复默认', 'Reset all'].includes(textOf(button)), 'reset all final')
       await sleep(220)
       if (Object.keys(storedOverrides()).length) {

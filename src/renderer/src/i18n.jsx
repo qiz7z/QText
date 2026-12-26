@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import { shortcutHelp } from './lib/commands/shortcut-help.js'
 
 export const LANGS = [
   { id: 'en', label: 'English' },
@@ -582,7 +583,14 @@ export const STRINGS = {
     'settings.editor': 'Editor',
     'settings.files': 'Files & images',
     'settings.sync': 'Cloud sync',
+    ...shortcutHelp('en'),
     'settings.keyboard': 'Keyboard',
+    'settings.keysEdit': 'Customize',
+    'settings.keysGuide': 'Shortcut guide',
+    'settings.keysIntro': 'Look up what each command does and its current keys. Type / commands on a blank line in rich text.',
+    'settings.keysSearch': 'Search by purpose, shortcut or /command',
+    'settings.keysAll': 'All',
+    'cmd.exitCode': 'Exit Code Block',
     'settings.keyboardDesc': 'Record shortcuts for application commands. Press Esc while recording to cancel, or Delete to clear.',
     'settings.keyboardReadonlyNote': 'Editor-native shortcuts are migrated conservatively so text input, tables, code blocks, and source mode keep their existing behavior.',
     'settings.keyboardGlobalBadge': 'Global',
@@ -1874,7 +1882,14 @@ export const STRINGS = {
     'settings.editor': '编辑器',
     'settings.files': '文件与图片',
     'settings.sync': '云同步',
+    ...shortcutHelp('zh'),
     'settings.keyboard': '键盘快捷键',
+    'settings.keysEdit': '自定义',
+    'settings.keysGuide': '功能说明',
+    'settings.keysIntro': '查看每个命令的用途和当前按键。以 / 开头的是斜杠命令，可在富文本空行输入。',
+    'settings.keysSearch': '搜索用途、快捷键或 /命令',
+    'settings.keysAll': '全部',
+    'cmd.exitCode': '退出代码块',
     'settings.keyboardDesc': '为应用命令录制快捷键。录制时按 Esc 取消，按 Delete 清空。',
     'settings.keyboardReadonlyNote': '编辑器原生快捷键会保守迁移，确保输入、表格、代码块和源码模式维持现有行为。',
     'settings.keyboardGlobalBadge': '全局',

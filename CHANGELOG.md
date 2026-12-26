@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.0.26] - 2026-12-26
+
+### Added
+
+- 桌面「设置 → 键盘快捷键」新增「功能说明」，可按用途、按键或斜杠命令搜索，并按文件、视图、编辑器和审阅分类查看当前绑定与使用示例。
+
 ## [1.0.25] - 2026-12-26
 
 ### Added

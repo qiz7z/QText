@@ -1,0 +1,76 @@
+// Indexed by command ID so renamed and customized shortcuts keep their help.
+const descriptions = {
+  'file.new': ['新建空白文档。第一次保存时选择文件名和位置。', 'Start a blank document. Choose a name and location on the first save.'],
+  'file.open': ['从磁盘选择文件，在 QText 中打开。', 'Choose a file on disk to open in QText.'],
+  'workspace.openFolder': ['把文件夹加入工作区，在侧栏浏览和搜索其中的文件。', 'Add a folder to the workspace to browse and search its files.'],
+  'file.save': ['将当前文档写入磁盘；新文档会先询问保存位置。', 'Write the current document to disk. New documents prompt for a location.'],
+  'file.saveAs': ['用新名称或新路径保存当前内容，保留原文件。', 'Save under a different name or location without overwriting the original.'],
+  'file.rename': ['更改当前文件在磁盘上的名称，不会创建副本。', 'Rename the current file on disk without creating a copy.'],
+  'file.history': ['查看当前文件的历史版本，找回之前的内容。', 'Browse earlier versions of the current file to recover previous content.'],
+  'file.deleted': ['查看 QText 记录的最近删除文件，选择要还原的文件。', 'Browse recently deleted files tracked by QText and choose one to restore.'],
+  'file.attach': ['先保存文档，再选择附件。QText 会复制文件并插入相对链接。', 'Save the document first, then choose an attachment to copy and link with a relative path.'],
+  'image.uploadAll': ['将文档里的本地图片上传到已配置的图床，并更新对应链接。', 'Upload local images to the configured image host and update their links.'],
+  'file.exportPdf': ['打开 PDF 预览，调整纸张、页边距和目录后导出。', 'Preview the PDF and adjust paper size, margins and contents before exporting.'],
+  'file.exportHtml': ['把当前文档导出为可在浏览器中阅读的网页。', 'Export the current document as a web page for reading in a browser.'],
+  'file.exportPandocDocx': ['使用 Pandoc 导出 Word 文档，便于继续编辑。', 'Use Pandoc to create an editable Word document.'],
+  'file.exportPandocEpub': ['使用 Pandoc 生成适合电子书阅读器的 EPUB 文件。', 'Use Pandoc to create an EPUB for e-book readers.'],
+  'file.exportPandocLatex': ['使用 Pandoc 导出 LaTeX 源文件，用于论文排版。', 'Use Pandoc to export LaTeX source for typesetting.'],
+  'file.exportPandocOdt': ['使用 Pandoc 导出可在 LibreOffice 中编辑的 OpenDocument 文档。', 'Use Pandoc to create an OpenDocument file for LibreOffice.'],
+  'file.exportPandocRtf': ['使用 Pandoc 导出保留基本排版的 RTF 富文本。', 'Use Pandoc to create an RTF file with basic formatting.'],
+  'file.exportPandocMediawiki': ['使用 Pandoc 转换为可粘贴到 MediaWiki 的页面源码。', 'Use Pandoc to produce markup for a MediaWiki page.'],
+  'file.exportPandocTxt': ['使用 Pandoc 去掉 Markdown 格式标记，导出纯文本。', 'Use Pandoc to export plain text without Markdown formatting.'],
+  'tab.close': ['关闭当前标签，不会删除磁盘上的文件。', 'Close the current tab without deleting its file.'],
+  'tab.reopenClosed': ['找回误关的标签。连续使用可按关闭顺序倒着打开，不恢复已放弃的修改。', 'Reopen closed tabs, most recent first. Discarded edits are not restored.'],
+  'tab.next': ['切换到下一个标签，在末尾时回到第一个。', 'Move to the next tab, wrapping around to the first.'],
+  'tab.previous': ['切换到上一个标签，在开头时回到最后一个。', 'Move to the previous tab, wrapping around to the last.'],
+  'app.settings': ['打开设置，调整外观、编辑习惯和键盘快捷键。', 'Open preferences for appearance, editing and keyboard shortcuts.'],
+  'view.commandPalette': ['输入文件名或命令名称，按 Enter 打开文件或执行命令。', 'Type a file or command name and press Enter to open or run it.'],
+  'view.toggleSidebar': ['收起左侧面板以扩大写作区域，再按一次恢复。', 'Hide the sidebar for more writing space. Press again to restore it.'],
+  'view.immersive': ['隐藏顶栏、侧栏和状态栏，专注写作。按 Esc 退出。', 'Hide the top bar, sidebar and status bar for focused writing. Press Esc to exit.'],
+  'view.readingMode': ['将文档切为只读，仍可查找和复制。再次使用恢复编辑。', 'Prevent edits while still allowing search and copy. Toggle again to edit.'],
+  'view.showFiles': ['在侧栏浏览工作区文件夹，点击文件打开。', 'Browse workspace folders in the sidebar and click a file to open it.'],
+  'view.showOutline': ['在侧栏列出当前文档的标题，点击标题跳转到相应章节。', 'Show document headings in the sidebar. Click a heading to jump to its section.'],
+  'outline.expandAll': ['展开侧栏大纲中的所有层级，不改变正文显示。', 'Expand every level in the sidebar outline without changing the document view.'],
+  'outline.collapseAll': ['收起侧栏大纲中的子标题，不会折叠正文。', 'Collapse nested headings in the sidebar outline without folding the document.'],
+  'editor.fold.toggle': ['在富文本标题处收起或展开下方章节，不删除文字。', 'At a rich text heading, hide or reveal the section below without removing text.'],
+  'editor.fold.all': ['在富文本中折叠各个章节，快速浏览标题。', 'Fold sections in the rich editor to skim headings.'],
+  'editor.fold.none': ['展开正文中所有已折叠的章节，恢复完整阅读。', 'Reveal all folded sections in the document.'],
+  'view.globalSearch': ['跨文件搜索工作区中的文字，点击结果定位到对应文档。', 'Search across workspace files and open a result at its matching text.'],
+  'view.toggleSource': ['在 Markdown 源码与富文本之间切换，查看或直接修改格式标记。', 'Switch between rich text and Markdown source to inspect or edit markup.'],
+  'view.cycleTheme': ['切换到下一套界面主题，不改变文档内容。', 'Cycle to the next theme without changing document content.'],
+  'window.toggleVisibility': ['显示或隐藏 QText。全局快捷键注册成功后，在其他应用中也能使用。', 'Show or hide QText from other apps when this global shortcut is registered.'],
+  'window.alwaysOnTop': ['让当前窗口保持在其他窗口上方，方便对照资料。再次使用取消置顶。', 'Keep this window above others for reference. Toggle again to unpin it.'],
+  'editor.find': ['在当前文档内查找文字并逐个定位匹配项。', 'Find text in the current document and step through matches.'],
+  'editor.replace': ['在当前可编辑文档中替换一个或全部匹配项。', 'Replace one or all matches in the current editable document.'],
+  'editor.bold': ['选中文字后切换粗体，例如把重点词加粗。', 'Select text and toggle bold emphasis on key words.'],
+  'editor.italic': ['选中文字后切换斜体，再按一次取消。', 'Toggle italics on the selected text. Press again to remove them.'],
+  'editor.highlight': ['选中文字后添加或取消黄色高亮，不添加审阅评论。', 'Toggle yellow highlighting on selected text without adding a review comment.'],
+  'editor.code.exit': ['在已有内容的代码块中跳到块外，继续输入正文。', 'Leave a nonempty code block to continue writing normal text below it.'],
+  'editor.insert.code': ['在富文本中插入代码块，直接输入代码，再选择语言以高亮语法。', 'Insert a code block in rich text, type code and choose a language for syntax highlighting.'],
+  'editor.insert.table': ['插入 3 行 3 列的表格。从左上角输入表头，按 Tab 移到下一格。', 'Insert a 3 × 3 table. Type the first header and press Tab to move to the next cell.'],
+  'editor.insert.math': ['插入独立公式块。输入 LaTeX，例如 E=mc^2，查看公式预览。', 'Insert a display equation. Type LaTeX such as E=mc^2 to preview it.'],
+  'editor.insert.mermaid': ['插入 Mermaid 图表块。输入 graph TD; A-->B 即可预览流程图。', 'Insert a Mermaid block. Try graph TD; A-->B to preview a flowchart.'],
+  'editor.insert.divider': ['插入一条水平分隔线，在下方继续写下一段。', 'Insert a horizontal rule and continue writing below it.'],
+  'editor.insert.bullet': ['新建无序列表，适合记录并列要点。按 Enter 添加下一项。', 'Start a bulleted list for related ideas. Press Enter for another item.'],
+  'editor.insert.ordered': ['新建自动编号的有序列表，例如操作步骤。按 Enter 续写。', 'Start a numbered list for steps. Press Enter to continue numbering.'],
+  'editor.insert.task': ['新建带复选框的待办清单。点击方框标记完成或取消完成。', 'Start a checklist. Click a checkbox to mark a task complete or incomplete.'],
+  'editor.block.paragraph': ['把当前标题恢复为普通正文，保留原有文字。', 'Turn the current heading back into a paragraph without removing its text.'],
+  'review.add': ['选中文字并标记为建议新增，供审阅时确认。', 'Mark selected text as a proposed addition for review.'],
+  'review.delete': ['标记建议删除的文字。接受建议前仍可看到原文。', 'Mark selected text for deletion. It remains visible until accepted.'],
+  'review.substitute': ['选中原文并提出替换建议，审阅时可对比新旧内容。', 'Suggest a replacement for selected text and compare both versions in review.'],
+  'review.highlight': ['高亮选中文字并附加评论，说明需要讨论的地方。', 'Highlight a passage and attach a comment for discussion.'],
+  'review.copyPrompt': ['复制 AI 审阅提示词，供粘贴到其他工具中使用。', 'Copy the AI review prompt to paste into another tool.'],
+  'review.acceptAll': ['接受全文的审阅建议。替换保留新内容，建议删除的文字会移除。', 'Accept all suggestions. Keep replacements and remove text marked for deletion.'],
+  'review.rejectAll': ['拒绝全文的审阅建议。恢复原文，去掉建议新增的文字。', 'Reject all suggestions. Restore original text and remove proposed additions.']
+}
+
+for (let level = 1; level <= 6; level++) {
+  descriptions[`editor.block.h${level}`] = [
+    `把当前段落设为 ${level} 级标题，显示在大纲中。再次使用恢复正文。`,
+    `Make the paragraph a level ${level} heading in the outline. Repeat to restore normal text.`
+  ]
+}
+
+export const shortcutHelp = (lang) => Object.fromEntries(
+  Object.entries(descriptions).map(([id, [zh, en]]) => [`shortcutHelp.${id}`, lang === 'zh' ? zh : en])
+)

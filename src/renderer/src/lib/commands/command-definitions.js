@@ -534,6 +534,7 @@ export const COMMAND_DEFINITIONS = [
   },
   {
     id: 'editor.code.exit',
+    titleKey: 'cmd.exitCode',
     fallbackTitle: 'Exit Code Block',
     category: COMMAND_CATEGORIES.EDITOR,
     context: COMMAND_CONTEXTS.EDITOR,

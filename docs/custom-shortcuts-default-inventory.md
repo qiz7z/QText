@@ -49,7 +49,7 @@
 | editor.bold | cmd.bold | editor | editor | Mod+B | ⌘B | Ctrl+B |  |  | Editor | 否 |
 | editor.italic | cmd.italic | editor | editor | Mod+I | ⌘I | Ctrl+I |  |  | Editor | 否 |
 | editor.highlight | cmd.highlight | editor | editor | Mod+Alt+H | ⌘⌥H | Ctrl+Alt+H |  |  | Editor | 否 |
-| editor.code.exit | Exit Code Block | editor | editor | Mod+Enter | ⌘Enter | Ctrl+Enter |  |  | Editor | 否 |
+| editor.code.exit | cmd.exitCode | editor | editor | Mod+Enter | ⌘Enter | Ctrl+Enter |  |  | Editor | 否 |
 | editor.insert.code | quick.code | editor | editor | Mod+Shift+K | ⌘⇧K | Ctrl+Shift+K |  |  | Editor | 是 |
 | editor.insert.table | slash.table | editor | editor | Mod+T | ⌘T | Ctrl+T |  |  | Editor | 是 |
 | editor.insert.math | quick.math | editor | editor |  |  |  |  |  | Editor | 是 |

@@ -25,6 +25,13 @@ export function labelWithShortcut(label, commandId, effectiveKeybindings, platfo
   return shortcut ? `${label} (${shortcut})` : label
 }
 
+export function slashHint(command) {
+  if (command.insertType) return `/${command.insertType}`
+  if (command.id === BLOCK_COMMAND_IDS.paragraph) return '/text'
+  if (command.id.startsWith('editor.block.h')) return `/${command.id.split('.').pop()}`
+  return ''
+}
+
 export function blockCommandId(blockId) {
   return BLOCK_COMMAND_IDS[blockId] || null
 }

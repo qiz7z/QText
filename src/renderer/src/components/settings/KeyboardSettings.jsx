@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { COMMAND_CATEGORIES, COMMAND_DEFINITIONS, getCommandTitle, isCommandAvailable } from '../../lib/commands/command-definitions.js'
+import { slashHint } from '../../lib/commands/shortcut-labels.js'
+import { Icon } from '../icons.jsx'
 import { getConflictsForCommand } from '../../lib/commands/keybinding-conflicts.js'
 import { eventToKeybinding, keybindingToDisplay } from '../../lib/commands/keybinding-normalize.js'
 import { getReservedKeybindingReason } from '../../lib/commands/keybinding-reserved.js'
@@ -51,7 +53,25 @@ export default function KeyboardSettings({
   const [conflict, setConflict] = useState(null)
   const [reserved, setReserved] = useState(null)
   const [query, setQuery] = useState('')
+  const [guide, setGuide] = useState(false)
+  const [categoryFilter, setCategoryFilter] = useState('')
   const normalizedQuery = query.trim().toLowerCase()
+  const matches = commands.filter((command) => {
+    if (guide && categoryFilter && categoryFilter !== command.category) return false
+    if (!normalizedQuery) return true
+    const bindings = effectiveKeybindings?.[command.id] ?? command.defaultKeybindings
+    return [
+      command.id, commandCategoryLabel(command.category, t), getCommandTitle(command, t),
+      slashHint(command), t(`shortcutHelp.${command.id}`),
+      ...bindings, ...bindings.map((binding) => keybindingToDisplay(binding, platform))
+    ].join(' ').toLowerCase().includes(normalizedQuery)
+  })
+  const switchMode = (next) => {
+    setRecordingId(null)
+    setConflict(null)
+    setReserved(null)
+    setGuide(next)
+  }
 
   useEffect(() => {
     if (!recordingId) return
@@ -96,15 +116,22 @@ export default function KeyboardSettings({
 
   return (
     <section className="settings-block">
-      <div className="settings-heading-row">
-        <div>
-          <h2 className="settings-block-title">{t('settings.keyboard')}</h2>
-          <p className="settings-block-desc">{t('settings.keyboardDesc')}</p>
+      <div className="settings-heading-row shortcut-mode-row">
+        <div className="settings-segmented" role="group" aria-label={t('settings.keyboard')}>
+          {[false, true].map((showGuide) => (
+            <button type="button" key={String(showGuide)} aria-pressed={guide === showGuide}
+              className={`settings-segmented-option${guide === showGuide ? ' active' : ''}`}
+              onClick={() => switchMode(showGuide)}>
+              <Icon name={showGuide ? 'book' : 'keyboard'} size={15} />
+              {t(showGuide ? 'settings.keysGuide' : 'settings.keysEdit')}
+            </button>
+          ))}
         </div>
-        <button type="button" className="settings-link-btn" onClick={onResetAll}>
+        {!guide && <button type="button" className="settings-link-btn" onClick={onResetAll}>
           {t('settings.keyboardResetAll')}
-        </button>
+        </button>}
       </div>
+      <p className="settings-block-desc">{t(guide ? 'settings.keysIntro' : 'settings.keyboardDesc')}</p>
       {conflict && (
         <div className="settings-shortcut-conflict" role="alert">
           {shortcutIssueMessage(conflict, platform, t)}
@@ -120,24 +147,23 @@ export default function KeyboardSettings({
         type="search"
         spellCheck={false}
         value={query}
-        placeholder={t('settings.keyboardSearch')}
+        aria-label={t(guide ? 'settings.keysSearch' : 'settings.keyboardSearch')}
+        placeholder={t(guide ? 'settings.keysSearch' : 'settings.keyboardSearch')}
         onChange={(event) => setQuery(event.target.value)}
       />
+      {guide && (
+        <div className="shortcut-categories">
+          {['', ...CATEGORY_ORDER].map((category) => (
+            <button type="button" key={category} aria-pressed={categoryFilter === category}
+              onClick={() => setCategoryFilter(category)}>
+              {category ? commandCategoryLabel(category, t) : t('settings.keysAll')}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="settings-shortcuts">
         {CATEGORY_ORDER.map((category) => {
-          const group = commands.filter((command) => {
-            if (command.category !== category) return false
-            if (!normalizedQuery) return true
-            const bindings = effectiveKeybindings?.[command.id] || command.defaultKeybindings || []
-            const haystack = [
-              command.id,
-              commandCategoryLabel(category, t),
-              getCommandTitle(command, t),
-              ...bindings,
-              ...bindings.map((binding) => keybindingToDisplay(binding, platform))
-            ].join(' ').toLowerCase()
-            return haystack.includes(normalizedQuery)
-          })
+          const group = matches.filter((command) => command.category === category)
           if (!group.length) return null
           return (
             <div className="settings-shortcut-group" key={category}>
@@ -146,6 +172,22 @@ export default function KeyboardSettings({
                 {group.map((command) => {
                   const bindings = effectiveKeybindings?.[command.id] || command.defaultKeybindings || []
                   const shown = bindings.map((binding) => keybindingToDisplay(binding, platform)).filter(Boolean)
+                  if (guide) {
+                    const slash = slashHint(command)
+                    const failed = globalShortcutStatus?.unregistered?.includes(command.id)
+                    return (
+                      <div className="shortcut-guide-row" key={command.id} data-command={command.id}>
+                        <div className="shortcut-guide-heading">
+                          <strong>{getCommandTitle(command, t)}</strong>
+                          {slash && <code>{slash}</code>}
+                          {shown.length ? shown.map((label) => <kbd key={label}>{label}</kbd>)
+                            : <span>{t('settings.keyboardUnassigned')}</span>}
+                        </div>
+                        <p>{t(`shortcutHelp.${command.id}`)}</p>
+                        {failed && <div className="settings-shortcut-inline-error">{t('settings.keyboardGlobalShortcutFailed')}</div>}
+                      </div>
+                    )
+                  }
                   const customized = Object.prototype.hasOwnProperty.call(keybindingState?.overrides || {}, command.id)
                   const configurable = command.configurable !== false
                   const rowIssue = conflict?.commandId === command.id ? conflict : reserved?.commandId === command.id ? reserved : null
@@ -221,21 +263,11 @@ export default function KeyboardSettings({
             </div>
           )
         })}
-        {normalizedQuery && !commands.some((command) => {
-          const bindings = effectiveKeybindings?.[command.id] || command.defaultKeybindings || []
-          const haystack = [
-            command.id,
-            commandCategoryLabel(command.category, t),
-            getCommandTitle(command, t),
-            ...bindings,
-            ...bindings.map((binding) => keybindingToDisplay(binding, platform))
-          ].join(' ').toLowerCase()
-          return haystack.includes(normalizedQuery)
-        }) && (
+        {!matches.length && (
           <div className="settings-shortcut-no-results">{t('settings.keyboardNoResults')}</div>
         )}
       </div>
-      <p className="settings-shortcut-note">{t('settings.keyboardReadonlyNote')}</p>
+      {!guide && <p className="settings-shortcut-note">{t('settings.keyboardReadonlyNote')}</p>}
     </section>
   )
 }

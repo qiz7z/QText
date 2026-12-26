@@ -4,7 +4,7 @@ import { Icon } from '../icons.jsx'
 import { blockById, SELECTION_BLOCK_IDS } from '../../blocks.js'
 import { INSERT_COMMANDS } from '../../lib/commands/command-definitions.js'
 import { keybindingMatchesEvent } from '../../lib/commands/keybinding-normalize.js'
-import { currentShortcutPlatform, getCommandShortcut } from '../../lib/commands/shortcut-labels.js'
+import { currentShortcutPlatform, getCommandShortcut, slashHint } from '../../lib/commands/shortcut-labels.js'
 import '../../styles/quick-actions.css'
 
 const isList = ({ insertType }) => ['bullet', 'ordered', 'task'].includes(insertType)
@@ -133,7 +133,6 @@ export default function QuickActions({ t, effectiveKeybindings, documentId, disa
                 {items.map((item) => {
                   const { id, titleKey, insertType, blockId } = item
                   const shortcut = getCommandShortcut(id, effectiveKeybindings)
-                  const slash = insertType || (blockId === 'paragraph' ? 'text' : blockId)
                   return (
                     <button key={id} className="quick-action" data-command={id}
                       disabled={!!reason || (!!blockId && !canFormat)} onClick={() => run(item)}>
@@ -141,7 +140,7 @@ export default function QuickActions({ t, effectiveKeybindings, documentId, disa
                         {insertType ? <Icon name={insertType === 'bullet' ? 'list' : insertType} /> : blockById(blockId).short}
                       </span>
                       {t(titleKey)}
-                      {shortcut ? <kbd>{shortcut}</kbd> : <code>/{slash}</code>}
+                      {shortcut ? <kbd>{shortcut}</kbd> : <code>{slashHint(item)}</code>}
                     </button>
                   )
                 })}
