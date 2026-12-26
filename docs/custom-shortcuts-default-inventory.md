@@ -50,6 +50,14 @@
 | editor.italic | cmd.italic | editor | editor | Mod+I | ⌘I | Ctrl+I |  |  | Editor | 否 |
 | editor.highlight | cmd.highlight | editor | editor | Mod+Alt+H | ⌘⌥H | Ctrl+Alt+H |  |  | Editor | 否 |
 | editor.code.exit | Exit Code Block | editor | editor | Mod+Enter | ⌘Enter | Ctrl+Enter |  |  | Editor | 否 |
+| editor.insert.code | quick.code | editor | editor | Mod+Shift+K | ⌘⇧K | Ctrl+Shift+K |  |  | Editor | 是 |
+| editor.insert.table | slash.table | editor | editor | Mod+T | ⌘T | Ctrl+T |  |  | Editor | 是 |
+| editor.insert.math | quick.math | editor | editor |  |  |  |  |  | Editor | 是 |
+| editor.insert.mermaid | quick.mermaid | editor | editor |  |  |  |  |  | Editor | 是 |
+| editor.insert.divider | slash.divider | editor | editor |  |  |  |  |  | Editor | 是 |
+| editor.insert.bullet | slash.bullet | editor | editor |  |  |  |  |  | Editor | 是 |
+| editor.insert.ordered | slash.ordered | editor | editor |  |  |  |  |  | Editor | 是 |
+| editor.insert.task | slash.task | editor | editor |  |  |  |  |  | Editor | 是 |
 | editor.block.paragraph | block.paragraph | editor | editor | Mod+0 | ⌘0 | Ctrl+0 |  |  | Editor | 是 |
 | editor.block.h1 | block.h1 | editor | editor | Mod+1 | ⌘1 | Ctrl+1 |  |  | Editor | 是 |
 | editor.block.h2 | block.h2 | editor | editor | Mod+2 | ⌘2 | Ctrl+2 |  |  | Editor | 是 |

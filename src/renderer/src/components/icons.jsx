@@ -41,6 +41,13 @@ const paths = {
   save: 'M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z M17 21v-8H7v8 M7 3v5h8',
   review:
     'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h5 M8 17h4 M15 13h5v4a2 2 0 0 1-2 2h-1l-3 2v-6a2 2 0 0 1 2-2z M16 16l1 1 2-2',
+  keyboard: 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z M6 9h.1 M10 9h.1 M14 9h.1 M18 9h.1 M6 12h.1 M10 12h.1 M14 12h.1 M18 12h.1 M8 15.5h8',
+  table: 'M3 4h18v16H3z M3 10h18 M3 15h18 M9 4v16 M15 4v16',
+  math: 'M19 7V4H5l8 8-8 8h14v-3',
+  mermaid: 'M8 3h8v5H8z M12 8v4 M5 16v-4h14v4 M2 16h6v5H2z M16 16h6v5h-6z',
+  divider: 'M3 12h18',
+  ordered: 'M9 6h12 M9 12h12 M9 18h12 M3 5l1-1v4 M3 11a1 1 0 1 1 2 0l-2 3h2 M3 16h2l-1.5 2a1 1 0 1 1 0 2',
+  task: 'M9 6h12 M9 12h12 M9 18h12 M2 6l1.5 1.5L6 4 M2 12l1.5 1.5L6 10 M2.5 16.5h3v3h-3z',
   command: 'M18 3a3 3 0 0 0-3 3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3',
   heading: 'M6 4v16 M18 4v16 M6 12h12',
   menu: 'M3 6h18 M3 12h18 M3 18h18',

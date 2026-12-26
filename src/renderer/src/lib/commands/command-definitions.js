@@ -12,6 +12,26 @@ export const COMMAND_CATEGORIES = {
   REVIEW: 'review'
 }
 
+// Shared by shortcut settings, the top bar and the editor's key handler.
+export const INSERT_COMMANDS = [
+  ['code', 'quick.code', 'Mod+Shift+K'],
+  ['table', 'slash.table', 'Mod+T'],
+  ['math', 'quick.math'],
+  ['mermaid', 'quick.mermaid'],
+  ['divider', 'slash.divider'],
+  ['bullet', 'slash.bullet'],
+  ['ordered', 'slash.ordered'],
+  ['task', 'slash.task']
+].map(([insertType, titleKey, binding]) => ({
+  id: `editor.insert.${insertType}`,
+  insertType,
+  titleKey,
+  category: COMMAND_CATEGORIES.EDITOR,
+  context: COMMAND_CONTEXTS.EDITOR,
+  defaultKeybindings: binding ? [binding] : [],
+  editorOwned: true
+}))
+
 export const BLOCK_COMMAND_IDS = {
   paragraph: 'editor.block.paragraph',
   h1: 'editor.block.h1',
@@ -521,6 +541,7 @@ export const COMMAND_DEFINITIONS = [
     editorOwned: true,
     configurable: false
   },
+  ...INSERT_COMMANDS,
   {
     id: 'editor.block.paragraph',
     titleKey: 'block.paragraph',

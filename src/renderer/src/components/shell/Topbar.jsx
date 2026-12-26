@@ -1,6 +1,7 @@
 // Desktop keeps Home by the tabs and groups workspace actions on the right.
 // Mobile keeps these in its drawer, and secondary windows omit both slots.
 import Tabs from '../Tabs.jsx'
+import QuickActions from './QuickActions.jsx'
 import { Icon } from '../icons.jsx'
 import WindowControls from '../WindowControls.jsx'
 import { labelWithShortcut } from '../../lib/commands/shortcut-labels.js'
@@ -8,6 +9,7 @@ import { labelWithShortcut } from '../../lib/commands/shortcut-labels.js'
 export default function Topbar({
   homeButton,
   navigation,
+  quickActions,
   isMobile,
   readOnly,
   docActive = true,
@@ -159,6 +161,9 @@ export default function Topbar({
         {/* ⌘ means nothing on a phone; there the palette is "search files and commands". */}
         <Icon name={isMobile ? 'search' : 'command'} size={isMobile ? 18 : 16} />
       </button>
+      {!isMobile && (
+        <QuickActions t={t} effectiveKeybindings={effectiveKeybindings} {...quickActions} />
+      )}
       {navigation}
       {(window.api.platform === 'win32' || window.api.platform === 'linux') && <WindowControls t={t} />}
     </div>

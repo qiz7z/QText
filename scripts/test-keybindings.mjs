@@ -154,7 +154,19 @@ assert.ok(commandsWithDefaults.length >= 15)
 // window.alwaysOnTop (窗口置顶, 2026-11-30) the 58th; image.uploadAll
 // (上传所有本地图片, #196) the 59th; tab.reopenClosed (重新打开关闭的标签页,
 // #197) the 60th, in the palette.
-assert.equal(COMMAND_DEFINITIONS.length, 60)
+// Eight quick insertions belong to the focused editor, not the global menu.
+const insertions = COMMAND_DEFINITIONS.filter(({ id }) => id.startsWith('editor.insert.'))
+assert.equal(COMMAND_DEFINITIONS.length, 68)
+assert.equal(insertions.length, 8)
+assert.ok(insertions.every((entry) => entry.editorOwned && entry.configurable !== false && entry.context === 'editor'))
+assert.equal(getCommandShortcut('editor.insert.table', getEffectiveKeybindingMap(), 'darwin'), '⌘T')
+const upgraded = getEffectiveKeybindingMap({ 'file.save': ['Mod+T'], 'editor.block.h2': ['Mod+Shift+K'] })
+assert.deepEqual(upgraded['editor.insert.table'], [])
+assert.deepEqual(upgraded['editor.insert.code'], [])
+assert.deepEqual(upgraded['file.save'], ['Mod+T'])
+assert.deepEqual(upgraded['editor.block.h2'], ['Mod+Shift+K'])
+assert.equal(getCommandShortcut('editor.insert.code', getEffectiveKeybindingMap(), 'win32'), 'Ctrl+Shift+K')
+assert.equal(getCommandShortcut('editor.insert.code', getEffectiveKeybindingMap({ 'editor.insert.code': [] }), 'win32'), '')
 assert.equal(COMMAND_DEFINITIONS.filter((command) => command.configurable === false).length, 4)
 assert.equal(COMMAND_DEFINITIONS.filter((command) => command.palette).length, 45)
 // 重新打开关闭的标签页 (#197): Mod+Shift+T (VS Code / Chrome / Obsidian), a

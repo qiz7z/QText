@@ -1,6 +1,6 @@
 {
   "name": "qtext",
-  "version": "1.0.24",
+  "version": "1.0.25",
   "description": "QText Markdown Editor",
   "author": "QText",
   "license": "MIT",
@@ -419,6 +419,7 @@
     "test:window-state": "node scripts/test-window-state.mjs",
     "test:token-edit-ui": "node scripts/test-token-edit-ui.mjs",
     "test:table-add-ui": "node scripts/test-table-add-ui.mjs",
+    "test:quick-actions-ui": "node scripts/test-quick-actions-ui.mjs",
     "test:ink-ui": "node scripts/test-ink-ui.mjs",
     "test:activity-bar-toggle-ui": "node scripts/test-activity-bar-toggle-ui.mjs",
     "test:theme-surfaces-ui": "node scripts/test-theme-surfaces-ui.mjs",

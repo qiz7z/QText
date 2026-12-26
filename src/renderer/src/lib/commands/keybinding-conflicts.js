@@ -5,6 +5,8 @@ function contextsConflict(leftId, rightId) {
   const left = COMMAND_BY_ID[leftId]
   const right = COMMAND_BY_ID[rightId]
   if (!left || !right) return true
+  // Insertions run in the same focused document as menu accelerators.
+  if (left.insertType || right.insertType) return true
   if (left.context === COMMAND_CONTEXTS.APP || right.context === COMMAND_CONTEXTS.APP) return true
   return left.context === right.context
 }

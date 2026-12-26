@@ -44,6 +44,7 @@ import { imageMenuItems, runImageMenuAction } from './editor-image-menu.js'
 import { uploadLocalImages } from './editor-image-upload.js'
 import { IMAGE_RESIZE_PRESETS, setImageRatio } from './editor-image-resize.js'
 import { applyImageText, createConfiguredCrepe } from './editor-crepe-setup.js'
+import { quickInsertTransaction } from './editor-quick-insert.js'
 import { mountEditorDomBindings } from './editor-dom-bindings.js'
 import { mountEditorInputTrace, traceEditorEvent } from './editor-input-trace.js'
 import { mountSyncEventLog } from './editor-sync-event-log.js'
@@ -1345,6 +1346,17 @@ export default function Editor({
       markUserEdit()
       return setEditableBlock(id, blockPos, toggleSameHeading)
     }
+    const quickInsert = (type) => {
+      const view = viewRef.current
+      if (readOnlyRef.current || !view?.editable || view.composing || !view.dom.offsetParent) return false
+      const tr = quickInsertTransaction(crepe.editor.ctx, view.state, type)
+      if (!tr) return false
+      markUserEdit()
+      view.dispatch(tr)
+      view.focus()
+      publishReprintNow(view.state.doc)
+      return true
+    }
     const convertBlockToList = (targetType, blockPos) => {
       if (readOnlyRef.current) return false
       const converted = convertCurrentBlockToList(targetType, blockPos)
@@ -1802,6 +1814,7 @@ export default function Editor({
           },
           reportActiveBlock,
           setBlock,
+          quickInsert,
           canConvertBlockToList,
           getListConversionContext,
           setCtxMenu,
@@ -2074,6 +2087,7 @@ export default function Editor({
         }
         onReady?.({
           setBlock,
+          quickInsert,
           getView: () => viewRef.current,
           getPdfSource,
           getMarkdown,

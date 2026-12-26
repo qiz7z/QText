@@ -1700,6 +1700,14 @@ export default function App() {
       <Topbar
         homeButton={!isMobile && homeButton}
         navigation={!isMobile && activityBar}
+        quickActions={{
+          documentId: outlineId,
+          disabledReason: readOnly ? 'quick.readOnly'
+            : home || !outlineTab || outlineTab.kind === 'settings' || outlineSourceMode || sourceRichSplitMode || richLoading
+              ? 'quick.unavailable' : null,
+          getEditor: () => editorApis.current[outlineId],
+          onConfigure: () => openSettingsAt('keyboard')
+        }}
         isMobile={isMobile}
         readOnly={mobileReadOnly}
         t={t}

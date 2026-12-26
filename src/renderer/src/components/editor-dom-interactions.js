@@ -1,5 +1,6 @@
 import { NodeSelection, TextSelection } from '@milkdown/prose/state'
 import { CellSelection } from '@milkdown/prose/tables'
+import { INSERT_COMMANDS } from '../lib/commands/command-definitions.js'
 import { keybindingMatchesEvent } from '../lib/commands/keybinding-normalize.js'
 import { getEffectiveKeybindingMap } from '../lib/commands/keybinding-store.js'
 import { isReadOnlyMutationKey } from './editor-read-only.js'
@@ -27,6 +28,7 @@ export function mountEditorInteractionBindings({
   onRichEditPending,
   reportActiveBlock,
   setBlock,
+  quickInsert,
   canConvertBlockToList,
   getListConversionContext,
   setCtxMenu,
@@ -163,6 +165,16 @@ export function mountEditorInteractionBindings({
     if (!event.ctrlKey && !event.metaKey && !event.altKey &&
       (event.key === ' ' || event.code === 'Space')) {
       noteListInputRuleIntent()
+    }
+    if (quickInsert && !event.isComposing && !event.target.closest?.('.milkdown-code-block, input, textarea')) {
+      for (const { id, insertType } of INSERT_COMMANDS) {
+        const binding = keybindings[id]?.[0]
+        if (!binding || !keybindingMatchesEvent(binding, event, platform)) continue
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        if (!event.repeat) quickInsert(insertType)
+        return
+      }
     }
     if (keybindingMatchesEvent(keybindings['editor.block.paragraph']?.[0], event, platform)) {
       event.preventDefault()

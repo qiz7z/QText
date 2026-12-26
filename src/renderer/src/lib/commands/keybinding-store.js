@@ -1,5 +1,7 @@
 import { COMMAND_DEFINITIONS, resolveCommandId } from './command-definitions.js'
 import { normalizeKeybindings } from './keybinding-normalize.js'
+import { getConflictsForCommand } from './keybinding-conflicts.js'
+import { currentShortcutPlatform } from './shortcut-labels.js'
 import { isAlwaysReservedKeybinding } from './keybinding-reserved.js'
 
 export const KEYBINDINGS_KEY = 'qtext.keybindings.v1'
@@ -29,6 +31,12 @@ export function normalizeKeybindingOverrides(overrides, commands = COMMAND_DEFIN
 export function getEffectiveKeybindingMap(overrides = {}, commands = COMMAND_DEFINITIONS) {
   const defaults = getDefaultKeybindingMap(commands)
   const normalized = normalizeKeybindingOverrides(overrides, commands)
+  // Existing profiles may have assigned Mod+T / Mod+Shift+K before the
+  // insert commands existed. Keep their explicit choice, even after upgrade.
+  for (const { id, insertType } of commands) {
+    if (!insertType || normalized[id] || !defaults[id].length) continue
+    if (getConflictsForCommand(id, defaults[id], normalized, currentShortcutPlatform()).length) defaults[id] = []
+  }
   return {
     ...defaults,
     ...normalized

@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.0.25] - 2026-12-26
+
+### Added
+
+- 桌面顶栏右侧新增「常用快捷键」键盘按钮。点击可插入代码块、表格、公式块、Mermaid 图表、分隔线和三种列表，或调整当前段落的标题级别。代码块默认使用 `Ctrl/Cmd+Shift+K`，表格使用 `Ctrl/Cmd+T`。面板显示实际绑定或对应的 `/` 命令，可直接进入快捷键设置。
+
 ## [1.0.24] - 2026-12-25
 
 ### Changed
