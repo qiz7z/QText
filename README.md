@@ -1,160 +1,81 @@
 # QText
 
-[![CI](https://github.com/qiz7z/QText/actions/workflows/ci.yml/badge.svg)](https://github.com/qiz7z/QText/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+**简体中文** · [English](./README.en.md) · [下载最新版](https://github.com/qiz7z/QText/releases/latest) · [更新日志](./CHANGELOG.md) · [问题反馈](https://github.com/qiz7z/QText/issues)
 
-[项目仓库](https://github.com/qiz7z/QText) · [版本下载](https://github.com/qiz7z/QText/releases) · [使用教程](./guide/README.md) · [问题反馈](https://github.com/qiz7z/QText/issues)
+QText 是一款**所见即所得的 Markdown 编辑器**。把已有的笔记文件夹拖进窗口，就能直接编辑里面的 `.md` 文件，不用导入，也不用改变原来的目录结构。
 
-[English](./README.en.md) · **简体中文**
+比如写一份骑行计划，你可以直接点击表格修改出发时间，勾选已经完成的准备事项。按 `Ctrl+/` 查看对应的 Markdown 源码，再按一次回到排版后的正文。
 
-一款温暖、现代的 **Markdown 编辑器** —— 一个更顺手的 Typora 替代品，核心理念是
-Typora 做反了的那件事：**每个文件都作为标签页在同一个窗口里打开**，而不是新开一个
-程序。左侧文件树浏览整个文件夹，标签页之间随手切换，在干净的所见即所得编辑器里
-书写。
+![QText 清墨主题：左侧是笔记文件夹，顶部打开了两篇文档，正文中的骑行计划包含行程表和任务清单](./docs/screenshots/workspace-zh.png)
 
-![QText —— 文件夹工作区、标签页与所见即所得实时渲染](./docs/screenshots/hero_light.png)
+[试写图中的《周六骑行计划》](./docs/examples/saturday-ride.zh.md) · [浏览更多 Markdown 示例](./guide/public/downloads/QText%20教程工作区/QText-教程示例.md)
 
-## 为什么是 QText
+## 下载与安装
 
-大多数 Markdown 编辑器逼你二选一：要么漂亮的所见即所得，要么真正的多文件工作流。
-QText 两个都给你：一个**单窗口**装下整个文件夹的文件树、每个打开的文档都是一个
-**标签页**，编辑器基于 [Milkdown](https://milkdown.dev/)（ProseMirror）原地实时
-预览。一套代码同时跑在 **Windows、macOS 和 Linux** 上，整个界面**中英文**实时可切。
+[QText 1.0.24](https://github.com/qiz7z/QText/releases/tag/v1.0.24) 提供以下 x64 安装包。下载后可用 [SHA-256 校验清单](https://github.com/qiz7z/QText/releases/download/v1.0.24/SHA256SUMS.txt) 核对文件。
 
-## 功能
+| 系统 | 下载 | 安装方式 |
+| --- | --- | --- |
+| Windows | [安装程序（.exe）](https://github.com/qiz7z/QText/releases/download/v1.0.24/QText-Setup-1.0.24.exe) | 运行安装向导，可选择在资源管理器右键菜单中添加「新建 Markdown 文件」 |
+| Debian / Ubuntu | [Debian 软件包（.deb）](https://github.com/qiz7z/QText/releases/download/v1.0.24/qtext_1.0.24_amd64.deb) | 在下载目录运行 `sudo apt install ./qtext_1.0.24_amd64.deb` |
+| Arch Linux | [pacman 软件包（.pkg.tar.xz）](https://github.com/qiz7z/QText/releases/download/v1.0.24/qtext-1.0.24-x86_64.pkg.tar.xz) | 在下载目录运行 `sudo pacman -U ./qtext-1.0.24-x86_64.pkg.tar.xz` |
 
-**编辑 —— Typora 有的都有**
+> **Windows 升级前**：如果把笔记放在了 QText 的程序安装目录，请先移出或备份。升级时可能会先运行旧版卸载器。本版安装程序未签名，系统可能提示「未知发布者」。
 
-- 流畅的**所见即所得实时预览** —— 输入 Markdown，原地渲染
-- 行首 `/` 斜杠菜单插入块；智能列表、选中工具条、链接悬浮提示；工具条可在设置中关闭，右键以紧凑子菜单保留格式、审阅和转换操作
-- 表格（**单元格内可换行**、**单击单元格直接编辑**、按内容自适应列宽、超宽时按需横向滚动、按住列边界可实时调宽）、**带语法高亮的代码块（含行号，导出 PDF 也带行号）**、**LaTeX 数学公式**、**Mermaid 图表**、图片、任务列表、引用块
-- **可配置图床** —— 粘贴 / 拖入 / 上传图片走你的上传命令（类 Typora），自动插入返回链接；**支持 PicGo 客户端**（填 `picgo` 即走其本地服务，和 Typora 一样）
-- **源码模式**切换（`Ctrl/Cmd+/`）查看原始 Markdown —— 阅读时保留视口，编辑时保留可见光标；普通单换行可按原位置显示，表格、列表、代码块和大文档均有回归保护
-- **原文保真保存** —— 富文本只写回实际修改的位置，不会擅自替换列表符号、增加空行、改写 CRLF/BOM 或规范化未触碰的 Markdown
-- **文档位置记忆** —— 重开文档恢复到上次的光标与滚动位置，长文档不用重新滑回写作处（文件被外部修改时自动从头打开，不套用旧位置）
-- **纯文本文件（`.txt`）用快速纯文本编辑器打开** —— 不走 Markdown 重排，大文件秒开
-- 富文本复制（带内联样式）—— 粘到公众号 / 邮件 / Notion 也能保留格式
-- **浏览器式 PDF 导出中心**（`Ctrl/Cmd+Shift+E`）—— 真实分页预览，可配置纸张、横纵向、边距、正文字号、整体缩放、目录页、书签、页眉页脚、页码和范围；公式、Mermaid、表格与图片按打印版排版，不带编辑器控件
-- **HTML 导出中心** —— 四种阅读主题、四档内容宽度、字号、行高、文档标题和可点击目录均可实时预览，保存为安全的独立 HTML 文件
-- **Pandoc 文档转换** —— 自动检测或手动选择本机 Pandoc，按需导出 Word、EPUB、LaTeX、OpenDocument、RTF、MediaWiki 和纯文本，不在安装包中强制捆绑第三方工具
-- 相对路径图片按文件所在目录解析（仅显示用，不改动你的文件内容）
-- **双击图片放大查看**（灯箱预览，点背景 / Esc 关闭；单击仍可选中图片、加说明）
-- **原生 HTML 表格**（文档里直接写的 `<table>…</table>`）渲染成真正的表格，和 Typora 一样 —— 仅显示，源码原样保留
-- **审阅标记**（CriticMarkup）—— 支持新增、删除、替换和评论标记，可逐项或一键接受/拒绝，源码始终可读
+下载链接返回 404？请先登录有仓库访问权限的 GitHub 账号。此版本未提供 macOS 安装包，可在 Mac 上[从源码构建](./docs/development.md)。
 
-**超出 Typora**
+## 标签、独立窗口与分屏
 
-- **标签页** —— 多文件同窗（`Ctrl/Cmd+Tab` 循环切换）；顶栏一个 `+` 快速新建文档；标签右键可复制路径 / 复制文件名 / 打开所在文件夹 / 关闭其他
-- **分屏** —— 两个文档左右并排、都可编辑（标签右键"在右侧分屏打开"或顶栏分屏按钮，右上 ✕ 关闭）
-- **源码 + 预览** —— 在富文本编辑区右键打开双栏，左侧编辑 Markdown、右侧实时查看只读渲染，滚动按当前章节联动
-- **自定义页面宽度** —— 状态栏分段预设（窄/中/宽/全宽）+ 微调滑块
-- **自定义文档 / 代码字体** —— 设置页分别选文档字体和代码字体；从系统已装字体里选（下拉 + 搜索 + 每字体实时预览），代码可用 Nerd Font 等
-- **可组合自定义 CSS** —— 多个具名片段可单独启用、排序、重命名和删除；预览覆盖常见 Markdown 元素，桌面端可检查真实文档选择器
-- **自定义主题** —— 把 `.css` 丢进主题文件夹即可，**可直接迁移 Typora 主题**；也可跟随系统明暗模式并分别指定日间、夜间主题
-- **未保存草稿不丢** —— 新建但没保存的临时文档，关掉再开也还在
-- **文件夹工作区** —— 文件树，原地新建 / 重命名 / 复制一份 / 删除 / 在访达中显示 / 导出 PDF，支持**拖拽移动**与展开全部 / 折叠全部；还可把外部文件夹直接拖入窗口加入工作区
-- **云同步文件夹** —— 对明确选择的本地文件夹连接 WebDAV 或 S3 兼容存储；支持首次上传、下载、加入已有工作区、双向同步、预览和冲突保留，不会自动上传普通工作区
-- **在同一窗口打开** —— 双击文件或把一个/多个外部文件拖入窗口 → 分别加入标签；对文件夹"用 QText 打开"或直接拖入 → 作为工作区打开
-- **命令面板**（`Ctrl/Cmd+P`）—— 模糊跳转到任意文件或命令
-- **文档内查找**（`Ctrl/Cmd+F`）—— 在文档里高亮匹配并实时计数
-- **大纲面板**（`Ctrl/Cmd+Shift+L`）—— 点标题即跳转、按层级展开/收起、同级章节拖拽重排；侧栏关闭时可使用右侧低干扰悬浮章节导航
-- **自定义快捷键** —— 设置页录制、清空或恢复默认快捷键，并提供冲突提示；菜单和编辑器命令共用同一套有效配置
-- **设置页**（左下角齿轮）—— “外观”集中主题、字体、字号/行距/段距/标题间距/页宽、可组合 CSS、表格和源码样式；“编辑器”只保留校对、换行显示与编辑行为
-- **Mermaid 全屏灯箱** —— 点击流程图全屏查看，Ctrl+滚轮缩放 + 拖拽平移
-- **标签拖拽排序** —— 按住标签拖到新位置，顺序持久化
-- **拖出成窗口** —— 把标签拖出标签栏就成为单独的窗口，拖到另一个窗口的标签栏就合并过去；左边有侧边栏的是主窗口，关掉主窗口就是退出，下次打开会恢复各个窗口
-- **源码↔富文本切换保持位置** —— 切换后仍在同一标题附近
-- 实时字数 / 字符数与阅读时长
-- 会话恢复 —— 重新打开你的文件夹和标签
-- 文件树与打开的文件自动刷新 —— 监听外部改动；本地有未保存编辑时，外部保存会明确提示，不静默覆盖
-- **主页按钮**（活动栏）—— 随时回到欢迎页（已打开的标签仍保持加载）
-- **大文档加载骨架屏** —— 打开大文件不再是一段空白
-- 关闭窗口 / 退出时提醒未保存（不只是关标签）
-- **移动端只读模式** —— iOS / Android 顶部可锁定编辑，保留滚动、选择、复制和打开链接，避免阅读时误触改写
+默认使用「智能」模式：在系统文件管理器里双击文件时单独开窗，在 QText 里打开文件时添加标签。再次打开同一文件会回到原来的窗口和标签。
 
-命令面板 —— 模糊跳转到任意文件或命令：
+主窗口顶栏右侧依次是侧栏开关、文件浏览器、大纲、全局搜索和设置。点击齿轮，进入「通用 → 窗口 → 文件打开方式」，可以固定使用「多标签」或「独立窗口」。
 
-![命令面板](./docs/screenshots/command_palette.png)
+- **用两块屏幕**：把参考资料的标签拖出窗口，移到另一块屏幕。用完再拖回标签栏。
+- **在一块屏幕上对照两篇文档**：右键点击标签，选择「在右侧分屏打开」。左右两栏都能编辑。
+- **对照一篇文档的源码和排版**：在富文本正文中右键选择「源码 + 预览」。左侧编辑 Markdown，右侧只读预览，两边滚动时保持在同一段附近。
 
-## 主题
+## 写作、查找与导出
 
-六套精心调过的主题 —— 暖光 / 暖夜，外加四套低饱和的**莫兰迪**配色 ——
-用状态栏选择器或命令面板的「切换主题」切换（也可以在设置里给它绑一个快捷键）。
+下表使用 Windows / Linux 默认快捷键。在 macOS 上，将 `Ctrl` 换成 `Cmd`。大部分应用快捷键可以在「设置 → 键盘快捷键」中修改。
 
-| 暖光 | 暖夜 | 莫兰迪·暮 |
-| :---: | :---: | :---: |
-| ![暖光](./docs/screenshots/hero_light.png) | ![暖夜](./docs/screenshots/theme_dark.png) | ![莫兰迪·暮](./docs/screenshots/theme_morandi_dusk.png) |
-| **莫兰迪·灰绿** | **莫兰迪·豆沙** | **莫兰迪·雾蓝** |
-| ![莫兰迪·灰绿](./docs/screenshots/theme_morandi_sage.png) | ![莫兰迪·豆沙](./docs/screenshots/theme_morandi_rose.png) | ![莫兰迪·雾蓝](./docs/screenshots/theme_morandi_mist.png) |
+| 想做什么 | 操作 |
+| --- | --- |
+| [整理笔记](./guide/basics/workspace.md) | 按 `Ctrl+Shift+O` 添加文件夹。一个工作区可以同时显示多个目录，文件仍留在原处。 |
+| [插入内容](./guide/editing/slash-command.md) | 在新行输入 `/`，用中文、英文或拼音筛选标题、表格、代码块、LaTeX 公式和 Mermaid 图表。 |
+| [跳转到章节](./guide/productivity/outline.md) | 按 `Ctrl+Shift+L` 打开大纲。点击标题跳转，拖动同级标题调整章节顺序。 |
+| [查找一段话](./guide/productivity/find-and-replace.md) | `Ctrl+F` 查找当前文档，`Ctrl+Shift+F` 搜索工作区里已经保存的内容。 |
+| [找文件或命令](./guide/productivity/command-palette.md) | 按 `Ctrl+P`，输入文件名或操作名称，例如「导出 HTML」。 |
+| [审阅草稿](./guide/productivity/review.md) | 选中文字后右键添加批注或修改建议。审阅痕迹以 CriticMarkup 写在原文里，可以逐条接受或拒绝。 |
+| [导出 PDF](./guide/output/export-pdf.md) | 按 `Ctrl+Shift+E` 预览分页，调整纸张、字号和页边距，按需添加目录页或书签。 |
 
-## 快捷键
+还可以导出带目录的[独立 HTML 网页](./guide/output/export-html.md)。需要 Word、EPUB 或 LaTeX 时，请先在本机安装 [Pandoc](./guide/output/export-pandoc.md)。
 
-大部分应用快捷键可在 **设置 → 键盘快捷键** 中自定义。支持录制组合键、清空、单项恢复默认、全部恢复默认和冲突提示；加粗、斜体、高亮等编辑器原生命令当前保持固定。
+## 文件与外观
 
-| 操作               | 快捷键                        |
-| ------------------ | ----------------------------- |
-| 新建文件           | `Ctrl/Cmd+N`                  |
-| 打开文件           | `Ctrl/Cmd+O`                  |
-| 打开文件夹         | `Ctrl/Cmd+Shift+O`            |
-| 保存 / 另存为      | `Ctrl/Cmd+S` / `…+Shift+S`    |
-| 导出为 PDF         | `Ctrl/Cmd+Shift+E`            |
-| 导出为 HTML        | 可在设置中自定义              |
-| 关闭标签           | `Ctrl/Cmd+W`                  |
-| 重新打开关闭的标签页 | `Ctrl/Cmd+Shift+T`          |
-| 命令面板           | `Ctrl/Cmd+P`                  |
-| 文档内查找         | `Ctrl/Cmd+F`                  |
-| 加粗               | `Ctrl/Cmd+B`                  |
-| 切换侧边栏         | `Ctrl/Cmd+Shift+B`            |
-| 切换大纲           | `Ctrl/Cmd+Shift+L`            |
-| 切换源码模式       | `Ctrl/Cmd+/`                  |
-| 切换主题           | 状态栏 / 命令面板（可自定义） |
-| 循环标签           | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
+- **本地保存**：按 `Ctrl+S` 保存。QText 会尽量保留未改动部分的 Markdown 写法。若其他程序修改了同一文件，而你还有未保存的编辑，QText 会提示你处理冲突。[保存与恢复](./guide/basics/create-open-save.md)
+- **可选同步**：把文件夹加入工作区不会自动上传。需要跨设备使用时，可以单独为指定文件夹配置 WebDAV 或 S3 兼容存储。[配置云同步](./guide/basics/cloud-sync.md)
+- **阅读与排版**：内置清墨、暖光、暖夜和四款莫兰迪主题。可跟随系统切换明暗，单独调整正文和代码字体、行距、段距及页宽，也可以加载自定义 CSS。[主题与外观](./guide/customization/themes.md)
 
-## 安装
+## 本地开发
 
-在 [QText Releases](https://github.com/qiz7z/QText/releases) 查看已发布的安装包。如果还没有适合你系统的版本，可以按[开发](#开发)中的步骤从源码构建。运行 `npm run dist` 后，安装包会生成在 `dist/` 目录下。
-
-- **Windows**：双击 `QText Setup <版本号>.exe`，按向导完成安装。
-- **macOS**：选择与芯片匹配的 `.dmg`，打开后将 QText 拖入「应用程序」文件夹。
-- **Linux**：在 Ubuntu 或 Debian 上使用软件中心打开 `.deb` 文件。在 Arch Linux 或 Manjaro 上使用 `pacman -U` 安装对应的本地包。
-
-## 问题反馈
-
-欢迎在 [QText Issues](https://github.com/qiz7z/QText/issues) 提交功能建议或报告问题。报告问题时，请注明操作系统、QText 版本、复现步骤和预期结果。
-
-## 开发
+需要 Node.js **22.12.0 或更高版本**，以及 npm。在仓库根目录运行：
 
 ```bash
-npm install        # 若 Electron 二进制下载被墙，先设镜像：
-                   #   ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/
-npm run dev        # 热重载开发模式
-npm run build      # 构建 main + preload + renderer 到 out/
-npm start          # 运行构建产物
-npm run dist       # 按当前系统出包（Windows NSIS / macOS dmg+zip / Linux deb + Arch pacman）
+npm ci
+npm run dev
 ```
 
-## 技术栈
+桌面端基于 Electron、Vite 和 React，编辑器使用 Milkdown Crepe 与 ProseMirror。Android 和 iOS 通过 Capacitor 复用渲染层。
 
-Electron + Vite + React 外壳，编辑器引擎用 **Milkdown Crepe**（基于 ProseMirror）。
-外壳（标签页、文件树、命令面板、大纲、主题、多语言）全部自研。架构、功能实现、
-踩坑与决策记录见 [`docs/`](./docs/README.md)。
+| 命令 | 用途 |
+| --- | --- |
+| `npm run test:core` | 运行核心回归测试 |
+| `npm run build` | 构建桌面端到 `out/`，随后可用 `npm start` 启动 |
+| `npm run dist` | 为当前系统打包，输出到 `dist/` |
+| `npm run build:mobile` | 构建移动端网页资源到 `dist-mobile/` |
 
-## 文档
+[开发与测试](./docs/development.md) · [架构说明](./docs/architecture.md) · [移动端开发](./docs/mobile.md) · [教程站](./guide/README.md) · [贡献指南](./CONTRIBUTING.md)
 
-- [使用教程](./guide/README.md) —— 在本地运行教程站，浏览安装说明、操作指南和常见问题
-- [ROADMAP.md](./ROADMAP.md) —— 已完成 / 近期计划 / 远期(含安卓、iOS 移动端)
-- [docs/architecture.md](./docs/architecture.md) —— 技术栈、进程模型、目录结构、数据流
-- [docs/features.md](./docs/features.md) —— 每个功能的用法与实现（对应到文件）
-- [docs/implementation-notes.md](./docs/implementation-notes.md) —— 关键 bug 的根因与修法、设计决策
-- [docs/development.md](./docs/development.md) —— 开发、构建、Windows/macOS/Linux 打包、CDP 自动化测试
-- [docs/user-guide-maintenance.md](./docs/user-guide-maintenance.md) —— 教程站内容、截图和版本维护规范
-- [docs/user-guide-feature-coverage.md](./docs/user-guide-feature-coverage.md) —— 用户可见功能、代码所有者、教程页面与发布前核对矩阵
-
-## 贡献
-
-欢迎提 Issue 和 PR —— 见 [CONTRIBUTING.md](./CONTRIBUTING.md)。发现安全问题？
-请通过 [SECURITY.md](./SECURITY.md) 私下报告。
-
-## 许可证与致谢
+反馈问题时请附上系统、QText 版本和复现步骤。安全问题请按 [安全策略](./SECURITY.md) 私下报告。
 
 QText 采用 [MIT 许可证](./LICENSE)。
