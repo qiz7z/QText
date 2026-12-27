@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.0.27] - 2026-12-26
+
+### Changed
+
+- 启用「青羽」应用图标和配套的 Markdown 文件图标，优化小尺寸显示。顶栏、常用快捷键和斜杠菜单采用统一的线条图标。
+
 ## [1.0.26] - 2026-12-26
 
 ### Added

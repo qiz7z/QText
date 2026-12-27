@@ -7,10 +7,19 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const iconSvgPath = join(root, 'assets/qtext-icon.svg')
 const iconSvg = await readFile(iconSvgPath, 'utf8')
 const documentIconSvg = await readFile(join(root, 'assets/qtext-markdown-icon.svg'), 'utf8')
+const smallDocumentSvg = await readFile(join(root, 'assets/qtext-markdown-icon-small.svg'), 'utf8')
 const fileIcon = await loadImage(svgData(documentIconSvg))
-const markSvg = iconSvg.replace(/^\s*<rect\b[^>]*\/>(?:\r?\n|$)/gm, '')
+const smallFileIcon = await loadImage(svgData(smallDocumentSvg))
 const icon = await loadImage(svgData(iconSvg))
-const mark = await loadImage(svgData(markSvg))
+
+// The OS masks mobile icons. Export the feather independently of the desktop tile.
+const tile = iconSvg.match(/<g id="tile">[\s\S]*?<\/g>/)?.[0]
+const quill = iconSvg.match(/<g id="quill">[\s\S]*?<\/g>/)?.[0]
+if (!tile || !quill) throw new Error('Expected tile and quill groups in qtext-icon.svg')
+const squareSvg = iconSvg.replace(tile, '<rect width="100" height="100" fill="url(#base)"/>')
+const square = await loadImage(svgData(squareSvg))
+const mark = await loadImage(svgData(iconSvg.replace(tile, '')))
+const background = await loadImage(svgData(squareSvg.replace(quill, '')))
 
 function svgData(svg) {
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
@@ -69,7 +78,7 @@ function encodeIco(images) {
   return Buffer.concat([header, ...images.map(({ data }) => data)])
 }
 
-function makeIcns(sizes, source = icon) {
+function makeIcns(sizes, source = icon, small = source) {
   const typeForSize = new Map([
     [16, 'icp4'],
     [32, 'icp5'],
@@ -80,7 +89,7 @@ function makeIcns(sizes, source = icon) {
     [1024, 'ic10']
   ])
   const chunks = sizes.map((size) => {
-    const data = png(source, size)
+    const data = png(size <= 32 ? small : source, size)
     const header = Buffer.alloc(8)
     header.write(typeForSize.get(size), 0, 'ascii')
     header.writeUInt32BE(data.length + header.length, 4)
@@ -107,21 +116,22 @@ async function saveSplash(relativePath, logoRatio) {
   await save(relativePath, canvas.toBuffer('image/png'))
 }
 
-// Rasterize each Windows size at its native resolution, including fractional DPI steps.
+// Supersample each Windows size for smooth diagonal strokes, including fractional DPI steps.
 const iconIcoSizes = [16, 20, 24, 28, 30, 32, 36, 40, 42, 48, 56, 60, 64, 72, 80, 84, 96, 112, 120, 128, 144, 160, 192, 224, 256]
-async function windowsIcon(svg) {
+async function windowsIcon(svg, smallSvg = svg) {
   const frames = []
   for (const size of iconIcoSizes) {
     const extent = size - 2 * Math.round(size * 0.04)
-    const image = await loadImage(svgData(svg.replace('width="1024" height="1024"',
-      'width="' + extent + '" height="' + extent + '"')))
+    const source = size <= 32 ? smallSvg : svg
+    const image = await loadImage(svgData(source.replace('width="1024" height="1024"',
+      `width="${extent * 4}" height="${extent * 4}"`)))
     frames.push({ size, data: png(image, size, extent / size) })
   }
   return encodeIco(frames)
 }
 
 await save('build/icon.ico', await windowsIcon(iconSvg))
-await save('build/file-icon.ico', await windowsIcon(documentIconSvg))
+await save('build/file-icon.ico', await windowsIcon(documentIconSvg, smallDocumentSvg))
 if (process.argv.includes('--windows-only')) process.exit(0)
 const faviconSizes = [16, 32, 48, 64, 128, 256]
 
@@ -129,7 +139,7 @@ const faviconSizes = [16, 32, 48, 64, 128, 256]
 await save('icon.png', png(icon, 1024))
 await save('assets/logo.png', png(icon, 1024))
 await save('build/icon.icns', makeIcns([16, 32, 64, 128, 256, 512, 1024]))
-await save('build/file-icon.icns', makeIcns([16, 32, 64, 128, 256, 512, 1024], fileIcon))
+await save('build/file-icon.icns', makeIcns([16, 32, 64, 128, 256, 512, 1024], fileIcon, smallFileIcon))
 for (const size of [16, 24, 32, 48, 64, 128, 256, 512]) {
   await savePng(`build/icons/${size}x${size}.png`, icon, size, 0.92)
 }
@@ -146,7 +156,7 @@ for (const size of [48, 72, 96, 128, 192, 256, 512]) {
 }
 
 // iOS home-screen icon.
-await savePng('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', icon, 1024)
+await savePng('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', square, 1024)
 
 // Android legacy launcher icons and adaptive foreground/background layers.
 const androidDensities = { ldpi: 0.75, mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 }
@@ -160,45 +170,12 @@ for (const [density, factor] of Object.entries(androidDensities)) {
   roundContext.beginPath()
   roundContext.arc(legacySize / 2, legacySize / 2, legacySize / 2, 0, Math.PI * 2)
   roundContext.clip()
-  roundContext.drawImage(icon, 0, 0, legacySize, legacySize)
+  roundContext.drawImage(square, 0, 0, legacySize, legacySize)
   await save(`android/app/src/main/res/mipmap-${density}/ic_launcher_round.png`, roundCanvas.toBuffer('image/png'))
   await savePng(`android/app/src/main/res/mipmap-${density}/ic_launcher_foreground.png`, mark, adaptiveSize)
 
-  const background = createCanvas(adaptiveSize, adaptiveSize)
-  const backgroundContext = background.getContext('2d')
-  backgroundContext.fillStyle = '#FAF4E7'
-  backgroundContext.fillRect(0, 0, adaptiveSize, adaptiveSize)
-  await save(`android/app/src/main/res/mipmap-${density}/ic_launcher_background.png`, background.toBuffer('image/png'))
+  await savePng(`android/app/src/main/res/mipmap-${density}/ic_launcher_background.png`, background, adaptiveSize)
 }
-
-const androidForegroundXml = `<?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="100" android:viewportHeight="100">
-    <path android:strokeColor="#203F40" android:strokeWidth="10"
-        android:pathData="M47,20 A26,26 0,1 1,47 72 A26,26 0,1 1,47 20" />
-    <path android:strokeColor="#65877B" android:strokeWidth="5" android:strokeLineCap="round"
-        android:pathData="M37,40H57M37,50H47" />
-    <path android:fillColor="#FAF4E7" android:strokeColor="#FAF4E7" android:strokeWidth="6" android:strokeLineJoin="round"
-        android:pathData="M50,49L65,54L85,74Q88,77 85,80L81,84Q78,87 75,84L55,64Z" />
-    <path android:fillColor="#D26C43" android:pathData="M50,49L65,54L85,74Q88,77 85,80L81,84Q78,87 75,84L55,64Z" />
-    <path android:fillColor="#F2BD86" android:pathData="M50,49L65,54L55,64Z" />
-    <path android:fillColor="#203F40" android:pathData="M50,49L57,51.33L52.33,56Z" />
-</vector>
-`
-await save('android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml', Buffer.from(androidForegroundXml))
-
-const androidBackgroundXml = `<?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path android:fillColor="#FAF4E7" android:pathData="M0,0h108v108h-108z" />
-</vector>
-`
-await save('android/app/src/main/res/drawable/ic_launcher_background.xml', Buffer.from(androidBackgroundXml))
-await save('android/app/src/main/res/values/ic_launcher_background.xml', Buffer.from(`<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#FAF4E7</color>\n</resources>\n`))
 
 // Keep the existing quiet launch-screen backgrounds and replace only their centered mark.
 const androidRes = join(root, 'android/app/src/main/res')

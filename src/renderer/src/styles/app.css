@@ -1737,12 +1737,12 @@ button:focus-visible,
    pointer is over the top bar, full on its own hover. On: upright and
    filled — pushed in — at full strength. Same colour, size and hover as
    its neighbours (Chrome's toolbar pin, VS Code's pinned tab). */
-.icon-btn.hm-pin-btn svg { transform: rotate(45deg); transition: transform 0.2s var(--ease-out); }
+.icon-btn.hm-pin-btn svg { transition: transform 0.2s var(--ease-out); }
 .icon-btn.hm-pin-btn:not(.pinned) { opacity: 0.4; }
 .topbar:hover .icon-btn.hm-pin-btn:not(.pinned) { opacity: 0.7; }
 .topbar .icon-btn.hm-pin-btn:hover,
 .icon-btn.hm-pin-btn:focus-visible { opacity: 1; }
-.icon-btn.hm-pin-btn.pinned svg { transform: none; }
+.icon-btn.hm-pin-btn.pinned svg { transform: rotate(-45deg); }
 .icon-btn.hm-pin-btn.pinned svg path { fill: currentColor; }
 
 /* Body */

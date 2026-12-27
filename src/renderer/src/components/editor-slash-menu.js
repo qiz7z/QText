@@ -24,6 +24,7 @@
 // (status bar / right-click / Ctrl+1..6) is untouched — it uses convertBlock
 // (editor-html.js) + editor-dom-bindings.js's keydown, not BlockEdit's slash.
 
+import { iconMarkup } from './icons.jsx'
 import { SlashProvider } from '@milkdown/kit/plugin/slash'
 import { commandsCtx } from '@milkdown/kit/core'
 import {
@@ -62,22 +63,16 @@ const textSvg = (s) =>
 
 const ICON = {
   text: strokeSvg('<path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h11"/>'),
-  quote: strokeSvg('<path d="M7 5v14"/><path d="M11 9h7M11 13h7M11 17h5"/>'),
-  divider: strokeSvg('<path d="M4 12h16"/>'),
-  bullet:
-    '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="4.5" cy="7" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="4.5" cy="17" r="1.6"/></svg>',
-  ordered:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="1.5" y="9" font-size="7" font-weight="700" fill="currentColor" font-family="-apple-system,sans-serif">1.</text><text x="1.5" y="14.5" font-size="7" font-weight="700" fill="currentColor" font-family="-apple-system,sans-serif">2.</text><text x="1.5" y="20" font-size="7" font-weight="700" fill="currentColor" font-family="-apple-system,sans-serif">3.</text><path d="M9 7h12M9 12h12M9 17h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>',
-  task: strokeSvg(
-    '<rect x="3" y="5" width="4.5" height="4.5" rx="1"/><path d="M4 7.2l1 1 1.6-1.8"/><rect x="3" y="11" width="4.5" height="4.5" rx="1"/><rect x="3" y="17" width="4.5" height="4.5" rx="1"/><path d="M10 7.2h11M10 13.2h11M10 19.2h7"/>'
-  ),
-  image: strokeSvg(
-    '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.4"/><path d="M21 16l-5-5-9 8"/>'
-  ),
-  code: strokeSvg('<path d="M9 8l-4 4 4 4M15 8l4 4-4 4M13.5 6.5l-3 11"/>'),
-  table: strokeSvg('<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M10 4v16"/>'),
-  math:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="4" y="18" font-size="15" font-weight="600" fill="currentColor" font-family="-apple-system,sans-serif">∑</text></svg>'
+  quote: iconMarkup('quote'),
+  divider: iconMarkup('divider'),
+  bullet: iconMarkup('list'),
+  ordered: iconMarkup('ordered'),
+  task: iconMarkup('task'),
+  image: iconMarkup('image'),
+  code: iconMarkup('code'),
+  mermaid: iconMarkup('mermaid'),
+  table: iconMarkup('table'),
+  math: iconMarkup('math')
 }
 
 // ---- command runners. Each mirrors Crepe's block-edit onRun EXACTLY: clear the
@@ -231,7 +226,7 @@ function languageItemsFor(t, query) {
         id: 'code:' + name,
         group: 'advanced',
         label: t('slash.code') + ' · ' + name,
-        icon: ICON.code,
+        icon: name === 'mermaid' ? ICON.mermaid : ICON.code,
         keywords: [...new Set(all)],
         run: RUN.codeLang(name)
       })

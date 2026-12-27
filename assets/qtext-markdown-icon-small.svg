@@ -1,0 +1,25 @@
+<svg width="1024" height="1024" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <title>QText · Quill / Markdown</title>
+  <defs>
+    <linearGradient id="mark" x1="0.83" y1="0.13" x2="0.26" y2="0.87">
+      <stop offset="0" stop-color="#00CBA2" />
+      <stop offset="1" stop-color="#007D82" />
+    </linearGradient>
+    <linearGradient id="wing2" x1="1" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#00B59D" />
+      <stop offset="1" stop-color="#005865" />
+    </linearGradient>
+    <linearGradient id="page" x1="0.45" y1="0" x2="0.55" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" />
+      <stop offset="1" stop-color="#F6F8FC" />
+    </linearGradient>
+  </defs>
+  <path d="M24.5 4.5H58Q61.5 4.5 64 7L82 25Q84.5 27.5 84.5 31V86.5Q84.5 95.5 75.5 95.5H24.5Q15.5 95.5 15.5 86.5V13.5Q15.5 4.5 24.5 4.5Z" fill="url(#page)" stroke="#7F8D9F" stroke-width="3.8" />
+  <path d="M60.8 5.3V21.2Q60.8 28.5 68.1 28.5H83.7Z" fill="#A0F0DF" />
+  <path d="M60.8 5.6V21.2Q60.8 28.5 68.1 28.5H83.2" fill="none" stroke="#7F8D9F" stroke-width="3" />
+  <g transform="translate(12 18.8) scale(0.76)">
+    <path fill="url(#mark)" fill-rule="evenodd" d="M23.1 62.9C21.8 46.2 30.4 30.2 46.4 22.4L42.9 32.6L54.5 19.5C61.8 17.1 70.5 16 79.7 16.4Q82.2 16.5 81.8 18.9C80.6 27.4 78.3 34.5 74.9 41.1L59.6 46.3L71.4 46.3C66.3 54.2 59.5 59.6 51.1 62.9C46.4 64.7 40.8 65.8 35.8 66C42.6 54.9 51.3 44.2 63.8 33.6C46.4 44.3 32.1 62.2 21.9 79.5C19.7 83.2 13.7 80.4 15.9 76.1C17.9 72 20.3 67.5 23.1 62.9Z" />
+    <path fill="url(#wing2)" fill-rule="evenodd" d="M81.75 17.5Q81.93 18.1 81.8 18.9C80.6 27.4 78.3 34.5 74.9 41.1L59.6 46.3H71.4C66.3 54.2 59.5 59.6 51.1 62.9C46.4 64.7 40.8 65.8 35.8 66C42.6 54.9 51.3 44.2 63.8 33.6Z" />
+    <path fill="#00A996" fill-rule="evenodd" d="M38 80.8L41.7 74.7Q42.3 73.6 43.8 73.6H77.4A3.6 3.6 0 0 1 77.4 80.8Z" />
+  </g>
+</svg>

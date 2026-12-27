@@ -1,3 +1,4 @@
+import { iconMarkup } from './icons.jsx'
 import { toggleUnderline } from './editor-html-span-commands.js'
 import { keymap } from '@milkdown/prose/keymap'
 import { Crepe, CrepeFeature as Feature } from '@milkdown/crepe'
@@ -185,6 +186,11 @@ export function createConfiguredCrepe({
       [Feature.Cursor]: false
     },
     featureConfigs: {
+      [Feature.Toolbar]: {
+        codeIcon: iconMarkup('code'),
+        linkIcon: iconMarkup('link'),
+        latexIcon: iconMarkup('math')
+      },
       [Feature.Placeholder]: { text: t('editor.placeholder'), mode: 'block' },
       [Feature.BlockEdit]: {
         blockHandle: {
