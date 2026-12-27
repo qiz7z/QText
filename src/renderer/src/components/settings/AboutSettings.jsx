@@ -36,7 +36,7 @@ export default function AboutSettings({ settings = {}, onUpdateSettings, t }) {
     <section className="settings-block">
       <h2 className="settings-block-title">{t('settings.about')}</h2>
       <div className="settings-row">
-        <div className="settings-row-label">QText {APP_VERSION && <span className="settings-version">{APP_VERSION}</span>}</div>
+        <div className="settings-row-label"><span className="qtext-wordmark">QText</span> {APP_VERSION && <span className="settings-version">{APP_VERSION}</span>}</div>
       </div>
       {/* Phones update through the app store / TestFlight / a new APK. */}
       {window.api.capabilities?.updates !== false && <UpdateChecker t={t} />}

@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-27
+
+### Changed
+
+- 桌面端「清墨」采用月白玻璃配色，银灰背景搭配半透明侧栏、悬浮标签和圆角纸面。右上角工作区按钮、设置和快捷操作面板随内置主题调整。
+- 引用块、行内代码和表头改用中性浅灰，保留浅青绿色选中提示。
+- 顶栏、关于页面和移动端首页的 QText 字样优先使用系统安装的华文隶书，缺少字体时回退到隶书或界面字体，不影响正文和版本号。
+
 ## [1.0.27] - 2026-12-26
 
 ### Changed

@@ -85,6 +85,13 @@ body:has(.app:not(.is-mobile)) {
   letter-spacing: -.6px;
   color: var(--text-strong);
 }
+.topbar .activity-label, .qtext-wordmark {
+  font-family: '华文隶书', 'STLiti', 'LiSu', '隶书', var(--font-ui);
+  font-weight: 400;
+  letter-spacing: normal;
+  font-synthesis: none;
+}
+.topbar .activity-label { font-size: 21px; line-height: 1; }
 .topbar .activity-logo { height: 26px; width: 26px; opacity: 1; }
 @media (max-width: 900px) {
   .topbar .activity-label { display: none; }

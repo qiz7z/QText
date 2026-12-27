@@ -43,7 +43,7 @@ export default function Welcome({ t, lang, isMobile, recents, onNew, onOpen, onO
         {isMobile ? (
           <>
             <img className="welcome-logo" src={logoUrl} alt="QText" />
-            <h1>QText{APP_VERSION && <span className="welcome-version">v{APP_VERSION}</span>}</h1>
+            <h1><span className="qtext-wordmark">QText</span>{APP_VERSION && <span className="welcome-version">v{APP_VERSION}</span>}</h1>
             <p className="welcome-tagline">{t('welcome.tagline')}</p>
           </>
         ) : (
