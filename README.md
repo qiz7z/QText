@@ -6,19 +6,21 @@ QText 是一款**所见即所得的 Markdown 编辑器**。把已有的笔记文
 
 比如写一份骑行计划，你可以直接点击表格修改出发时间，勾选已经完成的准备事项。按 `Ctrl+/` 查看对应的 Markdown 源码，再按一次回到排版后的正文。
 
+**v1.1.0 · 月白玻璃**　桌面端默认的「清墨」主题用银灰色背景衬托白色纸面。当前文档以悬浮标签标出，侧栏用浅青绿色标记选中的文件。QText 名称优先使用系统已安装的华文隶书，不影响正文，也无需额外安装字体。
+
 ![QText 清墨主题：左侧是笔记文件夹，顶部打开了两篇文档，正文中的骑行计划包含行程表和任务清单](./docs/screenshots/workspace-zh.png)
 
 [试写图中的《周六骑行计划》](./docs/examples/saturday-ride.zh.md) · [浏览更多 Markdown 示例](./guide/public/downloads/QText%20教程工作区/QText-教程示例.md)
 
 ## 下载与安装
 
-[QText 1.0.24](https://github.com/qiz7z/QText/releases/tag/v1.0.24) 提供以下 x64 安装包。下载后可用 [SHA-256 校验清单](https://github.com/qiz7z/QText/releases/download/v1.0.24/SHA256SUMS.txt) 核对文件。
+[QText 1.1.0](https://github.com/qiz7z/QText/releases/tag/v1.1.0) 提供以下 x64 安装包。下载后可用 [SHA-256 校验清单](https://github.com/qiz7z/QText/releases/download/v1.1.0/SHA256SUMS.txt) 核对文件。
 
 | 系统 | 下载 | 安装方式 |
 | --- | --- | --- |
-| Windows | [安装程序（.exe）](https://github.com/qiz7z/QText/releases/download/v1.0.24/QText-Setup-1.0.24.exe) | 运行安装向导，可选择在资源管理器右键菜单中添加「新建 Markdown 文件」 |
-| Debian / Ubuntu | [Debian 软件包（.deb）](https://github.com/qiz7z/QText/releases/download/v1.0.24/qtext_1.0.24_amd64.deb) | 在下载目录运行 `sudo apt install ./qtext_1.0.24_amd64.deb` |
-| Arch Linux | [pacman 软件包（.pkg.tar.xz）](https://github.com/qiz7z/QText/releases/download/v1.0.24/qtext-1.0.24-x86_64.pkg.tar.xz) | 在下载目录运行 `sudo pacman -U ./qtext-1.0.24-x86_64.pkg.tar.xz` |
+| Windows | [安装程序（.exe）](https://github.com/qiz7z/QText/releases/download/v1.1.0/QText-Setup-1.1.0.exe) | 运行安装向导，可选择在资源管理器右键菜单中添加「新建 Markdown 文件」 |
+| Debian / Ubuntu | [Debian 软件包（.deb）](https://github.com/qiz7z/QText/releases/download/v1.1.0/qtext_1.1.0_amd64.deb) | 在下载目录运行 `sudo apt install ./qtext_1.1.0_amd64.deb` |
+| Arch Linux | [pacman 软件包（.pkg.tar.xz）](https://github.com/qiz7z/QText/releases/download/v1.1.0/qtext-1.1.0-x86_64.pkg.tar.xz) | 在下载目录运行 `sudo pacman -U ./qtext-1.1.0-x86_64.pkg.tar.xz` |
 
 > **Windows 升级前**：如果把笔记放在了 QText 的程序安装目录，请先移出或备份。升级时可能会先运行旧版卸载器。本版安装程序未签名，系统可能提示「未知发布者」。
 
@@ -36,7 +38,9 @@ QText 是一款**所见即所得的 Markdown 编辑器**。把已有的笔记文
 
 ## 写作、查找与导出
 
-下表使用 Windows / Linux 默认快捷键。在 macOS 上，将 `Ctrl` 换成 `Cmd`。大部分应用快捷键可以在「设置 → 键盘快捷键」中修改。
+在富文本编辑区点击要插入的位置，再点顶栏右侧的 **键盘图标**。在[常用快捷键](./guide/productivity/shortcuts.md)中点击「表格」或「代码块」即可插入。也可以直接按 `Ctrl+T` 插入 3 × 3 表格，或按 `Ctrl+Shift+K` 插入代码块。
+
+在 **设置 → 键盘快捷键 → 功能说明** 中可以搜索命令、查看用途和当前按键。下表列出 Windows / Linux 默认按键，macOS 上将 `Ctrl` 换成 `Cmd`。
 
 | 想做什么 | 操作 |
 | --- | --- |

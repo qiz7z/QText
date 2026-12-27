@@ -6,19 +6,21 @@ QText is a **WYSIWYG Markdown editor for local files**. Drag a folder of notes i
 
 Planning a ride? Click a table cell to change the departure time, then check off a task. Press `Ctrl+/` to see how those edits look in the `.md` file. Press it again to return to the formatted page.
 
+**v1.1.0 · Moon White Glass** — The default Clear Ink desktop theme pairs a silver-gray workspace with a white writing surface. A raised tab marks the active document. The QText wordmark uses STLiti when installed, without changing the document font. No extra fonts are required.
+
 ![QText in Clear Ink: a folder of notes, two open tabs, and a cycling itinerary with a table and checklist](./docs/screenshots/workspace-en.png)
 
 [Try the Saturday ride example from the screenshot](./docs/examples/saturday-ride.en.md)
 
 ## Download and install
 
-[QText 1.0.24](https://github.com/qiz7z/QText/releases/tag/v1.0.24) includes the following x64 packages. You can verify your download against the [SHA-256 checksums](https://github.com/qiz7z/QText/releases/download/v1.0.24/SHA256SUMS.txt).
+[QText 1.1.0](https://github.com/qiz7z/QText/releases/tag/v1.1.0) includes the following x64 packages. You can verify your download against the [SHA-256 checksums](https://github.com/qiz7z/QText/releases/download/v1.1.0/SHA256SUMS.txt).
 
 | Platform | Download | Installation |
 | --- | --- | --- |
-| Windows | [Installer (.exe)](https://github.com/qiz7z/QText/releases/download/v1.0.24/QText-Setup-1.0.24.exe) | Run the installer. You can add a Markdown file entry to the **New** menu in File Explorer. |
-| Debian / Ubuntu | [Debian package (.deb)](https://github.com/qiz7z/QText/releases/download/v1.0.24/qtext_1.0.24_amd64.deb) | In the download directory, run `sudo apt install ./qtext_1.0.24_amd64.deb`. |
-| Arch Linux | [pacman package (.pkg.tar.xz)](https://github.com/qiz7z/QText/releases/download/v1.0.24/qtext-1.0.24-x86_64.pkg.tar.xz) | In the download directory, run `sudo pacman -U ./qtext-1.0.24-x86_64.pkg.tar.xz`. |
+| Windows | [Installer (.exe)](https://github.com/qiz7z/QText/releases/download/v1.1.0/QText-Setup-1.1.0.exe) | Run the installer. You can add a Markdown file entry to the **New** menu in File Explorer. |
+| Debian / Ubuntu | [Debian package (.deb)](https://github.com/qiz7z/QText/releases/download/v1.1.0/qtext_1.1.0_amd64.deb) | In the download directory, run `sudo apt install ./qtext_1.1.0_amd64.deb`. |
+| Arch Linux | [pacman package (.pkg.tar.xz)](https://github.com/qiz7z/QText/releases/download/v1.1.0/qtext-1.1.0-x86_64.pkg.tar.xz) | In the download directory, run `sudo pacman -U ./qtext-1.1.0-x86_64.pkg.tar.xz`. |
 
 > **Before upgrading on Windows:** If you keep notes in the QText installation directory, move them elsewhere or make a backup first. An upgrade may run the old uninstaller. The Windows installer is unsigned, so Windows may show an unknown publisher warning.
 
@@ -36,7 +38,9 @@ The sidebar toggle, file browser, outline, workspace search and settings are gro
 
 ## Write, find and export
 
-These are the default Windows and Linux shortcuts. On macOS, use `Cmd` instead of `Ctrl`. You can change most app shortcuts in **Settings → Keyboard**.
+Place the cursor in the rich editor and click the **keyboard icon** at the top right. Choose a table or code block from **Quick shortcuts** to insert it. You can also press `Ctrl+T` for a 3 × 3 table or `Ctrl+Shift+K` for a code block.
+
+Go to **Settings → Keyboard → Shortcut guide** to search commands, see what they do and check their current bindings. The table below uses the Windows and Linux defaults. On macOS, use `Cmd` instead of `Ctrl`.
 
 | Task | How |
 | --- | --- |
