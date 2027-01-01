@@ -1,3 +1,4 @@
+import { imageSchema } from '@milkdown/preset-commonmark'
 import { imageBlockSchema } from '@milkdown/kit/component/image-block'
 import { alignedImageHtml, visitAlignedImages } from '../lib/aligned-image.js'
 
@@ -133,3 +134,21 @@ export function remarkImageBlockWithPosition() {
     })
   }
 }
+
+// remark represents an absent title as null (and may omit alt); the current
+// image schema validates strings. ParserState catches invalid node creation,
+// which otherwise silently drops an inline image before the first edit.
+export const inlineImageMarkdownSchema = imageSchema.extendSchema((prev) => (ctx) => {
+  const spec = prev(ctx)
+  return {
+    ...spec,
+    parseMarkdown: {
+      ...spec.parseMarkdown,
+      runner: (state, node, type) => state.addNode(type, {
+        src: imageText(node.url),
+        alt: imageText(node.alt),
+        title: imageText(node.title)
+      })
+    }
+  }
+})

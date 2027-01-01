@@ -4,10 +4,10 @@
 // VS Code); an empty caret still inserts a tab where it is (#39). Real mouse
 // clicks and keys, then the saved file.
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
+import { enableHiddenFrames, launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
 import { pressKey } from './lib/human-input.mjs'
 
@@ -18,6 +18,7 @@ const code = ['server:', '  port: 8080', '  host: localhost']
 await writeFile(file, ['# Tab', '', '```yaml', ...code, '```', '', 'after', ''].join('\n'), 'utf8')
 
 const app = await launchBuiltElectron({ profileDir: join(root, 'profile'), port: Number(process.env.CDP_PORT || 16200 + (process.pid % 40)), appArgs: [file, '--qtext-input-trace'] })
+await enableHiddenFrames(app)
 const send = (method, params) => app.send(method, params)
 const waitFor = async (check, message, attempts = 150) => {
   for (let index = 0; index < attempts; index += 1) {
@@ -117,5 +118,5 @@ try {
   console.log(`PASS code-block Tab (#199): a selection across lines and a word selection indent by ${JSON.stringify(unit)}, Shift-Tab undoes it, an empty caret inserts a tab mid-line (#39), saved bytes exact, no warning`)
 } finally {
   await stopBuiltElectron(app)
-  await rm(root, { recursive: true, force: true })
+  console.log('ARTIFACTS', root)
 }

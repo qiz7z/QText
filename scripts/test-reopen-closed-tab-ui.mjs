@@ -17,6 +17,7 @@
 import assert from 'node:assert/strict'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { confirmStub } from './lib/multi-window.mjs'
 import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
 import { MOD_MODIFIER, pressKey, typeTextLikeUser } from './lib/human-input.mjs'
@@ -225,12 +226,11 @@ try {
     port,
     appArgs: ['--tabs', '--lang=zh-CN', alpha, beta, gamma, '--qtext-input-trace', `--inspect=${inspectPort}`]
   })
+  await confirmStub(app)
   await app.send('Runtime.enable')
   await app.evaluate(`(() => {
     window.__alerts = []
     window.alert = (m) => { window.__alerts.push(String(m)) }
-    window.__confirms = []
-    window.confirm = (m) => { window.__confirms.push(String(m)); return true }
     window.__toasts = []
     window.addEventListener('hm:toast', (e) => window.__toasts.push(typeof e.detail === 'string' ? e.detail : e.detail?.msg || ''))
   })()`)

@@ -5,15 +5,16 @@
 // path captured that pinyin — turning "测试" into fragments like "c", "ce", "s".
 //
 // insertText bypasses composition (so earlier CJK CDP tests missed this). This
-// test drives a REAL composition lifecycle via Input.imeSetComposition, the way
-// the handoff demands ("中文逐字提交不能代替真实 IME composition").
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+// test drives controlled Chromium composition via Input.imeSetComposition.
+// This covers composition transactions, not a real OS input-method candidate UI.
+import { mkdtemp, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
+import { enableHiddenFrames, launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
 import { pressKey } from './lib/human-input.mjs'
 
-const root = `/tmp/qtext-ime-${process.pid}`
+const root = await mkdtemp(join(tmpdir(), 'qtext-ime-'))
 const file = join(root, 'doc.md')
 const port = Number(process.env.CDP_PORT || 9900)
 const packagedAppPath = process.env.QTEXT_APP_PATH || ''
@@ -75,8 +76,6 @@ const toggleSource = (evaluate) => evaluate(`(() => {
 })()`)
 
 async function run() {
-  await rm(root, { recursive: true, force: true })
-  await mkdir(root, { recursive: true })
   await writeFile(file, '')
   const app = await launchBuiltElectron({
     profileDir: join(root, 'profile'),
@@ -87,6 +86,7 @@ async function run() {
   })
   try {
     const { evaluate, send } = app
+    await enableHiddenFrames(app)
     await waitFor(() => evaluate(`(() => {
       const e = [...document.querySelectorAll('.ProseMirror')].find((n) => n.offsetParent)
       return !!e?.querySelector('h1') && !!e?.querySelector('p')
@@ -124,7 +124,7 @@ async function run() {
     return ok
   } finally {
     await stopBuiltElectron(app, { removeProfile: true })
-    try { await rm(root, { recursive: true, force: true }) } catch {}
+    console.log('ARTIFACTS', root)
   }
 }
 run().then((ok) => { process.exit(ok ? 0 : 1) }).catch((e) => { console.error(e); process.exit(1) })

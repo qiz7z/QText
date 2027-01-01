@@ -228,6 +228,12 @@ export function sameNode(left, right) {
   if (!left || !right) return false
   if (left.eq(right)) return true
   if (left.isTextblock && right.isTextblock && left.type === right.type && !left.type.spec.code && attrsEqual(left, right)) {
+    // Heading ids differ between a source parse and Milkdown's live document.
+    // If every inline node/mark/atom is already exactly equal, projecting both
+    // blocks cannot establish anything stronger. Avoid hundreds of parser
+    // round trips when diffing an otherwise unchanged, heading-heavy document.
+    // Any actual inline change still takes the existing semantic path below.
+    if (left.content.eq(right.content) && sameMarkSet(left.marks, right.marks)) return true
     // The same Markdown meaning (lib/source-sync/projection.js): blanks,
     // marks and links compare the way they read back, by one definition.
     const meaning = sameTextblockMeaning(left, right)

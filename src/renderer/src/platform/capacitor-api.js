@@ -1038,6 +1038,9 @@ export function makeCapacitorApi() {
 
     // app close (no "close window" on mobile)
     confirmAppClose: () => {},
+    onAppQuitPrepare: noopOff,
+    onAppQuitCancelled: noopOff,
+    saveQuitWindows: async () => ({ ok: false, unsupported: true }),
     cancelAppClose: () => {},
 
     // events

@@ -1928,6 +1928,10 @@ export default function Editor({
           canonicalForSource,
           setBlock,
           markUserEdit,
+          onRichEditPending: () => {
+            onRichEditPending?.()
+            scheduleRichDirtyReconcile()
+          },
           onStructureChange,
           isDestroyed: () => destroyed,
           getT: (key, vars) => tRef.current(key, vars),
@@ -2089,6 +2093,7 @@ export default function Editor({
           setBlock,
           quickInsert,
           getView: () => viewRef.current,
+          dispatchUserTransaction: api.dispatchUserTransaction,
           getPdfSource,
           getMarkdown,
           toggleHighlight,

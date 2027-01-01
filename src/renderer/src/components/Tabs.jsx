@@ -41,6 +41,7 @@ export default function Tabs({
   isSecondary = false
 }) {
   const { t } = useI18n()
+  const focusedId = splitId != null && focusedPane === 'right' ? splitId : activeId
   const activeRef = useRef(null)
   // Right-click context menu: { x, y, tab } in viewport coords, or null.
   const [menu, setMenu] = useState(null)
@@ -87,14 +88,17 @@ export default function Tabs({
     return () => strip.removeEventListener('wheel', onWheel)
   }, [])
 
-  // When the active tab changes (opened a new file, switched, or restored a
-  // session), the tab strip may have scrolled it out of view once the tabs
-  // overflow the window width. Pull it back into the visible range so the user
-  // never has to hunt/scroll for the file they just opened. `inline: 'nearest'`
-  // only scrolls when it's actually off-screen and never jumps vertically.
+  // The strip can shrink even without a tab change (window resize or toolbar
+  // breakpoint). Observe its size, not scrolling, so manual browsing stays free.
   useEffect(() => {
-    activeRef.current?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
-  }, [activeId, tabs.length])
+    const strip = scrollRef.current
+    if (!strip) return
+    const reveal = () => activeRef.current?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+    reveal()
+    const observer = new ResizeObserver(reveal)
+    observer.observe(strip)
+    return () => observer.disconnect()
+  }, [focusedId, tabs.length])
 
   // Close the menu on Escape (clicks outside are handled by the backdrop).
   useEffect(() => {
@@ -142,11 +146,11 @@ export default function Tabs({
           // Both panes' tabs are highlighted in split view; the focused pane's tab
           // gets the stronger style (that's where a tab click lands).
           const isActive = isLeft || isRight
-          const focused = isRight ? focusedPane === 'right' : isLeft ? focusedPane !== 'right' : false
+          const focused = tab.id === focusedId
           return (
             <div
               key={tab.id}
-              ref={isLeft ? activeRef : null}
+              ref={focused ? activeRef : null}
               className={`tab${isActive ? ' active' : ''}${isActive && !focused ? ' split-peer' : ''}${dragOverIndex === index ? ' drag-over' : ''}${dragOverIndex === tabs.length && index === tabs.length - 1 ? ' drag-over-after' : ''}`}
               draggable={!!onReorder && !isMobile}
               onDragStart={(e) => {

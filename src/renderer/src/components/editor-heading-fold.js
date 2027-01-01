@@ -25,8 +25,7 @@
 // still folded at the drop point.
 //
 // The toggle buttons live in an overlay next to the editor DOM (never inside
-// the contenteditable), right after the heading text, so they never collide
-// with the block handle in the leading gutter.
+// the contenteditable), in the gutter beside the first line.
 import { AllSelection, NodeSelection, Plugin, PluginKey, TextSelection } from '@milkdown/prose/state'
 import { Decoration, DecorationSet } from '@milkdown/prose/view'
 import { dropPoint } from '@milkdown/prose/transform'
@@ -477,9 +476,7 @@ export function createHeadingFoldPlugin(getT) {
           if (pos >= 0 && state.doc.resolve(state.selection.from).index(0) === state.doc.resolve(pos).index(0)) extra.push(pos)
         }
         for (const pos of extra) {
-          // A heading without text has no end to put the toggle after: it
-          // would cover the placeholder (#187). The command and the context
-          // menu still fold it.
+          // Keep empty placeholders free of hover controls (#187).
           if (pos >= 0 && !targets.has(pos) && !hiddenSet.has(pos) && state.doc.nodeAt(pos).content.size &&
             headingHasSection(state.doc, pos)) targets.set(pos, false)
         }
@@ -512,22 +509,21 @@ export function createHeadingFoldPlugin(getT) {
             button.dataset.folded = String(folded)
             button.setAttribute('aria-expanded', folded ? 'false' : 'true')
             button.innerHTML = folded
-              ? '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6"/></svg><span class="hm-fold-dots">⋯</span>'
+              ? '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6"/></svg>'
               : '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>'
           }
           if (button.title !== title) {
             button.title = title
             button.setAttribute('aria-label', label)
           }
-          // Right after the heading text, centred on its last line.
+          // Anchor to the heading block, not the end of its last wrapped line.
           const range = document.createRange()
           range.selectNodeContents(el)
-          const rects = [...range.getClientRects()].filter((rect) => rect.width || rect.height)
-          const last = rects[rects.length - 1]
+          const first = range.getClientRects()[0]
           const box = el.getBoundingClientRect()
-          const anchorRight = last ? last.right : box.left
-          const midY = last ? last.top + last.height / 2 : box.top + box.height / 2
-          const left = `${Math.round(anchorRight - layerRect.left + 8)}px`
+          const line = first?.height ? first : box
+          const midY = line.top + line.height / 2
+          const left = `${box.left - layerRect.left}px`
           const top = `${Math.round(midY - layerRect.top - 11)}px`
           if (button.style.left !== left) button.style.left = left
           if (button.style.top !== top) button.style.top = top

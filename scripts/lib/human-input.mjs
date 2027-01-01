@@ -55,10 +55,16 @@ export async function pressKey(send, {
 // IME composition is a separate test concern: Chinese characters here represent
 // committed text, not the intermediate pinyin/composition candidate lifecycle.
 export async function typeTextLikeUser(send, text, {
-  delayMs = 18
+  delayMs = 18,
+  // Some cross-block selections start at a noneditable node boundary. Use the
+  // physical keyboard text path there, not Chromium's insertText-only path.
+  keyEvents = false
 } = {}) {
   for (const character of [...String(text)]) {
-    await send('Input.insertText', { text: character })
+    if (keyEvents) {
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key: character, text: character })
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key: character })
+    } else await send('Input.insertText', { text: character })
     await sleep(delayMs)
   }
 }

@@ -1,3 +1,4 @@
+import { useQuitParticipant } from './hooks/useQuitParticipant.js'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import SidebarPanes from './components/SidebarPanes.jsx'
 import { syncSummary } from './lib/sync-status.js'
@@ -239,6 +240,7 @@ export default function App() {
     [tabs, splitId]
   )
   const split = !home && !!splitTab && splitId !== activeId
+  const focusedTab = split && focusedPane === 'right' ? splitTab : activeTab
   const sourceRichSplitMode = !isMobile && !home && !split && sourceRichSplitId === activeId
   // Always-current activeId for callbacks that fire after a tab switch.
   const activeIdRef = useRef(activeId)
@@ -576,6 +578,7 @@ export default function App() {
     reorderTabs,
     updateContent,
     markRichEditPending,
+    confirmClose,
     closeTab,
     closeOthers,
     removeTabs,
@@ -882,8 +885,8 @@ export default function App() {
   // the reflow-free scrollspy live in hooks/useOutline.js (phase-2 US-3).
   // Returns the names the JSX already uses (Outline props + the Editor's
   // onStructureChange/onLoadingChange).
-  const outlineId = split && focusedPane === 'right' ? splitId : activeId
-  const outlineTab = tabs.find((tab) => tab.id === outlineId) || null
+  const outlineTab = focusedTab
+  const outlineId = outlineTab?.id ?? null
   const outlineSourceMode = !!outlineTab && (
     isPlainTextDoc(outlineTab) ||
     (outlineTab.heavy && !richForced.has(outlineId)) ||
@@ -970,20 +973,23 @@ export default function App() {
   // Find & replace (issue #19) — hoisted above the handlers so createMenuHandlers
   // (US-6) can close over setFind/findInputRef/replaceInputRef. Returns the same
   // names the findbar JSX uses.
-  const findSourceActive = sourceMode ||
+  const findSourceActive = (sourceMode && (!split || focusedPane !== 'right')) ||
     (sourceRichSplitMode && sourceRichFocusedPane === 'source') ||
-    isPlainTextDoc(activeTab) || (activeTab?.heavy && !richForced.has(activeTab.id))
+    isPlainTextDoc(focusedTab) || (focusedTab?.heavy && !richForced.has(focusedTab.id))
   const { find, setFind, findInputRef, replaceInputRef, replaceRef, runFind, stepFind, closeFind, applyReplace, openFind, findNavAtRef } =
     useFindReplace({
       editorHostRef,
       sourceRef,
+      editorHosts,
+      sourceTextareas,
       editorApis,
-      activeId,
-      viewModeKey: `${sourceMode ? 'source' : 'rich'}:${sourceRichSplitMode ? sourceRichFocusedPane : 'single'}`,
+      activeId: focusedTab?.id ?? activeId,
+      viewModeKey: `${findSourceActive ? 'source' : 'rich'}:${sourceRichSplitMode ? sourceRichFocusedPane : 'single'}`,
       sourceFindActive: findSourceActive,
       commitLive,
       liveContentRef,
-      findSwitchOwnerRef
+      findSwitchOwnerRef,
+      onSourceEdit: onSourceInput
     })
   findStateRef.current = { open: find.open, query: find.query, matches: find.matches, navAtRef: findNavAtRef }
 
@@ -1291,6 +1297,7 @@ export default function App() {
     setSidebarOpen,
     commitAllLive,
     flushPendingRichEdits,
+    confirmClose,
     flushSession,
     tabsRef,
     tRef,
@@ -1599,19 +1606,10 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [isSecondary, secondaryReady, tabs.length])
 
-  // Quitting from the main window: each secondary window flushes its edits and
-  // session, then tells main how many unsaved documents it holds (main's one
-  // quit confirm counts them).
-  useEffect(() => {
-    if (!isSecondary) return undefined
-    return window.api.onAppQuitPrepare?.(() => {
-      commitAllLive()
-      flushPendingRichEdits()
-      flushSession()
-      const dirty = tabsRef.current.filter((tab) => tab.kind !== 'settings' && isTabDirty(tab)).length
-      window.api.quitPrepared?.({ dirty })
-    })
-  }, [isSecondary, commitAllLive, flushPendingRichEdits, flushSession])
+  useQuitParticipant({
+    enabled: isSecondary, commitAllLive, flushPendingRichEdits, flushSession,
+    tabsRef, saveTab, tRef
+  })
 
   // A secondary window is named after its document (the main window keeps
   // its title).
@@ -1981,8 +1979,8 @@ export default function App() {
 
       <StatusBar
         barHidden={mobileBars.scrollHidden || mobileBars.keyboardUp}
-        tab={home || activeTab?.kind === 'settings' ? null : activeTab}
-        statsTab={home || activeTab?.kind === 'settings' ? null : split && focusedPane === 'right' ? splitTab : activeTab}
+        tab={!home && onDocument ? focusedTab : null}
+        split={split}
         statsAccess={statsAccess}
         statsVersion={richDocVersion}
         markdownSyntax={markdownSyntax}

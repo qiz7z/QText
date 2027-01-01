@@ -17,6 +17,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { parseSourceHeadings, scrollSourceToHeading } from '../scrollAnchor.js'
 import { revealFoldedContent } from '../find.js'
+import { startOutlineJump } from '../lib/outline-jump.js'
 import { textareaOffsetAtScrollTop } from '../textarea-metrics.js'
 
 // Shared heading selector — used by jumpToHeading, the scrollspy, and the list
@@ -45,60 +46,25 @@ export function useOutline({ getEditorHost, getSourceTextarea, home, sidebarOpen
   // here and executed once loading finishes — heading offsets aren't stable
   // mid-load, so jumping immediately would land wrong + fight the content stream.
   const pendingJumpRef = useRef(null)
-  // Timer for restoring overflow-anchor after a jump (see jumpAndStabilize).
-  const anchorTimerRef = useRef(0)
-  // After a jump, force the scrollspy to highlight the clicked heading (the
-  // tops cache may be stale mid-content-settle → wrong active heading). Set by
-  // jumpAndStabilize; the scrollspy's compute() honors it until cleared.
+  const cancelJumpRef = useRef(null)
   const forcedActiveRef = useRef(null)
 
-  // Scroll to a heading, then poll until the position stabilizes. Async content
-  // (images/mermaid/KaTeX/CV estimate→real) keeps shifting scrollTop after the
-  // jump — re-scroll until 2 consecutive checks agree. overflow-anchor is
-  // disabled during the poll (it fights programmatic scroll) + restored once
-  // stable. Instant (not smooth) — smooth's duration is unpredictable on large
-  // docs + competes with anchoring during the animation.
+  // A new target, tab or mode cancels all work owned by the previous jump.
+  useEffect(() => () => {
+    cancelJumpRef.current?.()
+    cancelJumpRef.current = null
+    pendingJumpRef.current = null
+  }, [activeId, sourceMode, getEditorHost])
+
   const jumpAndStabilize = (host, el) => {
     if (!host || !el) return false
-    // A heading inside a folded section: open the section first.
+    cancelJumpRef.current?.()
+    const index = getHeadings(host).indexOf(el)
     revealFoldedContent(el)
-    forcedActiveRef.current = getHeadings(host).indexOf(el)
-    host.style.overflowAnchor = 'none'
-    clearTimeout(anchorTimerRef.current)
-
-    // Target scrollTop: heading at the top of the scroller.
-    const targetTop = el.getBoundingClientRect().top - host.getBoundingClientRect().top + host.scrollTop
-
-    // Phase 2: poll-and-stabilize (corrects drift from async content settling).
-    let lastST = -1
-    let stable = 0
-    const poll = () => {
-      el.scrollIntoView({ block: 'start' })
-      const st = host.scrollTop
-      if (Math.abs(st - lastST) < 3) {
-        if (++stable >= 2) { host.style.overflowAnchor = ''; forcedActiveRef.current = null; return }
-      } else stable = 0
-      lastST = st
-      anchorTimerRef.current = setTimeout(poll, 200)
-    }
-
-    // Phase 1: custom ease-out scroll (NOT behavior:'smooth' — that's unpredictable
-    // on large docs + fights overflow-anchor). Duration proportional to distance
-    // (short hops ~200ms, big jumps up to 500ms), capped. Feels designed, stays
-    // precise. If already there (<5px), skip straight to the poll.
-    const distance = Math.abs(targetTop - host.scrollTop)
-    if (distance < 5) { lastST = -1; stable = 0; poll(); return true }
-    const duration = Math.min(500, Math.max(200, distance / 8))
-    const startTop = host.scrollTop
-    const t0 = performance.now()
-    const ease = (t) => 1 - Math.pow(1 - t, 3) // ease-out cubic: snappy start, smooth settle
-    const animate = () => {
-      const t = Math.min(1, (performance.now() - t0) / duration)
-      host.scrollTop = startTop + (targetTop - startTop) * ease(t)
-      if (t < 1) requestAnimationFrame(animate)
-      else { lastST = -1; stable = 0; poll() }
-    }
-    requestAnimationFrame(animate)
+    forcedActiveRef.current = index
+    cancelJumpRef.current = startOutlineJump(host, () => getHeadings(host)[index], () => {
+      forcedActiveRef.current = null
+    })
     return true
   }
 

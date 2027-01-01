@@ -75,7 +75,7 @@ body:has(.app:not(.is-mobile)) {
 }
 .topbar .activity-home {
   display: flex;
-  gap: 9px;
+  gap: 8px;
   align-items: center;
   width: auto;
   padding: 0 6px;
@@ -86,12 +86,12 @@ body:has(.app:not(.is-mobile)) {
   color: var(--text-strong);
 }
 .topbar .activity-label, .qtext-wordmark {
-  font-family: '华文隶书', 'STLiti', 'LiSu', '隶书', var(--font-ui);
+  font-family: Georgia, 'Times New Roman', serif;
   font-weight: 400;
-  letter-spacing: normal;
+  letter-spacing: -.35px;
   font-synthesis: none;
 }
-.topbar .activity-label { font-size: 21px; line-height: 1; }
+.topbar .activity-label { font-size: 19px; line-height: 1; }
 .topbar .activity-logo { height: 26px; width: 26px; opacity: 1; }
 @media (max-width: 900px) {
   .topbar .activity-label { display: none; }

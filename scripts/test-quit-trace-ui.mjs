@@ -13,13 +13,16 @@
 // On Windows SIGTERM is TerminateProcess (no quit flow at all), so the test
 // closes the window there instead — the close button's path.
 import assert from 'node:assert/strict'
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { launchBuiltElectron } from './lib/electron-test-app.mjs'
+import { enableHiddenFrames, launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
+import { ready } from './lib/multi-window.mjs'
+import { typeTextLikeUser } from './lib/human-input.mjs'
 
-const root = `/tmp/qtext-quit-trace-${process.pid}`
+const root = await mkdtemp(join(tmpdir(), 'qtext-quit-trace-'))
+const apps = []
 const exitWithin = (child, ms) => new Promise((resolve) => {
   if (child.exitCode != null || child.signalCode != null) return resolve(true)
   const timer = setTimeout(() => resolve(false), ms)
@@ -32,10 +35,14 @@ async function run(name, edit) {
   const file = join(dir, 'doc.md')
   await writeFile(file, '# t\n\nbody\n', 'utf8')
   const inspectPort = 9649
-  const appArgs = name === 'crashed' ? [file, `--inspect=${inspectPort}`] : [file]
+  // This test asserts MAIN-window trace steps. The default file-opening mode
+  // can route the file to a secondary, whose close has different trace steps.
+  const appArgs = ['--tabs', file, ...(name === 'crashed' ? [`--inspect=${inspectPort}`] : [])]
   const app = await launchBuiltElectron({ profileDir: join(dir, 'profile'), port: { clean: 9645, dirty: 9646, crashed: 9647 }[name], appArgs })
+  apps.push(app)
   try {
-    await sleep(1500)
+    await enableHiddenFrames(app)
+    await ready(app)
     if (name === 'crashed') {
       // Kill the window's renderer from the main process (Node inspector).
       const [target] = await (await fetch(`http://127.0.0.1:${inspectPort}/json/list`)).json()
@@ -47,11 +54,11 @@ async function run(name, edit) {
     }
     if (edit) {
       await app.evaluate(`(() => { const v = globalThis.__hmSourceReprintHarness.view(); v.focus(); return true })()`)
-      await app.send('Input.insertText', { text: 'X' })
+      await typeTextLikeUser((...args) => app.send(...args), 'X')
       await sleep(800)
     }
     const pid = app.child.pid
-    if (process.platform === 'win32') await app.evaluate('(() => { setTimeout(() => window.close(), 0); return true })()')
+    if (process.platform === 'win32') await app.evaluate('(() => { setTimeout(() => window.api.windowClose(), 0); return true })()')
     else app.child.kill('SIGTERM')
     const exited = await exitWithin(app.child, 6000)
     // Renderer steps reach the file through IPC, main's are written at once.
@@ -68,7 +75,6 @@ async function run(name, edit) {
   }
 }
 
-await rm(root, { recursive: true, force: true })
 try {
   const clean = await run('clean', false)
   assert.equal(clean.exited, true, 'a clean document quits on SIGTERM')
@@ -89,8 +95,9 @@ try {
     assert.equal(crashed.exited, true, `SIGTERM quits with the renderer gone: ${JSON.stringify(crashed.steps)}`)
     assert.ok(crashed.steps.includes('window-close-renderer-gone') && crashed.steps.includes('will-quit'), `the close does not wait for the dead renderer: ${JSON.stringify(crashed.steps)}`)
   }
-  console.log(`PASS quit trace: clean quit traced (${clean.steps.join(' → ')}); an unsaved edit shows the confirm (${dirty.steps.join(' → ')}); a crashed renderer does not hold the quit`)
+  console.log(`PASS quit trace: clean quit traced (${clean.steps.join(' → ')}); an unsaved edit shows the confirm (${dirty.steps.join(' → ')}); ${process.platform === 'win32' ? 'renderer-crash/SIGTERM case skipped on Windows' : 'a crashed renderer does not hold the quit'}`)
 } finally {
+  for (const app of apps) await stopBuiltElectron(app)
   // Windows releases a killed process's files a moment after it exits.
   await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
 }

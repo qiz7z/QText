@@ -252,8 +252,11 @@ export function mountBlockGaps({ view, host, scrollEl, cleanups, markUserEdit, r
   const hideHint = () => {
     win.clearTimeout(hintTimer)
     hintTimer = 0
-    hint.dataset.show = 'false'
-    view.dom.classList.remove('hm-in-block-gap')
+    if (hint.dataset.show !== 'false') hint.dataset.show = 'false'
+    // classList.remove emits a mutation even when the token is absent. This
+    // root cursor class is inherited by the entire document: touching it on
+    // every scroll invalidates styles for thousands of otherwise idle nodes.
+    if (view.dom.classList.contains('hm-in-block-gap')) view.dom.classList.remove('hm-in-block-gap')
   }
   const showHint = (gap) => {
     const base = layer.getBoundingClientRect()
@@ -270,7 +273,7 @@ export function mountBlockGaps({ view, host, scrollEl, cleanups, markUserEdit, r
     // The table's own「+」is at this spot.
     const tableButton = view.dom.parentElement?.querySelector('.hm-table-insert[data-show="true"]')
     if (gap?.insert == null || tableButton) return hideHint()
-    view.dom.classList.add('hm-in-block-gap')
+    if (!view.dom.classList.contains('hm-in-block-gap')) view.dom.classList.add('hm-in-block-gap')
     if (hint.dataset.show === 'true') return showHint(gap)
     win.clearTimeout(hintTimer)
     hintTimer = win.setTimeout(() => { if (!view.isDestroyed) showHint(gap) }, HINT_DELAY_MS)

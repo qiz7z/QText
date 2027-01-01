@@ -47,7 +47,11 @@ const isListMarkerTrigger = (event) => {
 export const getBlockHandlePosition = ({ active, editorDom }) => {
   const blockRect = active.el.getBoundingClientRect()
   const editorRect = editorDom.getBoundingClientRect()
-  return new DOMRect(editorRect.left, blockRect.top, 0, blockRect.height)
+  // Folded headings share the 60px gutter with the 22px fold arrow.
+  const heading = active.el.classList.contains('hm-heading-folded')
+  const handle = editorDom.parentElement?.querySelector('.milkdown-block-handle')
+  if (handle?.hasAttribute('data-folded-heading') !== heading) handle?.toggleAttribute('data-folded-heading', heading)
+  return new DOMRect(editorRect.left - (heading ? 22 : 0), blockRect.top, 0, blockRect.height)
 }
 
 /**
@@ -80,6 +84,13 @@ export function createBlockHandleGutterPlugin(ctx) {
           return
         }
 
+        // Crossing from the text onto its arrow should not summon a second
+        // control underneath the pointer.
+        if (target?.closest('.hm-fold-toggle')) {
+          handleAllowed = false
+          hideHandle(view)
+          return
+        }
         const gutterTrigger = isEditorGutterTrigger(view, event, triggerRoot)
         handleAllowed = gutterTrigger || isListMarkerTrigger(event)
         if (!handleAllowed) {

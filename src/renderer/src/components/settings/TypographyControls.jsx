@@ -13,6 +13,23 @@ import {
   liveApplyFontSize, liveApplyHeadingSpacing, liveApplyLineHeight, liveApplyParagraphSpacing, liveApplyPageWidth
 } from '../../lib/settings-window-channel.js'
 
+// Windows often enumerates Chinese families under their English names.
+// Keep the installed family as the CSS value; both names remain searchable.
+const chineseFamilies = [
+  ['微软雅黑', 'Microsoft YaHei'], ['楷体', 'KaiTi'], ['黑体', 'SimHei'],
+  ['仿宋', 'FangSong'], ['等线', 'DengXian'], ['华文隶书', 'STLiti'],
+  ['华文中宋', 'STZhongsong'], ['新宋体', 'NSimSun'], ['苹方', 'PingFang SC'],
+  ['思源黑体', 'Source Han Sans SC'], ['思源宋体', 'Source Han Serif SC']
+]
+function chineseOptions(fonts) {
+  const options = [{ label: '宋体', value: 'SimSun' }]
+  for (const [label, family] of chineseFamilies) {
+    const value = fonts?.find(name => name === label || name === family)
+    if (value) options.push({ label, value })
+  }
+  return options
+}
+
 const round1 = (n) => Math.round(n * 10) / 10
 const round10 = (n) => Math.round(n / 10) * 10
 const previewPageWidth = (pageWidth) => {
@@ -64,7 +81,7 @@ export default function TypographyControls({ settings, onUpdateSettings, onHover
             value={settings.fontWrite || ''}
             placeholder={t('settings.fontWritePlaceholder')}
             fonts={fontFamilies}
-            quickOptions={[{ label: '宋体', value: 'SimSun' }]}
+            quickOptions={chineseOptions(fontFamilies)}
             onLoadFonts={ensureFonts}
             onChange={(fontWrite) => onUpdateSettings({ fontWrite })}
             onHover={(f) => onHoverFont((h) => ({ ...h, write: f }))}
@@ -102,7 +119,8 @@ export default function TypographyControls({ settings, onUpdateSettings, onHover
             t={t}
           />
         </div>
-        <p className="settings-font-hint">{t('settings.fontHint')}</p>
+        <p className="settings-font-hint">{t(/^(Arial|Calibri|Times New Roman|Georgia|Consolas|Cambria|Verdana|Courier New|Segoe UI)$/i.test(settings.fontWrite)
+          ? 'settings.fontLatinOnly' : 'settings.fontHint')}</p>
         </>}
         <div className="settings-typo-row">
           <AdjustGroup

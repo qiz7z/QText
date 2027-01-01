@@ -10,7 +10,7 @@
 //     webContents are trusted senders (PDF / HTML preview workers are not);
 //   - secondary window creation, their close confirm, and the quit
 //     preparation the main window's close waits for (app-quit-prepare →
-//     app:quit-prepared, 2 s timeout);
+//     app:quit-prepared, token-correlated inspect / save / verify);
 //   - tab transfer between windows (drag start / drop index / drag end, move
 //     to a new window, move back to main) — payloads are opaque renderer JSON,
 //     only `path` is read (routing) and, for persistence, the untitled text;
@@ -21,6 +21,7 @@
 // The main window itself is still created by index.js (`mainWindow`), which
 // registers it here with role 'main'. With no secondary window every main
 // code path behaves exactly as before.
+import { createQuitCoordinator } from './quit-coordinator.js'
 import { BrowserWindow, screen } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -29,7 +30,6 @@ import { cleanBounds, nextWindowState } from './window-state-core.js'
 import { createMainWindowState, fitToDisplays, restoredBounds, windowInfo } from './window-state.js'
 
 const WINDOWS_FILE = 'windows.json'
-const QUIT_PREPARE_TIMEOUT_MS = 2000
 const DROP_WAIT_MS = 400
 const DRAG_TTL_MS = 30000
 const PERSIST_DEBOUNCE_MS = 500
@@ -175,6 +175,7 @@ export function createWindowManager({
   trace = () => {},
   backgroundTestMode = false,
   onSessionEnd = () => {},
+  onQuitCancelled = () => {},
   onLastSecondaryClosed = () => {},
   // Every app window once registered (main, secondary, settings): per-window
   // features that listen to the window (always-on-top.js). `{ from }`: the
@@ -511,7 +512,7 @@ export function createWindowManager({
       traceQuit('secondary-renderer-gone', { wid: entry.wid, reason: details?.reason })
       if (details?.reason === 'clean-exit') return
       entry.ready = false
-      settlePrepare(wcId, 0)
+      quit.participantGone(wcId)
     })
 
     win.on('close', (event) => {
@@ -537,7 +538,7 @@ export function createWindowManager({
       trayHidden.delete(wcId)
       if (!entry.userClosed && entry.session?.tabs?.length) kept.push(sessionRecord(entry))
       traceQuit('secondary-closed', { wid: entry.wid, userClosed: entry.userClosed })
-      settlePrepare(wcId, 0)
+      quit.participantGone(wcId)
       for (const drag of drags.values()) {
         if (drag.dropWcId === wcId) drag.dropWcId = null
       }
@@ -604,47 +605,19 @@ export function createWindowManager({
     traceQuit('secondary-cancelled', { wid: entry.wid })
   }
 
-  // An explicit quit asks every secondary first: each
-  // flushes its session and reports its unsaved count; the main renderer's
-  // one confirm then covers all of them. Windows that do not answer in 2 s
-  // count 0.
-  let prepare = null
-  function settlePrepare(wcId, dirty) {
-    if (!prepare || !prepare.pending.has(wcId)) return
-    prepare.pending.delete(wcId)
-    prepare.dirty += dirty
-    if (!prepare.pending.size) prepare.finish(false)
-  }
-  function prepareQuit() {
-    if (prepare) return prepare.promise
-    const all = secondaries()
-    const targets = all.filter((entry) => entry.ready)
-    traceQuit('quit-prepare-sent', { windows: targets.length, secondaries: all.length })
-    if (!targets.length) {
-      traceQuit('quit-prepared', { dirty: 0, timedOut: false, missing: 0 })
-      return Promise.resolve({ dirty: 0, timedOut: false })
+  const quit = createQuitCoordinator({
+    participants: () => secondaries(),
+    send,
+    onCancel: () => {
+      send(mainEntry(), 'app-quit-cancelled', {})
+      onQuitCancelled()
     }
-    let resolve
-    const promise = new Promise((r) => { resolve = r })
-    const state = { pending: new Set(targets.map((entry) => entry.wcId)), dirty: 0, promise, timer: null }
-    state.finish = (timedOut) => {
-      if (prepare !== state) return
-      prepare = null
-      clearTimeout(state.timer)
-      traceQuit('quit-prepared', { dirty: state.dirty, timedOut, missing: state.pending.size })
-      resolve({ dirty: state.dirty, timedOut })
-    }
-    state.timer = setTimeout(() => state.finish(true), QUIT_PREPARE_TIMEOUT_MS)
-    prepare = state
-    for (const entry of targets) send(entry, 'app-quit-prepare', { wid: entry.wid })
-    return promise
-  }
-  function onQuitPrepared(entry, info) {
-    if (!entry || entry.role !== 'secondary') return
-    const n = Number(info?.dirty)
-    const dirty = Number.isFinite(n) && n > 0 ? Math.min(Math.floor(n), 100000) : 0
-    traceQuit('quit-prepared-window', { wid: entry.wid, dirty })
-    settlePrepare(entry.wcId, dirty)
+  })
+  const prepareQuit = async () => {
+    traceQuit('quit-prepare-sent', { windows: secondaries().length })
+    const result = await quit.prepare()
+    traceQuit('quit-prepared', { dirty: result.dirty || 0, timedOut: !result.ok })
+    return result
   }
 
   // The main renderer confirmed a quit: every secondary may close without
@@ -998,7 +971,7 @@ export function createWindowManager({
     if (entry.role === 'secondary' && recent === true) send(mainEntry(), 'window:recent', { path, ok: ok === true })
   })
 
-  ipcMain.on('app:quit-prepared', (event, info) => onQuitPrepared(entryOf(event), info))
+  ipcMain.on('app:quit-prepared', (event, info) => quit.reply(entryOf(event), info))
 
   return {
     registerMain,
@@ -1015,7 +988,10 @@ export function createWindowManager({
     markSettingsReady: (event) => markSettingsReady(entryOf(event)),
     collectDirtyPaths,
     broadcast,
-    isPreparingQuit: () => !!prepare,
+    isPreparingQuit: quit.active,
+    cancelQuit: quit.cancel,
+    saveQuitWindows: quit.save,
+    verifyQuit: quit.verify,
     focusEntry: (entry) => focusWin(entry?.win),
     anyFocused,
     hideSecondaries,

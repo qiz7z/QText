@@ -32,3 +32,17 @@ tableProto.stopEvent = function tableStopEvent(event) {
   }
   return originalStopEvent.call(this, event)
 }
+
+// A selection-only update passes the very same immutable ProseMirror node.
+// Milkdown 7.21 returns false for it, destroying the Vue table and its active
+// handle between the column/row command and the menu toggle. Keep that view;
+// real node changes still use the component's original update lifecycle.
+const originalUpdate = tableProto.update
+if (typeof originalUpdate === 'function') {
+  tableProto.update = function keepTableOnSelection(node, ...args) {
+    if (node === this.node) return true
+    return originalUpdate.call(this, node, ...args)
+  }
+} else {
+  console.warn('[qtext] table selection patch: TableNodeView.update API changed.')
+}

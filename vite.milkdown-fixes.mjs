@@ -1,12 +1,80 @@
-// Build-time fixes to Milkdown / ProseMirror library code that our own code
+// Build-time fixes to Milkdown / ProseMirror / CodeMirror code that our code
 // cannot reach (closures inside compiled modules). Each fix names the exact source it
-// replaces; when Milkdown changes it the build FAILS, so an upgrade has to
+// replaces; when a library changes it the build FAILS, so an upgrade has to
 // look at the fix again instead of silently losing it.
 //
 // Used by electron.vite.config.mjs and vite.mobile.config.mjs, for the
 // production build (Rollup `transform`) and for dev (the esbuild pre-bundle).
 
 const FIXES = [
+  {
+    // CodeMirror's native-widget selection rule used ":focus ::selection".
+    // Chromium invalidates the WHOLE subtree of any focused element for that
+    // selector, even when its .cm-content ancestor does not match. Focusing
+    // prose therefore restyled thousands of nodes in long Markdown documents.
+    // Mirror widget focus only inside CodeMirror content, preserving its native
+    // caret / selection without putting the broad :focus rule in the sheet.
+    // Keep this in hideNativeSelection so every drawSelection() instance gets
+    // the same setup and cleanup, including lazily mounted code blocks.
+    file: /[\\/]@codemirror[\\/]view[\\/]dist[\\/]index\.js$/,
+    find: `const hideNativeSelection = /*@__PURE__*/Prec.highest(/*@__PURE__*/EditorView.theme({
+    ".cm-line": {
+        "& ::selection, &::selection": { backgroundColor: "transparent !important" },
+        caretColor: "transparent !important"
+    },
+    ".cm-content": {
+        caretColor: "transparent !important",
+        "& :focus": {
+            caretColor: "initial !important",
+            "&::selection, & ::selection": {
+                backgroundColor: "Highlight !important"
+            }
+        }
+    }
+}));`,
+    replace: `const hideNativeSelection = /*@__PURE__*/Prec.highest([/*@__PURE__*/EditorView.theme({
+    ".cm-line": {
+        "& ::selection, &::selection": { backgroundColor: "transparent !important" },
+        caretColor: "transparent !important"
+    },
+    ".cm-content": {
+        caretColor: "transparent !important",
+        "& .hm-cm-native-focus": {
+            caretColor: "initial !important",
+            "&::selection, & ::selection": {
+                backgroundColor: "Highlight !important"
+            }
+        }
+    }
+}), ViewPlugin.fromClass(class {
+    constructor(view) {
+        this.content = view.contentDOM;
+        this.active = null;
+        this.onFocusIn = (event) => {
+            const target = event.target;
+            if (!target || target === this.content || !this.content.contains(target)) return;
+            this.clear();
+            this.active = target;
+            target.classList.add("hm-cm-native-focus");
+        };
+        this.onFocusOut = (event) => {
+            if (event.target === this.active) this.clear();
+        };
+        this.content.addEventListener("focusin", this.onFocusIn);
+        this.content.addEventListener("focusout", this.onFocusOut);
+        this.onFocusIn({ target: this.content.ownerDocument.activeElement });
+    }
+    clear() {
+        if (this.active) this.active.classList.remove("hm-cm-native-focus");
+        this.active = null;
+    }
+    destroy() {
+        this.content.removeEventListener("focusin", this.onFocusIn);
+        this.content.removeEventListener("focusout", this.onFocusOut);
+        this.clear();
+    }
+})]);`
+  },
   {
     // Crepe's list item node view restores the selection it saw at mount one
     // animation frame later (moving contentDOM into the Vue tree loses the DOM
@@ -82,7 +150,7 @@ const apply = (id, code) => {
     // Milkdown ships LF; normalize in case a checkout converted it.
     out = out.replace(/\r\n/g, '\n')
     if (!out.includes(fix.find)) {
-      throw new Error(`milkdown-fixes: the code to patch in ${id} changed (Milkdown upgraded?). Review the fix in vite.milkdown-fixes.mjs.`)
+      throw new Error(`milkdown-fixes: the code to patch in ${id} changed (dependency upgraded?). Review the fix in vite.milkdown-fixes.mjs.`)
     }
     out = out.replace(fix.find, fix.replace)
   }
@@ -115,7 +183,7 @@ export function milkdownFixes() {
             plugins: [{
               name: 'qtext-milkdown-fixes',
               setup(build) {
-                build.onLoad({ filter: /(list-item-block|prosemirror-tables[\\/]dist)[\\/]index\.js$/ }, async (args) => {
+                build.onLoad({ filter: /(list-item-block|prosemirror-tables[\\/]dist|@codemirror[\\/]view[\\/]dist)[\\/]index\.js$/ }, async (args) => {
                   if (!FIXES.some((fix) => fix.file.test(args.path))) return undefined
                   const { readFile } = await import('node:fs/promises')
                   return { contents: apply(args.path, await readFile(args.path, 'utf8')), loader: 'js' }

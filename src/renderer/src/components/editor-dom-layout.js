@@ -4,6 +4,7 @@ import { mountTableActionMenuRetention } from './editor-table-action-menu.js'
 import { mountBlockGaps } from './editor-block-gaps.js'
 import { createDragSelect } from './editor-drag-select.js'
 import { mountTableInsertButtons } from './editor-table-insert-buttons.js'
+import { tableMutationsNeedColumnSync } from './editor-table-layout-mutations.js'
 
 const clamp = (value, min, max) => {
   if (max < min) return min
@@ -161,7 +162,7 @@ const syncRenderedTableColumnWidths = (host) => {
     const hasStoredWidths = storedWidths.some(Boolean)
     if (!hasStoredWidths) {
       if (table.dataset.hmColumnPreview === 'true') return
-      if (table.dataset.hmColumnWidths !== 'true') return
+      if (table.dataset.hmColumnWidths !== 'true' && !table.querySelector('colgroup.hm-column-widths')) return
       table.querySelector('colgroup.hm-column-widths')?.remove()
       table.style.removeProperty('width')
       table.style.removeProperty('min-width')
@@ -400,7 +401,7 @@ const mountTableHandleBounds = ({ view, host, scrollEl, cleanups, markUserEdit, 
       if (handle.dataset.show !== 'true' || handle.offsetParent === null) {
         setTranslate(handle, 0, 0)
         if (group) {
-          group.classList.remove('hm-table-menu-below')
+          if (group.classList.contains('hm-table-menu-below')) group.classList.remove('hm-table-menu-below')
           setTranslate(group, 0, 0)
         }
         return
@@ -802,12 +803,12 @@ const mountTableHandleBounds = ({ view, host, scrollEl, cleanups, markUserEdit, 
         finished.table.closest('.milkdown-table-block')?.classList.remove('hm-table-resizing')
         finished.table.dataset.hmColumnPreview = ''
         removeResizeGuide(finished)
-        // The layout binding intercepts this boundary press before the editor's
-        // normal pointer-intent listener sees it. `persistColumnWidth` invokes
-        // markUserEdit only after it has built a real docChanged transaction,
-        // but still before dispatch, so a no-op hold cannot leave false dirty
-        // state and a real resize is captured by SourceSyncTransactionJournal.
-        persistColumnWidth(view, finished.resize, finished.currentWidth, markUserEdit)
+        // Activating the preview alone (or dragging back to the start) must
+        // not turn an auto-sized table into a manually sized one. The preview
+        // colgroup is cleaned/restored by the scheduled sync even for a no-op.
+        if (finished.currentWidth !== Math.round(finished.startWidth)) {
+          persistColumnWidth(view, finished.resize, finished.currentWidth, markUserEdit)
+        }
         requestAnimationFrame(() => requestAnimationFrame(() => {
           schedule({ syncColumnWidths: true })
         }))
@@ -841,25 +842,11 @@ const mountTableHandleBounds = ({ view, host, scrollEl, cleanups, markUserEdit, 
     event.preventDefault()
     event.stopPropagation()
   }
-  const touchesTable = (node) => {
-    const element = node?.nodeType === 1 ? node : node?.parentElement
-    return Boolean(element && (element.closest?.('.milkdown-table-block') ||
-      element.classList?.contains('milkdown-table-block') ||
-      element.querySelector?.('.milkdown-table-block')))
-  }
   const observer = new MutationObserver((mutations) => {
-    // Column widths change only through table mutations (a table added or
-    // removed, or a change inside one) — not every keystroke in a paragraph.
-    const syncColumnWidths = tableBlocks.length > 0 && mutations.some((mutation) => (
-      mutation.attributeName === 'data-colwidth' ||
-      mutation.attributeName === 'colspan' ||
-      (mutation.type === 'childList' && (
-        touchesTable(mutation.target) ||
-        [...mutation.addedNodes, ...mutation.removedNodes].some((node) => node.nodeType === 1 && (
-          node.classList?.contains('milkdown-table-block') || node.querySelector?.('.milkdown-table-block')
-        ))
-      ))
-    ))
+    // Inspect the changed subtrees, never all descendants of a shared root.
+    // Keep general control positioning scheduled even for non-table changes:
+    // preceding content can move a table without changing its column widths.
+    const syncColumnWidths = tableBlocks.length > 0 && tableMutationsNeedColumnSync(mutations)
     if (tableControlScrollGuard) {
       const guardedWrapper = getTableWrapper(tableControlScrollGuard.tableIndex)
       if (guardedWrapper) guardedWrapper.__qtextTableScrollLeft = tableControlScrollGuard.scrollLeft

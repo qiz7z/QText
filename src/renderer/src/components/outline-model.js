@@ -92,3 +92,22 @@ export const recordFoldEntry = (headings, collapsedIndices, previous = null) => 
 
 export const expandAllEntry = () => ({ collapsed: new Set(), known: new Set(), rest: 'expanded' })
 export const collapseAllEntry = () => ({ collapsed: new Set(), known: new Set(), rest: 'collapsed' })
+
+// Visibility and the displayed active ancestor depend only on structure and
+// folds, not the current scroll position. One stack pass replaces a backward
+// walk through every preceding sibling for every row on every scroll update.
+export const outlineVisibility = (headings, collapsed) => {
+  const visible = new Array(headings.length)
+  const displayIndices = new Array(headings.length)
+  const stack = []
+  for (let index = 0; index < headings.length; index++) {
+    const level = headings[index].level
+    while (stack.length && stack[stack.length - 1].level >= level) stack.pop()
+    const parent = stack[stack.length - 1]
+    const hiddenBy = !parent ? -1 : parent.hiddenBy >= 0 ? parent.hiddenBy : collapsed.has(parent.index) ? parent.index : -1
+    visible[index] = hiddenBy < 0
+    displayIndices[index] = hiddenBy < 0 ? index : hiddenBy
+    stack.push({ level, index, hiddenBy })
+  }
+  return { visible, displayIndices }
+}

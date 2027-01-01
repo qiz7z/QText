@@ -50,6 +50,9 @@ const checkChrome = async (width) => {
     const box = s => find(s).getBoundingClientRect()
     const controls = document.querySelectorAll('.activity-bar button, .pane-left-resizer, .tree-row.active, .sidebar-head button, .topbar > button, .win-ctrl, .gtk-ctrl, .status-right .status-btn')
     const bar = box('.topbar')
+    const paper = box('.pane-center')
+    const footer = box('.statusbar')
+    const rail = find('.pane-left > :is(.sidebar-panes, .sidebar, .outline, .gsearch)')?.getBoundingClientRect()
     const nav = ['.activity-collapse', '.activity-files', '.activity-outline', '.activity-search', '.activity-settings'].map(s => {
       const n = find(s)
       const r = box(s)
@@ -62,8 +65,9 @@ const checkChrome = async (width) => {
       return r.left < 0 || r.right > innerWidth + 0.5 || !n.contains(document.elementFromPoint(r.left + r.width/2, r.top + r.height/2))
     }).map(n => [n.className, n.title, n.getBoundingClientRect().x])
     return {
-      blocked, side: box('.pane-left').width, top: box('.topbar').left, status: box('.statusbar').left,
-      center: box('.pane-center').left, nav, viewport: innerWidth, barWidth: bar.width,
+      blocked, side: box('.pane-left').width, top: bar.left, nav, viewport: innerWidth, barWidth: bar.width,
+      paper: paper.toJSON(), footer: footer.toJSON(), rail: rail?.toJSON(),
+      editorBottom: box('.editor-area').bottom, gutter: innerHeight - paper.bottom,
       homeRight: box('.activity-home').right, tabsLeft: box('.tabs-scroll').left,
       tabsRight: box('.tabs-scroll').right, newRight: box('.tab-new').right,
       spacerRight: box('.topbar-spacer').right,
@@ -75,7 +79,16 @@ const checkChrome = async (width) => {
   })()`)
   const details = JSON.stringify(state)
   assert.deepEqual(state.blocked, [], details)
-  for (const key of ['side', 'status', 'center']) assert.ok(Math.abs(state[key] - width) < 1, details)
+  const { paper, footer, rail, gutter } = state
+  assert.ok(Math.abs(state.side - width) < 1, details)
+  assert.ok(gutter > 0 && Math.abs(state.viewport - paper.right - gutter) < 1, details)
+  assert.ok(Math.abs(paper.left - (width || gutter)) < 1, details)
+  if (width) {
+    assert.ok(Math.abs(rail.left - gutter) < 1 && Math.abs(paper.left - rail.right - gutter) < 1, details)
+    assert.equal(rail.bottom, paper.bottom, details)
+  }
+  for (const edge of ['left', 'right', 'bottom']) assert.equal(footer[edge], paper[edge], details)
+  assert.equal(state.editorBottom, footer.top, details)
   assert.equal(state.top, 0, details)
   assert.equal(state.barWidth, state.viewport, details)
   assert.equal(state.toggle, String(width > 0), details)
@@ -104,6 +117,10 @@ try {
   await resize(720)
   const narrow = await checkChrome(288)
   assert.equal(narrow.theme, 1)
+  await interact('.hm-stats .status-btn')
+  await wait(`document.querySelector('.hm-stats-pop [data-stat="chars"]')`, 'character counts')
+  await interact('.hm-stats-pop [data-stat="chars"]')
+  await interact('.hm-stats .status-btn')
   await interact('.status-btn:has(.theme-swatch)')
   await wait(`document.querySelectorAll('.theme-menu .block-menu-item .theme-swatch').length === 7`, 'seven built-in themes')
   await interact('.theme-menu .block-menu-item.active')
@@ -114,8 +131,10 @@ try {
   await checkChrome(288)
   await interact('.activity-outline')
   await wait(`document.querySelector('.outline-item')`, 'outline from title bar')
+  await checkChrome(288)
   await interact('.activity-search')
   await wait(`document.querySelector('.gsearch-input')`, 'search from title bar')
+  await checkChrome(288)
   await interact('.activity-search')
   await checkChrome(0)
   await interact('.activity-files')

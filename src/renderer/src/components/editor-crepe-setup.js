@@ -1,3 +1,4 @@
+import { attentionCompatibleRootHandler } from '../lib/remark-attention-compat.js'
 import { iconMarkup } from './icons.jsx'
 import { toggleUnderline } from './editor-html-span-commands.js'
 import { keymap } from '@milkdown/prose/keymap'
@@ -69,7 +70,7 @@ import { createHtmlSpanPartPlugin, htmlSpanFeatures, htmlSpanStringifyHandler } 
 import { createSubSupFeatures, subscriptStringifyHandler, superscriptStringifyHandler } from './editor-subsup.js'
 import { createReviewDecorationPlugin } from './editor-review.js'
 import { normalizeWebPasteHtml } from './editor-web-paste.js'
-import { imageBlockMarkdownSchema, remarkImageBlockWithPosition } from './editor-image-markdown.js'
+import { imageBlockMarkdownSchema, inlineImageMarkdownSchema, remarkImageBlockWithPosition } from './editor-image-markdown.js'
 import { createImageResizeSyncPlugin } from './editor-image-resize.js'
 import { remarkStripLeadingSpaceSentinel } from '../lib/markdown-leading-space.js'
 import remarkCjkFriendly from 'remark-cjk-friendly'
@@ -373,6 +374,7 @@ export function createConfiguredCrepe({
       ...opts,
       handlers: {
         ...(opts?.handlers || {}),
+        root: attentionCompatibleRootHandler,
         text: safeTrailingWhitespaceTextHandler,
         strong: strongStringifyHandler,
         emphasis: emphasisStringifyHandler,
@@ -517,6 +519,7 @@ export function createConfiguredCrepe({
   })
   crepe.editor.use(keepTrailingCellBreak(tableCellSchema))
   crepe.editor.use(keepTrailingCellBreak(tableHeaderSchema))
+  crepe.editor.use(inlineImageMarkdownSchema)
   crepe.editor.use(imageBlockMarkdownSchema)
   crepe.editor.use(subSup.parse)
   crepe.editor.use(highlightFeatures)

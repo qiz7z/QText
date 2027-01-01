@@ -139,6 +139,10 @@ const windows = createWindowManager({
   trace: (step, extra) => traceKind('window', step, extra),
   backgroundTestMode,
   onSessionEnd: () => updater.markSessionEnding(),
+  onQuitCancelled: () => {
+    isQuitting = false
+    updater.cancelPendingInstall()
+  },
   onLastSecondaryClosed: () => {
     if (mainParked && !isQuitting) mainWindow?.close()
   },
@@ -638,8 +642,7 @@ function createWindow() {
       return
     }
     e.preventDefault()
-    // Closing to the tray keeps the app (and every open tab) alive, so the
-    // renderer only has to flush pending edits — no unsaved-changes confirm.
+    // The renderer offers to save before hiding, without discarding the tabs.
     const toTray = closeToTray && !isQuitting
     if (toTray || !windows.hasSecondaries()) {
       sendToRenderer('app-close-request', { closeToTray: toTray, scope: 'app', extraDirty: 0 })
@@ -655,8 +658,9 @@ function createWindow() {
     // first (they flush and report their unsaved count); the main renderer's
     // one confirm then counts every window's unsaved documents.
     if (windows.isPreparingQuit()) return
-    windows.prepareQuit().then(({ dirty }) => {
-      sendToRenderer('app-close-request', { closeToTray: false, scope: 'app', extraDirty: dirty })
+    windows.prepareQuit().then((result) => {
+      if (!result.ok || !isQuitting) return
+      sendToRenderer('app-close-request', { closeToTray: false, scope: 'app', extraDirty: result.dirty, documents: result.documents, quitToken: result.token })
     })
   })
 
@@ -1387,7 +1391,12 @@ trustedIpcMain.on('storage:flush', () => {
   try { session.defaultSession.flushStorageData() } catch { /* best effort */ }
 })
 
-trustedIpcMain.on('app:confirm-close', (event, scope) => {
+trustedIpcMain.handle('app:save-quit-windows', (event, token) => {
+  if (windows.entryOf(event)?.role !== 'main' || !isQuitting) return { ok: false }
+  return windows.saveQuitWindows(token)
+})
+
+trustedIpcMain.on('app:confirm-close', async (event, scope, approval) => {
   const entry = windows.entryOf(event)
   // A secondary window's own close confirm: only that window closes.
   if (entry?.role === 'secondary') {
@@ -1398,6 +1407,11 @@ trustedIpcMain.on('app:confirm-close', (event, scope) => {
   if (!entry || entry.role === 'settings') return
   const multiWindow = windows.hasSecondaries()
   traceQuit('renderer-confirmed', { isQuitting, closeToTray, ...(multiWindow ? { secondaries: true } : {}) })
+  // A hide-only answer must never authorize a quit that overtook it.
+  if (scope === 'tray' && (isQuitting || !closeToTray)) {
+    mainWindow.close()
+    return
+  }
   if (scope === 'window' && multiWindow && isQuitting) {
     // Quit overtook a window-only prompt: its reply cannot authorize closing
     // any other window. Run the aggregated quit check instead.
@@ -1411,6 +1425,15 @@ trustedIpcMain.on('app:confirm-close', (event, scope) => {
     return
   }
   if (isQuitting) {
+    if (windows.hasSecondaries() || approval?.token) {
+      const verified = await windows.verifyQuit(approval?.token, approval?.saved === true)
+      if (!verified || !isQuitting) {
+        windows.cancelQuit()
+        isQuitting = false
+        sendToRenderer('app-quit-cancelled', {})
+        return
+      }
+    }
     allowClose = true
     windows.allowAllToClose()
     app.quit()
@@ -1450,6 +1473,10 @@ trustedIpcMain.handle('app:show-for-confirm', (event) => {
 // (e.g. the macOS traffic light) isn't mistaken for a quit.
 trustedIpcMain.on('app:cancel-close', (event) => {
   const entry = windows.entryOf(event)
+  if (windows.isPreparingQuit() && entry && entry.role !== 'settings') {
+    windows.cancelQuit()
+    return
+  }
   // A secondary window kept open: nothing app-wide changes.
   if (entry?.role === 'secondary') {
     windows.cancelSecondaryClose(entry)

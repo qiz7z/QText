@@ -255,6 +255,15 @@ const pairableBlocks = (doc) => {
   return unpairable ? null : kept
 }
 
+// An id is editor navigation metadata, not Markdown meaning. Prove that
+// EVERYTHING else is identical (including inline atoms and their marks) before
+// skipping projection, just as the existing node.eq fast path does. Do not use
+// textContent here: links, images, formulas and heading levels must still differ.
+const sameHeadingExceptId = (left, right) => left.type === right.type && left.type.name === 'heading' &&
+  left.content.eq(right.content) && left.marks.length === right.marks.length &&
+  left.marks.every((mark, index) => mark.eq(right.marks[index])) &&
+  [...new Set([...Object.keys(left.attrs), ...Object.keys(right.attrs)])].every(key => key === 'id' || left.attrs[key] === right.attrs[key])
+
 export const areDocumentsEquivalentByProjection = (parsed, expected) => {
   // Fast: the same blocks pair up and each pair is identical or projects
   // the same; only blocks that differ are projected.
@@ -263,7 +272,7 @@ export const areDocumentsEquivalentByProjection = (parsed, expected) => {
   if (a && b && a.length === b.length) {
     let same = true
     for (let index = 0; same && index < a.length; index += 1) {
-      if (a[index] === b[index] || a[index].eq(b[index])) continue
+      if (a[index] === b[index] || a[index].eq(b[index]) || sameHeadingExceptId(a[index], b[index])) continue
       const left = projectBlock(a[index])
       const right = projectBlock(b[index])
       same = left.ok && right.ok && JSON.stringify(left.json) === JSON.stringify(right.json)

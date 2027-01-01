@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
+import { enableHiddenFrames, launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
 import { pressKey, typeTextLikeUser } from './lib/human-input.mjs'
 
@@ -47,6 +47,7 @@ const setFindQuery = (query) => app.evaluate(`(() => {
 })()`)
 let failed = false
 try {
+  await enableHiddenFrames(app)
   await waitFor(() => app.evaluate(`(${editor})?.textContent.includes('第79段')`), 'document did not open')
   await sleep(1000)
   // Open the find bar (Cmd/Ctrl+F is a menu accelerator, so use the same

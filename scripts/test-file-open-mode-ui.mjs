@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { stopBuiltElectron } from './lib/electron-test-app.mjs'
+import { enableHiddenFrames, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { connectCdp, sleep } from './lib/cdp.mjs'
 import { launchWindows, pm, pageTargets, secondaryCount, waitFor, secondaryWith, titles, activeTitle, ready, confirmStub } from './lib/multi-window.mjs'
 import { typeTextLikeUser } from './lib/human-input.mjs'
@@ -15,6 +15,7 @@ for (const name of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']) await writeFile(fil
 let app
 const launch = async (...paths) => {
   app = await launchWindows(profile, paths, { settingsWindow: true })
+  await enableHiddenFrames(app)
   await ready(app)
 }
 const openInside = (path, cdp = app) => cdp.evaluate(`window.dispatchEvent(new CustomEvent('hm:open-document', { detail: { path: ${JSON.stringify(path)} } }))`)
@@ -100,7 +101,7 @@ try {
   await waitFor(() => app.evaluate(`!!document.querySelector('.tab.active .tab-close.dirty')`), 'edited document')
   await confirmStub(app, false)
   await app.evaluate(`window.api.windowClose()`)
-  await waitFor(() => app.evaluate(`window.__confirms.length === 1`), 'cancel close')
+  await waitFor(() => app.evaluate(`window.__confirms.length === 1 && !document.querySelector('.hm-close-prompt')`), 'cancel close')
   assert.equal((await titles(app)).length, 4)
   await confirmStub(app, true)
   await app.evaluate(`window.api.windowClose()`)

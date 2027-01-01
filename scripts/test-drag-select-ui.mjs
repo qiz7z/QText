@@ -16,9 +16,10 @@ import { existsSync } from 'node:fs'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
+import { enableHiddenFrames, launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
-import { MOD_MODIFIER, pressKey } from './lib/human-input.mjs'
+import { interceptNativeDrag } from './lib/native-drag.mjs'
+import { MOD_MODIFIER, pressKey, typeTextLikeUser } from './lib/human-input.mjs'
 
 const root = await mkdtemp(join(tmpdir(), 'qtext-drag-select-'))
 const CODE = '```shell\nperf stat -e cycles\n\nelapsed 1.003 s\n```'
@@ -64,6 +65,7 @@ const until = async (fn, label) => { for (let i = 0; i < 120; i += 1) { const va
 const open = async (path, height) => {
   if (app) await stopBuiltElectron(app)
   app = await launchBuiltElectron({ profileDir: await mkdtemp(join(root, 'profile-')), port, appArgs: [path, '--qtext-input-trace'] })
+  await enableHiddenFrames(app)
   send = app.send
   ev = app.evaluate
   await send('Emulation.setFocusEmulationEnabled', { enabled: true })
@@ -112,31 +114,40 @@ const state = () => ev(`(() => {
   })
   return { kind: selection.constructor.name.replace(/\\d+\$/, ''), blocks: found.join(' ').replace(/(段) +$/, '$1'), tint: [...view.dom.querySelectorAll('.hm-in-range')].map((n) => n.className.match(/milkdown-(\\w+)-block/)[1]).join(' '), focus: view.hasFocus(), dom: !getSelection().isCollapsed, text: String(getSelection()), from, to, before: selection.$from.parent.textContent.slice(0, selection.$from.parentOffset), rest: selection.$to.parent.textContent.slice(selection.$to.parentOffset) }
 })()`)
-const drag = async (from, to, { clicks = 1, through = [], hold = 0, wait = 0 } = {}) => {
-  const path = [await at(from)]
-  for (const place of [...through, to]) path.push(await at(place))
-  await mouse('mouseMoved', path[0], { button: 'none', buttons: 0 })
-  for (let i = 1; i <= clicks; i += 1) {
-    await mouse('mousePressed', path[0], { clickCount: i })
-    if (i < clicks) await mouse('mouseReleased', path[0], { clickCount: i })
+const drag = async (from, to, { clicks = 1, through = [], hold = 0, wait = 0, native = false } = {}) => {
+  const interception = native ? await interceptNativeDrag(app) : null
+  try {
+    const path = [await at(from)]
+    for (const place of [...through, to]) path.push(await at(place))
+    await mouse('mouseMoved', path[0], { button: 'none', buttons: 0 })
+    for (let i = 1; i <= clicks; i += 1) {
+      await mouse('mousePressed', path[0], { clickCount: i })
+      if (i < clicks) await mouse('mouseReleased', path[0], { clickCount: i })
+    }
+    await sleep(wait)
+    if (hold) { await sleep(hold); await mouse('mouseMoved', [path[0][0] + 4, path[0][1]]); await sleep(60) }
+    for (let leg = 1; leg < path.length; leg += 1) {
+      const [a, b] = [path[leg - 1], path[leg]]
+      for (let i = 1; i <= 10; i += 1) { await mouse('mouseMoved', [a[0] + (b[0] - a[0]) * i / 10, a[1] + (b[1] - a[1]) * i / 10], { clickCount: clicks }); await sleep(16) }
+      await sleep(40)
+    }
+    if (interception) {
+      const [x, y] = path.at(-1)
+      await interception.dropAt({ x, y })
+    }
+    const during = await state()
+    await mouse('mouseReleased', path.at(-1), { clickCount: clicks })
+    await sleep(160)
+    return { during, after: await state() }
+  } finally {
+    await interception?.dispose()
   }
-  await sleep(wait)
-  if (hold) { await sleep(hold); await mouse('mouseMoved', [path[0][0] + 4, path[0][1]]); await sleep(60) }
-  for (let leg = 1; leg < path.length; leg += 1) {
-    const [a, b] = [path[leg - 1], path[leg]]
-    for (let i = 1; i <= 10; i += 1) { await mouse('mouseMoved', [a[0] + (b[0] - a[0]) * i / 10, a[1] + (b[1] - a[1]) * i / 10], { clickCount: clicks }); await sleep(16) }
-    await sleep(40)
-  }
-  const during = await state()
-  await mouse('mouseReleased', path.at(-1), { clickCount: clicks })
-  await sleep(160)
-  return { during, after: await state() }
 }
 const key = async (name, code = name, modifiers = 0) => { await pressKey(send, { key: name, code, modifiers }); await sleep(90) }
 // As a key press would: a slow (covered) window draws one frame a second, and
 // after such a drag the browser no longer takes a script's cut for the user's.
 const command = async (name) => { const { result } = await send('Runtime.evaluate', { expression: `document.execCommand('${name}')`, userGesture: true }); assert.notEqual(result?.value ?? result?.result?.value, false, `${name} is available`) }
-const type = async (text) => { for (const char of text) { await send('Input.dispatchKeyEvent', { type: 'keyDown', key: char, text: char }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: char }); await sleep(12) } await sleep(60) }
+const type = async (text) => { await typeTextLikeUser(send, text, { delayMs: 12, keyEvents: true }); await sleep(60) }
 const ime = async (keys, commit) => {
   await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Process', code: 'KeyZ', windowsVirtualKeyCode: 229, nativeVirtualKeyCode: 229 })
   for (let i = 1; i <= keys.length; i += 1) { await send('Input.imeSetComposition', { text: keys.slice(0, i), selectionStart: i, selectionEnd: i }); await sleep(60) }
@@ -272,7 +283,7 @@ try {
     await away()
   }
   // The picture moves: no second copy of its file.
-  await drag('image', '"上面一段+2,20')
+  await drag('image', '"上面一段+2,20', { native: true })
   await sleep(300)
   assert.ok((await markdown()).startsWith(tidy(`![图](p.svg)\n\n${head}`)), 'a dragged picture moves')
   assert.equal((await markdown()).split('p.svg').length, 2)
@@ -281,7 +292,7 @@ try {
   await away()
   // The selection, dragged by its text (macOS drags text after a short hold).
   await drag('"中间一段+66,12', 'code')
-  await drag('"中间一段+6,12', '"结尾一段+300,12', { hold: 300 })
+  await drag('"中间一段+6,12', '"结尾一段+300,12', { hold: 300, native: true })
   await sleep(300)
   const moved = await markdown()
   assert.ok(moved.startsWith(`${head}\n\n`) && moved.indexOf('perf stat') > moved.indexOf('x^2') && moved.indexOf('cycles | 11') > moved.indexOf('perf stat') && moved.split('perf stat').length === 2, `the blocks moved below: ${moved}`)

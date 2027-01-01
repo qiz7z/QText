@@ -123,11 +123,19 @@ export function useTextStats({ tab, access, sourceMode, syntax, docVersion }) {
       if (active?.closest?.('.statusbar')) return
       turn += 1
       clearTimeout(late)
+      const api = access.editorApis.current[id]
+      // Even Selection.rangeCount can flush style/layout in Chromium. The
+      // editor's model already knows when there is only a caret; reject that
+      // and foreign text fields before consulting any DOM selection/geometry.
+      if (/^(?:INPUT|TEXTAREA)$/.test(active?.tagName || '') || api?.getView?.()?.state.selection.empty) {
+        show(null)
+        return
+      }
       const host = access.editorHosts.current[id]
       const highlighted = window.getSelection()
-      const inHost = host?.offsetParent && highlighted?.rangeCount && !highlighted.isCollapsed &&
-        host.contains(highlighted.anchorNode) && !/^(?:INPUT|TEXTAREA)$/.test(active?.tagName || '')
-      show(inHost ? access.editorApis.current[id]?.getSelectionCounts?.() : null)
+      const inHost = highlighted?.rangeCount && !highlighted.isCollapsed &&
+        host?.contains(highlighted.anchorNode) && host.offsetParent
+      show(inHost ? api?.getSelectionCounts?.() : null)
     }
     // After the editor's own selectionchange handler, once a frame; a hidden
     // or occluded window gets few frames, so a timer stands by.

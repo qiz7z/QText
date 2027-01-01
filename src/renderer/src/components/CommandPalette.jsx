@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './icons.jsx'
 import { useI18n } from '../i18n.jsx'
+import { isImeKeyEvent } from '../lib/ime-key-event.js'
 
 function score(query, text) {
   if (!query) return 1
@@ -77,6 +78,7 @@ export default function CommandPalette({ open, onClose, commands, files, onOpenF
               setSel(0)
             }}
             onKeyDown={(e) => {
+              if (isImeKeyEvent(e)) return
               if (e.key === 'ArrowDown') {
                 e.preventDefault()
                 setSel((s) => Math.min(items.length - 1, s + 1))

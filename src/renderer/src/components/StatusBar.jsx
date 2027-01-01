@@ -354,9 +354,7 @@ function MobileShare({ hasPath, onShare, onExportPdf, onExportHtml, onNeedsSave 
 
 export default function StatusBar({
   tab,
-  // Text counts (hooks/useTextStats.js): the document of the focused pane, the
-  // refs its editor is reached through, and what makes it count again.
-  statsTab = tab,
+  split,
   statsAccess,
   statsVersion,
   markdownSyntax,
@@ -404,10 +402,9 @@ export default function StatusBar({
   barHidden = false
 }) {
   const { t } = useI18n()
-  // Counted for the pane that has the focus; in a two-document split that can
-  // be the right one (its selection must not replace the left one's numbers).
+  // Path, dirty indicator and counts all describe the same focused document.
   const { total: s, selection } = useTextStats({
-    tab: statsTab, access: statsAccess, sourceMode, syntax: markdownSyntax, docVersion: statsVersion
+    tab, access: statsAccess, sourceMode, syntax: markdownSyntax, docVersion: statsVersion
   })
   const dirty = isTabDirty(tab)
   // Phones: the bar is about the open document (counts, share, more); Home
@@ -500,7 +497,7 @@ export default function StatusBar({
             <button
               className="status-btn"
               onClick={onToggleSource}
-              title={labelWithShortcut(t('tip.toggleSource'), 'view.toggleSource', effectiveKeybindings)}
+              title={labelWithShortcut(t(split ? 'tip.toggleSourceLeft' : 'tip.toggleSource'), 'view.toggleSource', effectiveKeybindings)}
             >
               <Icon name="code" size={14} /> <span className="status-compact-label">{sourceMode ? t('status.source') : t('status.rich')}</span>
             </button>

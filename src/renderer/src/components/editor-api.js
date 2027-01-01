@@ -38,6 +38,7 @@ export function createEditorApi({
   canonicalForSource,
   setBlock,
   markUserEdit,
+  onRichEditPending,
   onStructureChange,
   isDestroyed,
   getT,
@@ -147,6 +148,18 @@ export function createEditorApi({
     }
     if (result.ok) markUserEdit?.()
     return result.ok
+  }
+
+  // Commands outside the editable DOM have no beforeinput/input intent.
+  // Use this boundary for their real edits without manufacturing DOM events
+  // or requiring editor focus just to make a transaction persist.
+  const dispatchUserTransaction = (transaction) => {
+    const view = viewRef.current
+    if (isDestroyed?.() || !view?.editable || !transaction?.docChanged) return false
+    markUserEdit?.()
+    view.dispatch(transaction)
+    onRichEditPending?.()
+    return true
   }
 
   const replaceMarkdown = (md) => {
@@ -384,6 +397,7 @@ export function createEditorApi({
     toggleHighlight,
     applyTextFormat,
     applyReviewMarkup,
+    dispatchUserTransaction,
     replaceMarkdown,
     flushMarkdown,
     flushMarkdownSettled,

@@ -146,6 +146,7 @@ const withMarker = (handle, option) => {
       state.options[option] = saved
     }
   }
+  wrapped.qtextCjkAttention = true
   wrapped.peek = (node, _parent, state) => node?.marker || state.options[option] || '*'
   return wrapped
 }
@@ -171,6 +172,7 @@ export const deleteStringifyHandler = (node, parent, state, info) => {
   }
 }
 deleteStringifyHandler.peek = () => '~'
+deleteStringifyHandler.qtextCjkAttention = true
 
 // GFM task items in an ordered list written with `)`: the upstream handler
 // (mdast-util-gfm-task-list-item 2.0.0) inserts the checkbox only after

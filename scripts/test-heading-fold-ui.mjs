@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
+import { enableHiddenFrames, launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
 import { pressKey, typeTextLikeUser } from './lib/human-input.mjs'
 
@@ -77,15 +77,18 @@ const rectOf = (expression) => app.evaluate(`(() => {
   const r = node.getBoundingClientRect()
   return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }
 })()`)
-const textRect = (expression) => app.evaluate(`(() => {
+const textRect = async (expression) => {
+  await app.evaluate(`(${expression})?.scrollIntoView({ block: 'center' })`)
+  await sleep(200)
+  return app.evaluate(`(() => {
   const node = ${expression}
   if (!node) return null
-  node.scrollIntoView({ block: 'center' })
   const range = document.createRange()
   range.selectNodeContents(node)
-  const r = [...range.getClientRects()].pop()
+  const r = range.getClientRects()[0]
   return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, y: r.top + r.height / 2 }
 })()`)
+}
 // Which body blocks are on screen (display != none).
 const shownBlocks = () => app.evaluate(`[...(${editor}).children]
   .filter(n => n.getClientRects().length)
@@ -93,7 +96,7 @@ const shownBlocks = () => app.evaluate(`[...(${editor}).children]
   .join('|')`)
 const toggles = () => app.evaluate(`[...document.querySelectorAll('.hm-fold-toggle')].map(b => {
   const r = b.getBoundingClientRect()
-  return { pos: b.dataset.pos, folded: b.dataset.folded === 'true', x: r.left + r.width / 2, y: r.top + r.height / 2, left: r.left, top: r.top, h: r.height }
+  return { pos: b.dataset.pos, folded: b.dataset.folded === 'true', x: r.left + r.width / 2, y: r.top + r.height / 2, left: r.left, right: r.right, top: r.top, h: r.height }
 })`)
 // The toggles are drawn in the next animation frame (rare in a hidden
 // window, e.g. over ssh on Windows): wait for them.
@@ -107,6 +110,9 @@ const selectionHidden = () => app.evaluate(`(() => {
 const hoverToggle = async (heading) => {
   const r = await textRect(block(heading.tag, heading.text))
   assert.ok(r, `heading ${heading.text} missing`)
+  // Scroll can put a different block under an unchanged native pointer.
+  // Actually move across the heading instead of relying on a same-point event.
+  await mouse('mouseMoved', { x: r.left + 40, y: r.y + 20 })
   await mouse('mouseMoved', { x: r.left + 4, y: r.y })
   await sleep(150)
   return waitFor(async () => {
@@ -133,16 +139,17 @@ const H1 = { tag: 'h2', text: '第一节' }
 const ALL = '文档|引言段|第一节|一节正文|小节A|A正文|code|table|小节B|B正文|第二节|二节正文|尾段'
 
 try {
+  await enableHiddenFrames(app)
   await waitFor(async () => (await text()).includes('尾段'), 'document did not open')
   await sleep(800)
   const baseline = await text()
   assert.equal(await shownBlocks(), ALL)
 
-  // 1. Hovering a heading shows its toggle right after the text, on its line.
+  // 1. Hovering a heading shows its toggle to the left of the text.
   const hTitle = await textRect(block('h2', '第一节'))
   const toggle = await hoverToggle(H1)
   assert.equal(toggle.folded, false)
-  assert.ok(toggle.left >= hTitle.right && toggle.left < hTitle.right + 24, `toggle not after the text: ${JSON.stringify({ toggle, hTitle })}`)
+  assert.ok(toggle.right <= hTitle.left + 1 && toggle.right >= hTitle.left - 2, `toggle not before the text: ${JSON.stringify({ toggle, hTitle })}`)
   // Moving away hides it; a heading with nothing under it (none here) and
   // body text never get one.
   const body = await textRect(block('p', '引言段'))
@@ -153,6 +160,8 @@ try {
   await click({ x: (await hoverToggle(H1)).x, y: toggle.y })
   await waitFor(async () => (await shownBlocks()) === '文档|引言段|第一节|第二节|二节正文|尾段', `fold hid the wrong blocks: ${await shownBlocks()}`)
   const folded = await waitFor(async () => (await toggles()).find((b) => b.folded), 'folded heading shows no toggle')
+  const foldedTitle = await textRect(block('h2', '第一节'))
+  assert.ok(folded.right <= foldedTitle.left + 1 && folded.left >= 0, JSON.stringify({ folded, foldedTitle, hTitle }))
   assert.equal(await dirty(), false, 'folding made the document dirty')
   assert.equal(await text(), baseline, 'folding changed the document')
   // The folded toggle stays when the pointer leaves.
@@ -209,15 +218,28 @@ try {
     await app.evaluate("document.querySelector('.outline-head-btn').click()")
   }
   await waitFor(() => app.evaluate("[...document.querySelectorAll('.outline-item')].some(n => n.textContent.includes('小节B'))"), 'outline does not list headings inside the fold')
+  const scrollStyle = () => app.evaluate(`(() => {
+    const style = (${editor}).closest('.editor-scroll').style
+    return [style.overflowAnchor, style.scrollBehavior]
+  })()`)
+  const beforeJumpStyle = await scrollStyle()
   await app.evaluate("[...document.querySelectorAll('.outline-item')].find(n => n.textContent.includes('小节B')).click()")
   await waitFor(async () => (await shownBlocks()) === ALL, 'outline jump did not open the folded section')
   // The jump scroll is animated per frame (slow in a hidden window): wait.
   const onScreen = async () => {
     const target = await rectOf(block('h3', '小节B'))
-    const viewport = await app.evaluate('innerHeight')
-    return target.h > 0 && target.top > 0 && target.bottom < viewport ? true : null
+    const viewport = await rectOf(`(${editor}).closest('.editor-scroll')`)
+    return target.h > 0 && target.top >= viewport.top && target.bottom <= viewport.bottom ? true : null
   }
   await waitFor(onScreen, `outline jump target not on screen: ${JSON.stringify({ target: await rectOf(block('h3', '小节B')), viewport: await app.evaluate('innerHeight') })}`)
+
+  // First entering the viewport is NOT the end of the animated jump. The next
+  // step uses programmatic scrollIntoView (not a user's wheel/pointer event),
+  // so wait for the jump to release its temporary scroll styles before moving
+  // another heading. Otherwise it scrolls back and the hover uses offscreen
+  // coordinates. This also verifies successful-jump cleanup without a sleep.
+  await waitFor(async () => JSON.stringify(await scrollStyle()) === JSON.stringify(beforeJumpStyle), 'outline jump did not release scroll styles')
+  assert.ok(await onScreen(), 'outline target moved out of view after settling')
 
   // 9. Source mode and back keeps the folds and the bytes.
   await click({ x: (await hoverToggle(H1)).x, y: (await hoverToggle(H1)).y })

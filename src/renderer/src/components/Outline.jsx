@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { useOutlineAutoFollow } from '../hooks/useOutlineAutoFollow.js'
 import { useI18n } from '../i18n.jsx'
 import { Icon } from './icons.jsx'
-import { headingHasChildren, recordFoldEntry, resolveCollapsedHeadings } from './outline-model.js'
+import { headingHasChildren, outlineVisibility, recordFoldEntry, resolveCollapsedHeadings } from './outline-model.js'
 import { haveSameHeadingParent } from '../outline-reorder.js'
 
 // Outline panel. The heading list comes from the parent (App), which reads the
@@ -23,7 +24,6 @@ export default function Outline({
   const activeRef = useRef(null) // the visible row that represents activeIndex
   const panelRef = useRef(null) // the scroll container (.outline-list)
   const endpadRef = useRef(null) // trailing spacer so the last row can center
-  const lastScrolledRef = useRef(-1) // dedupe — only act on a real active change
   const draggingIndexRef = useRef(-1)
 
   // Fold memory entry for this document (#122). App owns it per tab
@@ -52,37 +52,10 @@ export default function Outline({
     return headingHasChildren(headings, i)
   }
 
-  // A heading is visible if none of its ancestors are collapsed.
-  // Walk backwards; when we find a heading with a smaller level it's a direct
-  // ancestor — check it, then lower the threshold so only *its* ancestors
-  // (even smaller level) are checked next. Siblings at the same or deeper
-  // level are skipped.
-  const isVisible = (i) => {
-    let lvl = headings[i].level
-    for (let j = i - 1; j >= 0; j--) {
-      if (headings[j].level < lvl) {
-        if (collapsed.has(j)) return false
-        lvl = headings[j].level
-      }
-    }
-    return true
-  }
-
-  // If the active heading is hidden inside a collapsed branch, highlight the
-  // visible collapsed ancestor instead. The outermost collapsed ancestor is the
-  // row the user can actually see.
-  const collapsedAncestorOf = (i) => {
-    if (i < 0 || i >= headings.length) return -1
-    let result = -1
-    let lvl = headings[i].level
-    for (let j = i - 1; j >= 0; j--) {
-      if (headings[j].level < lvl) {
-        if (collapsed.has(j)) result = j
-        lvl = headings[j].level
-      }
-    }
-    return result
-  }
+  // Cached across scrollspy's active-index updates. Structure/fold changes
+  // rebuild in one linear pass, rather than rescanning preceding siblings
+  // separately for each row on every render.
+  const visibility = useMemo(() => outlineVisibility(headings, collapsed), [headings, collapsed])
 
   const toggle = (i) => {
     const next = new Set(collapsed)
@@ -102,50 +75,13 @@ export default function Outline({
 
   const activeDisplayIndex =
     activeIndex >= 0 && activeIndex < headings.length
-      ? (isVisible(activeIndex) ? activeIndex : collapsedAncestorOf(activeIndex))
+      ? visibility.displayIndices[activeIndex]
       : -1
 
-  // Soft-center the visible active row. As long as it sits in the middle of the
-  // panel we leave the scroll alone (no jitter when it's already comfortable);
-  // but once it drifts into the top/bottom ~25% we scroll the panel so it lands
-  // centered. This replaces scrollIntoView({ block: 'nearest' }), which only
-  // nudged the row to the panel's edge — so at the ends of a long doc the
-  // highlight got pinned to the very top/bottom instead of sitting mid-panel.
-  useEffect(() => {
-    const panel = panelRef.current
-    const el = activeRef.current
-    if (activeDisplayIndex < 0 || !panel || !el || lastScrolledRef.current === activeDisplayIndex) return
-    lastScrolledRef.current = activeDisplayIndex
-    const ph = panel.clientHeight
-    if (!ph) return
-    const eRect = el.getBoundingClientRect()
-    const relTop = eRect.top - panel.getBoundingClientRect().top
-    const margin = ph * 0.25 // comfort zone = the middle 50%
-    if (relTop < margin || relTop + eRect.height > ph - margin) {
-      // Center the row (clamped; the endpad spacer below lets the last row
-      // actually reach center instead of being clamped to the panel bottom).
-      const target = panel.scrollTop + relTop + eRect.height / 2 - ph / 2
-      panel.scrollTop = Math.max(0, target)
-    }
-  }, [activeDisplayIndex])
-
-  // Size a trailing spacer so the FINAL heading can scroll all the way up to the
-  // panel's vertical middle — without it, scrollTop clamps at the content end
-  // and the last row is stuck at the bottom. Re-fit when the panel resizes
-  // (window / sidebar drag) or the list length changes. The spacer is a child
-  // element, so sizing it never changes the panel's own clientHeight (no loop).
-  useEffect(() => {
-    const panel = panelRef.current
-    const pad = endpadRef.current
-    if (!panel || !pad) return
-    const fit = () => {
-      pad.style.height = Math.max(0, Math.round(panel.clientHeight / 2) - 24) + 'px'
-    }
-    fit()
-    const ro = new ResizeObserver(fit)
-    ro.observe(panel)
-    return () => ro.disconnect()
-  }, [headings.length])
+  useOutlineAutoFollow({
+    panelRef, activeRef, endpadRef, activeIndex: activeDisplayIndex,
+    headings, collapsed, loading, docKey
+  })
 
   const foldable = headings.map((_, i) => i).filter(hasChildren)
   // Any folded branch → the head button expands everything (one click from
@@ -200,7 +136,7 @@ export default function Outline({
         ) : (
           <>
             {headings.map((h, i) => {
-              if (!isVisible(i)) return null
+              if (!visibility.visible[i]) return null
               const isParent = hasChildren(i)
               const isCollapsed = collapsed.has(i)
               const isActive = i === activeDisplayIndex

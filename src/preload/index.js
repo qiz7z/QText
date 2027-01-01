@@ -213,7 +213,7 @@ const api = {
 
   // app close: main asks before closing so the renderer can warn about unsaved
   // changes, then calls confirmAppClose() to proceed or cancelAppClose() to abort.
-  confirmAppClose: (scope) => ipcRenderer.send('app:confirm-close', scope),
+  confirmAppClose: (scope, approval) => ipcRenderer.send('app:confirm-close', scope, approval),
   // Bring the window forward before the unsaved-changes confirm (a modal of it).
   showForConfirm: () => ipcRenderer.invoke('app:show-for-confirm'),
   // Write localStorage to disk now (after the settings change).
@@ -270,9 +270,11 @@ const api = {
     ipcRenderer.on('sync:dirty-request', fn)
     return () => ipcRenderer.removeListener('sync:dirty-request', fn)
   },
-  // Quit with secondary windows: main asks each to flush and report its
-  // unsaved count, quitPrepared({ dirty }).
+  // Token-correlated quit participation: inspect, save, verify, or release.
+  // Replies carry the request token and session token; late replies are ignored.
   onAppQuitPrepare: on('app-quit-prepare'),
+  onAppQuitCancelled: on('app-quit-cancelled'),
+  saveQuitWindows: (token) => ipcRenderer.invoke('app:save-quit-windows', token),
   quitPrepared: (info) => ipcRenderer.send('app:quit-prepared', info),
 
   // events from main

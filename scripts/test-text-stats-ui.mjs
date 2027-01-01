@@ -7,9 +7,9 @@ import assert from 'node:assert/strict'
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
+import { enableHiddenFrames, launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
-import { pressKey } from './lib/human-input.mjs'
+import { pressKey, typeTextLikeUser } from './lib/human-input.mjs'
 import { countText, summarizeCounts } from '../src/renderer/src/lib/text-stats.js'
 
 const root = await mkdtemp(join(tmpdir(), 'qtext-text-stats-'))
@@ -42,7 +42,10 @@ const waitFor = async (check, message, attempts = 80) => {
 }
 const editor = "[...document.querySelectorAll('.ProseMirror')].find((e) => e.offsetParent)"
 const label = () => app.evaluate("document.querySelector('.hm-stats .status-btn')?.textContent.trim() || ''")
-const shows = (text, when) => waitFor(async () => (await label()) === text, async () => `${when}: "${await label()}", expected "${text}"`)
+const shows = (text, when) => waitFor(async () => (await label()) === text, async () => {
+  const selected = await app.evaluate("getSelection()?.toString() || ''")
+  return `${when}: "${await label()}", expected "${text}" (browser selection: ${JSON.stringify(selected)})`
+})
 const n = (x) => x.toLocaleString('en-US')
 const popover = async () => {
   await app.evaluate("document.querySelector('.hm-stats .status-btn').click()")
@@ -77,6 +80,7 @@ const toggleSource = async (on) => {
 }
 
 try {
+  await enableHiddenFrames(app)
   await activate('a.md')
   await waitFor(() => app.evaluate(`Boolean((${editor})?.querySelector('h1'))`), 'editor')
 
@@ -128,7 +132,7 @@ try {
   await mouse('mousePressed', await point(blockWith('结尾段'), 4), { clickCount: 1 })
   await mouse('mouseReleased', await point(blockWith('结尾段'), 4), { clickCount: 1 })
   await pressKey(app.send, { key: 'End', code: 'End' })
-  await app.send('Input.insertText', { text: '加三字' })
+  await typeTextLikeUser((...args) => app.send(...args), '加三字')
   await shows(`${n(expected.chars + 3)} 字符`, 'after typing')
   for (let i = 0; i < 3; i += 1) await pressKey(app.send, { key: 'Backspace', code: 'Backspace' })
   await shows(total, 'after deleting it')

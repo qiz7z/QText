@@ -4,6 +4,7 @@
 // in-document FindBar on that occurrence (jump logic in useGlobalSearch).
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './icons.jsx'
+import { isImeKeyEvent } from '../lib/ime-key-event.js'
 
 function Snippet({ text, ranges }) {
   const parts = []
@@ -45,6 +46,7 @@ export default function GlobalSearchPanel({ query, onQuery, results, t, onJump, 
   }
 
   const onKeyDown = (event) => {
+    if (isImeKeyEvent(event)) return
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       if (!rows.length) return
       event.preventDefault()

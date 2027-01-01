@@ -2,7 +2,7 @@
 // Starts its own hidden built app with scripts/fixtures/table-scroll.md.
 import { fileURLToPath } from 'node:url'
 import { sleep } from './lib/cdp.mjs'
-import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
+import { enableHiddenFrames, launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { typeTextLikeUser } from './lib/human-input.mjs'
 
 const fixture = process.env.TABLE_FIXTURE || fileURLToPath(new URL('./fixtures/table-scroll.md', import.meta.url))
@@ -732,6 +732,7 @@ async function verifyFloatingColumnButtonsKeepTableScroll(send, evaluate) {
   const beforeSelect = await evaluate(`(() => {
     const rich = [...document.querySelectorAll('.ProseMirror')].find((node) => node.offsetParent)
     const wrapper = rich?.querySelectorAll('.milkdown-table-block')[1]?.querySelector('.table-wrapper')
+    window.__hmFloatingOriginalWrapper = wrapper
     return {
       scrollLeft: wrapper?.scrollLeft ?? -1,
       scrollWidth: wrapper?.scrollWidth ?? -1,
@@ -788,11 +789,12 @@ async function verifyFloatingColumnButtonsKeepTableScroll(send, evaluate) {
       scrollLeft: wrapper?.scrollLeft ?? -1,
       scrollWidth: wrapper?.scrollWidth ?? -1,
       clientWidth: wrapper?.clientWidth ?? -1,
+      sameWrapper: wrapper === window.__hmFloatingOriginalWrapper,
       group: block?.querySelector('[data-role="col-drag-handle"] .button-group')?.dataset.show
     }
   })()`)
-  if (Math.abs(afterSelect.scrollLeft - beforeSelect.scrollLeft) > 2 || afterSelect.group !== 'true') {
-    throw new Error(`desktop: clicking the far-right column button reset table scroll: ${JSON.stringify({ beforeSelect, afterSelect })}`)
+  if (Math.abs(afterSelect.scrollLeft - beforeSelect.scrollLeft) > 2 || afterSelect.group !== 'true' || !afterSelect.sameWrapper) {
+    throw new Error(`desktop: far-right column selection must retain its view, menu and scroll: ${JSON.stringify({ beforeSelect, afterSelect })}`)
   }
 
   const action = await evaluate(`(() => {
@@ -1246,6 +1248,7 @@ async function main() {
   })
   const { send, evaluate } = app
   try {
+    await enableHiddenFrames(app)
     await send('Runtime.enable')
     await send('Emulation.setTouchEmulationEnabled', { enabled: false })
     await send('Emulation.setDeviceMetricsOverride', {

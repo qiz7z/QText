@@ -14,6 +14,11 @@
     --float: inset 0 1px 0 var(--rim), 0 1px 3px #152e4512, 0 3px 9px #152e4508;
     --radius-sm: 10px;
     --radius-md: 13px;
+    --chrome-control-radius: 9px;
+    --chrome-tab-radius: 11px;
+    --chrome-menu-radius: 14px;
+    --chrome-panel-radius: 16px;
+    padding-bottom: var(--gutter);
     background:
       radial-gradient(ellipse 68% 82% at 0 0, var(--mist), transparent),
       radial-gradient(ellipse 65% 90% at 100% 0, var(--haze), transparent),
@@ -37,6 +42,7 @@
       --code-block-bg: #292c30;
       background: linear-gradient(135deg, var(--mist), var(--sky) 56%, var(--haze));
       & .topbar .icon-btn:hover { color: var(--accent); }
+      & .status-path { color: color-mix(in srgb, var(--muted), var(--faint)); }
     }
     :where(body.dark) & { --rim: #ffffff21; }
 
@@ -46,24 +52,44 @@
     }
     & .topbar .activity-bar {
       padding: 3px;
-      border-radius: 24px;
+      border-radius: 13px;
       background: var(--glass);
       box-shadow: var(--float);
     }
     & .activity-bar::before, & .win-controls::before { display: none; }
-    & .topbar :is(.activity-item, .icon-btn, .tab-new, .tab-close, .tab) { border-radius: 20px; }
+    & .topbar :is(.activity-item, .icon-btn, .tab-new) { border-radius: var(--chrome-control-radius); }
+    & .topbar .tab { border-radius: var(--chrome-tab-radius); }
+    & .topbar .tab-close { border-radius: 6px; }
+    & .topbar .tab:not(.active) { color: var(--muted); }
+    & .topbar :is(.icon-btn, .activity-item, .tab, .tab-close):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
     & .activity-bar .activity-item.active:not(.activity-home) {
       background: var(--selected);
       box-shadow: inset 0 1px var(--rim);
     }
     & .tab.active:not(.split-peer) { background: var(--lens); }
     & .tab.active:not(.split-peer, .drag-over, .drag-over-after) {
-      box-shadow: var(--float);
+      box-shadow: inset 0 1px var(--rim), 0 1px 3px #152e4512;
     }
     & .tab:not(.active):hover { background: var(--glass); }
 
-    /* Leave the resizer on its original grid line and the status popovers
-       outside the clipped paper. A collapsed rail must still measure zero. */
+    /* One sheet spans both rows. Reserve the last row for the transparent
+       status bar, keeping its popovers outside the clipped editor. */
+    & > .body {
+      grid-row: 2 / -1;
+      overflow: clip;
+      overflow-clip-margin: var(--gutter);
+    }
+    & .pane-center { padding-bottom: var(--status-h); }
+    & .statusbar {
+      position: relative;
+      margin-inline: var(--gutter);
+    }
+    &.hm-workspace-open :is(.pane-center, .statusbar) { margin-left: 0; }
+
+    /* Keep the resize handle on the grid line and the collapsed rail at zero. */
     & .pane-left { background: transparent; border: 0; }
     & .pane-left:not(.collapsed) {
       padding-inline: var(--gutter);
@@ -93,8 +119,6 @@
     }
     & .findbar { max-width: calc(100% - 36px); }
     & .findbar input { min-width: 0; }
-    &.hm-workspace-open .pane-center { margin-left: 0; }
-    &.hm-settings-window .settings-page { margin-bottom: var(--gutter); }
     & .settings-nav {
       background: linear-gradient(var(--glass) 0 0), linear-gradient(155deg, var(--mist), var(--sky));
       border: 0;
@@ -118,9 +142,10 @@
   }
 
   /* Menus can be portalled to body. Only blur small transient surfaces. */
-  body:not(.hm-has-custom-theme):has(.app:not(.is-mobile, .hm-immersive)) {
+  /* Bound :has to the stable shell, not every editor/popover descendant. */
+  body:not(.hm-has-custom-theme):has(> :where(#root) > .app:not(.is-mobile, .hm-immersive)) {
     & :is(.quick-actions, .findbar, .palette, .hm-pop, .context-menu, .tab-ctxmenu) {
-      border-radius: 16px;
+      border-radius: var(--chrome-menu-radius, 14px);
       border-color: color-mix(in srgb, var(--border) 60%, transparent);
       box-shadow: inset 0 1px #ffffff36, 0 4px 12px #1020300d, 0 16px 44px #10203021;
       @media (prefers-reduced-transparency: no-preference) {

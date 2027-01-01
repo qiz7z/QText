@@ -14,12 +14,13 @@
 // (applyReplace reads it); `find.replace` (state) mirrors it for the input value.
 //
 // Options:
-//   editorHostRef — ref to the active rich editor's scroll container (richRoot)
-//   sourceRef     — ref to the active source <textarea> (null in rich mode)
+//   editorHosts / sourceTextareas — per-tab surface maps for the focused pane
+//   editorHostRef / sourceRef     — fallback single-pane refs (never reassigned)
 //   editorApis    — ref map of tab id → rich editor API (richView uses activeId)
-//   activeId      — current active tab id (richView + source-replace target)
+//   activeId      — current focused document id (richView + source-replace target)
 //   commitLive    — flush one tab's pending textarea edit (uncontrolled contract)
 //   liveContentRef— ref map of tab id → latest uncommitted textarea value
+//   onSourceEdit  — notify the source/preview owner of a programmatic edit
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { applyTextareaSourceEdit } from '../source-text-fidelity.js'
 import {
@@ -33,7 +34,7 @@ import {
   matchIndices
 } from '../find.js'
 
-export function useFindReplace({ editorHostRef, sourceRef, editorApis, activeId, viewModeKey, sourceFindActive = true, commitLive, liveContentRef, findSwitchOwnerRef }) {
+export function useFindReplace({ editorHostRef, sourceRef, editorHosts, sourceTextareas, editorApis, activeId, viewModeKey, sourceFindActive = true, commitLive, liveContentRef, findSwitchOwnerRef, onSourceEdit }) {
   const [find, setFind] = useState({ open: false, query: '', matches: 0, active: 0, replace: '' })
   // Current match set: Range objects (rich editor) or character offsets (source).
   const findRangesRef = useRef([])
@@ -43,9 +44,15 @@ export function useFindReplace({ editorHostRef, sourceRef, editorApis, activeId,
   // A delayed source refresh must not undo newer navigation, even when the
   // query text hasn't changed (Next/Previous in the same animation frame).
   const sourceRefreshRef = useRef(null)
+  const resultRefreshRef = useRef(null)
+  const matchSnapshotRef = useRef(null)
+  const findOpenRef = useRef(find.open)
+  findOpenRef.current = find.open
   const cancelSourceRefresh = useCallback(() => {
     if (sourceRefreshRef.current !== null) cancelAnimationFrame(sourceRefreshRef.current)
     sourceRefreshRef.current = null
+    if (resultRefreshRef.current !== null) cancelAnimationFrame(resultRefreshRef.current)
+    resultRefreshRef.current = null
   }, [])
   useEffect(() => cancelSourceRefresh, [cancelSourceRefresh])
   // performance.now() of the last find navigation (query typed, next/prev,
@@ -56,6 +63,12 @@ export function useFindReplace({ editorHostRef, sourceRef, editorApis, activeId,
   const replaceInputRef = useRef(null)
   const sourceFindTextareaRef = useRef(null)
   const findContextRef = useRef({ activeId, viewModeKey })
+  // Search callbacks stay stable; resolve their target from the latest render,
+  // not the tab captured when the hook was first mounted.
+  const targetIdRef = useRef(activeId)
+  targetIdRef.current = activeId
+  const viewModeKeyRef = useRef(viewModeKey)
+  viewModeKeyRef.current = viewModeKey
   // A source + rich split has two visible surfaces. The most recently focused
   // one is the find target; ordinary source/plain-text views keep this true.
   const sourceFindActiveRef = useRef(sourceFindActive)
@@ -63,7 +76,7 @@ export function useFindReplace({ editorHostRef, sourceRef, editorApis, activeId,
 
   // Discriminate the active view: the source <textarea> sets sourceRef only when
   // it's mounted (source mode or a .txt doc); otherwise we're in the rich editor.
-  const richRoot = () => editorHostRef.current?.querySelector('.ProseMirror') || null
+  const richRoot = () => (editorHosts ? editorHosts.current[targetIdRef.current] : editorHostRef.current)?.querySelector('.ProseMirror') || null
   const activeSourceTextarea = () => {
     if (!sourceFindActiveRef.current) return null
     const isVisibleSource = (el) => {
@@ -72,24 +85,21 @@ export function useFindReplace({ editorHostRef, sourceRef, editorApis, activeId,
       const style = el.ownerDocument.defaultView.getComputedStyle(el)
       return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0
     }
-    const doc = typeof document !== 'undefined' ? document : editorHostRef.current?.ownerDocument || sourceRef.current?.ownerDocument || null
-    const visible = doc ? [...doc.querySelectorAll('textarea.source-editor')].find(isVisibleSource) : null
-    if (visible) {
-      sourceRef.current = visible
-      return visible
-    }
-    const current = sourceRef.current
+    // Never pick the first visible textarea: two document panes may both
+    // expose one. Do not overwrite sourceRef (owned by the mode switcher).
+    const current = sourceTextareas ? sourceTextareas.current[targetIdRef.current] : sourceRef.current
     if (isVisibleSource(current)) return current
     return null
   }
   // The active rich editor's ProseMirror view (null in source/plain-text mode).
   // Used to turn a find DOM Range into document positions for replacement.
-  const richView = () => editorApis.current[activeId]?.getView?.() || null
-  const runSourceFind = (el, q, preferActive = 0, reveal = true) => {
+  const richView = () => editorApis.current[targetIdRef.current]?.getView?.() || null
+  const runSourceFind = (el, q, preferActive = 0, reveal = true, followCaret = !reveal) => {
     const hits = matchIndices(el.value, q)
     findRangesRef.current = hits
     let i = hits.length ? Math.min(preferActive, hits.length - 1) : -1
-    if (!reveal && hits.length) {
+    matchSnapshotRef.current = { id: targetIdRef.current, surface: el, content: el.value }
+    if (followCaret && hits.length) {
       // The caret owns the view: make the match at/after it current, and only
       // paint it — never move the caret or scroll.
       const after = hits.findIndex((hit) => hit >= el.selectionStart)
@@ -109,7 +119,7 @@ export function useFindReplace({ editorHostRef, sourceRef, editorApis, activeId,
   // stay on the next match instead of jumping back to the first.
   // `reveal: false` (a mode switch the caret owns) counts and paints the
   // matches without moving the selection or the scroll position.
-  const runFind = useCallback((query, preferActive = 0, { reveal = true, navigate = true } = {}) => {
+  const runFind = useCallback((query, preferActive = 0, { reveal = true, navigate = true, followCaret = !reveal } = {}) => {
     const q = query ?? ''
     if (navigate) findNavAtRef.current = performance.now()
     findQueryRef.current = q
@@ -119,20 +129,23 @@ export function useFindReplace({ editorHostRef, sourceRef, editorApis, activeId,
     sourceFindTextareaRef.current = null
     findRangesRef.current = []
     cancelSourceRefresh()
+    const targetId = targetIdRef.current
+    const modeKey = viewModeKeyRef.current
     sourceRefreshRef.current = requestAnimationFrame(() => {
       sourceRefreshRef.current = null
       const latest = activeSourceTextarea()
-      if (latest && findQueryRef.current === q) runSourceFind(latest, q, preferActive, reveal)
+      if (latest && findQueryRef.current === q && targetIdRef.current === targetId && viewModeKeyRef.current === modeKey) runSourceFind(latest, q, preferActive, reveal, followCaret)
     })
     if (sourceEl) {
-      runSourceFind(sourceEl, q, preferActive, reveal)
+      runSourceFind(sourceEl, q, preferActive, reveal, followCaret)
       return
     }
     const root = richRoot()
     const ranges = q ? findRangesInEl(root, q) : []
+    matchSnapshotRef.current = { id: targetIdRef.current, surface: root, content: richView()?.state.doc }
     findRangesRef.current = ranges
     let i = ranges.length ? Math.min(preferActive, ranges.length - 1) : -1
-    if (!reveal && ranges.length) {
+    if (followCaret && ranges.length) {
       const after = rangeIndexAtCaret(ranges, richView())
       if (after >= 0) i = after
     }
@@ -144,8 +157,52 @@ export function useFindReplace({ editorHostRef, sourceRef, editorApis, activeId,
     setFind((f) => ({ ...f, matches: ranges.length, active: i + 1 }))
   }, [cancelSourceRefresh])
 
+  // DOM Ranges move as text nodes change, while source offsets do not. Neither
+  // is safe to reuse across edits. Commands validate the current document even
+  // if the input/MutationObserver refresh has not reached its next frame yet.
+  const refreshIfChanged = () => {
+    const source = activeSourceTextarea()
+    const surface = source || richRoot()
+    const content = source ? source.value : richView()?.state.doc
+    const old = matchSnapshotRef.current
+    if (!old || old.id !== targetIdRef.current || old.surface !== surface || old.content !== content) {
+      runFind(findQueryRef.current, Math.max(0, activeIdxRef.current), { reveal: false, navigate: false, followCaret: false })
+    }
+  }
+
+  const scheduleResultRefresh = useCallback((preferActive, reveal = false) => {
+    cancelSourceRefresh()
+    const id = targetIdRef.current
+    const mode = viewModeKeyRef.current
+    const query = findQueryRef.current
+    resultRefreshRef.current = requestAnimationFrame(() => {
+      resultRefreshRef.current = null
+      if (!findOpenRef.current || targetIdRef.current !== id || viewModeKeyRef.current !== mode || findQueryRef.current !== query) return
+      runFind(query, preferActive ?? Math.max(0, activeIdxRef.current), { reveal, navigate: false })
+    })
+  }, [cancelSourceRefresh, runFind])
+
+  // Observe only the searched surface while the bar is open; do not add a
+  // document-wide listener or scan on every App render. Coalesce mutations and
+  // never steal the user's caret, focus or reading viewport during refresh.
+  useEffect(() => {
+    if (!find.open) return
+    const source = activeSourceTextarea()
+    const root = richRoot()
+    const refresh = () => scheduleResultRefresh()
+    const observer = !source && root ? new MutationObserver(refresh) : null
+    if (source) source.addEventListener('input', refresh)
+    observer?.observe(root, { childList: true, characterData: true, subtree: true })
+    return () => {
+      source?.removeEventListener('input', refresh)
+      observer?.disconnect()
+      cancelSourceRefresh()
+    }
+  }, [find.open, activeId, viewModeKey, scheduleResultRefresh, cancelSourceRefresh])
+
   // Move to the next / previous match (wrapping around).
   const stepFind = useCallback((backwards = false) => {
+    refreshIfChanged()
     const items = findRangesRef.current
     if (!items.length) return
     cancelSourceRefresh()
@@ -174,6 +231,8 @@ export function useFindReplace({ editorHostRef, sourceRef, editorApis, activeId,
     findRangesRef.current = []
     activeIdxRef.current = -1
     findQueryRef.current = ''
+    findOpenRef.current = false
+    matchSnapshotRef.current = null
     // Keep the replace text across open/close (mirrors editors like VSCode).
     setFind((f) => ({ open: false, query: '', matches: 0, active: 0, replace: f.replace }))
   }, [cancelSourceRefresh])
@@ -184,6 +243,7 @@ export function useFindReplace({ editorHostRef, sourceRef, editorApis, activeId,
   // stay correct; for a single replace it keeps the cursor on the next match.
   const applyReplace = useCallback(
     (all = false) => {
+      refreshIfChanged()
       const q = findQueryRef.current
       const repl = replaceRef.current
       if (!q) return
@@ -210,8 +270,12 @@ export function useFindReplace({ editorHostRef, sourceRef, editorApis, activeId,
         // the debounced commit (and commitAllLive before save/close) persists
         // it. updateContent() alone wouldn't touch the DOM here, so the
         // replace would vanish and runFind would re-read the old value.
-        liveContentRef.current.set(activeId, applyTextareaSourceEdit(el, next))
+        const source = applyTextareaSourceEdit(el, next)
+        liveContentRef.current.set(activeId, source)
         commitLive(activeId)
+        // Programmatic textarea commands do not emit input/onChange. Notify
+        // the existing source+preview owner without inventing keyboard events.
+        onSourceEdit?.(activeId, source)
         runFind(q, all ? 0 : i)
         return
       }
@@ -233,11 +297,16 @@ export function useFindReplace({ editorHostRef, sourceRef, editorApis, activeId,
         const to = view.posAtDOM(r.endContainer, r.endOffset)
         tr.insertText(repl, from, to)
       }
-      view.dispatch(tr)
-      view.focus()
-      requestAnimationFrame(() => runFind(q, all ? 0 : i))
+      // A find-bar edit has no input event inside ProseMirror. Explicitly
+      // enter the editor's user-edit path so source/dirty/close all see it.
+      const editorHadFocus = view.hasFocus()
+      if (!editorApis.current[activeId]?.dispatchUserTransaction?.(tr)) return
+      // Preserve the find-bar input/button so repeated Enter/Space remains
+      // a replace command instead of unexpectedly editing the document.
+      if (editorHadFocus) view.focus()
+      scheduleResultRefresh(all ? 0 : i, true)
     },
-    [activeId, runFind, commitLive]
+    [activeId, runFind, commitLive, scheduleResultRefresh, onSourceEdit]
   )
 
   // DOM Ranges (rich) and numeric offsets (source) are different backends. Any

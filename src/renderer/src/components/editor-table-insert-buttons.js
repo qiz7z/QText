@@ -23,6 +23,7 @@ const OUTSIDE = 34
 const SIZE = 22
 const GAP = 6
 const HIDE_DELAY_MS = 400
+const VIEWPORT_GAP = 6
 
 const plusIcon = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>'
 
@@ -77,13 +78,21 @@ export function mountTableInsertButtons({ view, host, cleanups, markUserEdit, on
     hideTimer = 0
   }
 
-  // Boundaries of a table block in viewport coordinates.
+  const scroller = view.dom.closest('.editor-scroll') || host || root
+
+  // Boundaries of a table block and its actual scroll viewport.
   const geometry = (block) => {
     const table = block.querySelector('table.children')
     const wrapper = block.querySelector('.table-wrapper')
     const t = table?.getBoundingClientRect()
     const w = wrapper?.getBoundingClientRect()
     if (!t?.width || !w || !table.rows.length) return null
+    const viewport = scroller.getBoundingClientRect()
+    const left = Math.max(0, viewport.left + scroller.clientLeft)
+    const top = Math.max(0, viewport.top + scroller.clientTop)
+    const right = Math.min(window.innerWidth, left + scroller.clientWidth)
+    const bottom = Math.min(window.innerHeight, top + scroller.clientHeight)
+    if (right - left < SIZE + VIEWPORT_GAP * 2 || bottom - top < SIZE + VIEWPORT_GAP * 2) return null
     const first = table.rows[0]
     const xs = [...first.cells].map((cell) => cell.getBoundingClientRect().left)
     xs.push(first.cells[first.cells.length - 1].getBoundingClientRect().right)
@@ -91,8 +100,11 @@ export function mountTableInsertButtons({ view, host, cleanups, markUserEdit, on
     const ys = [...table.rows].map((tr) => tr.getBoundingClientRect().bottom)
     return {
       table: t,
-      visibleLeft: Math.max(t.left, w.left),
-      visibleRight: Math.min(t.right, w.right),
+      viewport: { left, top, right, bottom },
+      visibleLeft: Math.max(t.left, w.left, left),
+      visibleRight: Math.min(t.right, w.right, right),
+      visibleTop: Math.max(t.top, top),
+      visibleBottom: Math.min(t.bottom, bottom),
       xs,
       ys
     }
@@ -111,23 +123,28 @@ export function mountTableInsertButtons({ view, host, cleanups, markUserEdit, on
   const place = (kind, g, index) => {
     const layerRect = layer.getBoundingClientRect()
     const parts = kind === 'col' ? col : row
+    // Keep controls reachable when a tall table's header or a wide table's
+    // left gutter has scrolled out. Clamp the button only, never its logical
+    // boundary: the guide line and insertion index remain on the hovered edge.
+    const clampX = (x) => Math.max(g.viewport.left + VIEWPORT_GAP, Math.min(x, g.viewport.right - SIZE - VIEWPORT_GAP))
+    const clampY = (y) => Math.max(g.viewport.top + VIEWPORT_GAP, Math.min(y, g.viewport.bottom - SIZE - VIEWPORT_GAP))
     if (kind === 'col') {
       const x = g.xs[index]
       Object.assign(parts.button.style, {
-        left: `${Math.round(x - SIZE / 2 - layerRect.left)}px`,
-        top: `${Math.round(g.table.top - GAP - SIZE - layerRect.top)}px`
+        left: `${Math.round(clampX(x - SIZE / 2) - layerRect.left)}px`,
+        top: `${Math.round(clampY(g.table.top - GAP - SIZE) - layerRect.top)}px`
       })
       Object.assign(parts.line.style, {
         left: `${Math.round(x - 1 - layerRect.left)}px`,
-        top: `${Math.round(g.table.top - layerRect.top)}px`,
+        top: `${Math.round(g.visibleTop - layerRect.top)}px`,
         width: '2px',
-        height: `${Math.round(g.table.height)}px`
+        height: `${Math.round(g.visibleBottom - g.visibleTop)}px`
       })
     } else {
       const y = g.ys[index]
       Object.assign(parts.button.style, {
-        left: `${Math.round(g.visibleLeft - GAP - SIZE - layerRect.left)}px`,
-        top: `${Math.round(y - SIZE / 2 - layerRect.top)}px`
+        left: `${Math.round(clampX(g.visibleLeft - GAP - SIZE) - layerRect.left)}px`,
+        top: `${Math.round(clampY(y - SIZE / 2) - layerRect.top)}px`
       })
       Object.assign(parts.line.style, {
         left: `${Math.round(g.visibleLeft - layerRect.left)}px`,
@@ -143,7 +160,7 @@ export function mountTableInsertButtons({ view, host, cleanups, markUserEdit, on
   const hit = (x, y) => {
     for (const block of tableBlocks) {
       const g = geometry(block)
-      if (!g) continue
+      if (!g || g.visibleRight <= g.visibleLeft || g.visibleBottom <= g.visibleTop) continue
       const { table } = g
       const inX = x >= g.visibleLeft - OUTSIDE && x <= g.visibleRight + EDGE
       const inY = y >= table.top - OUTSIDE && y <= table.bottom + EDGE
@@ -153,13 +170,13 @@ export function mountTableInsertButtons({ view, host, cleanups, markUserEdit, on
       if (y <= table.bottom && x >= g.visibleLeft - EDGE && x <= g.visibleRight + EDGE) {
         const c = nearest(g.xs, x)
         const reach = y < table.top ? SIZE / 2 + 4 : EDGE
-        if (c.index >= 0 && c.distance <= reach) result.col = c.index
+        if (c.index >= 0 && c.distance <= reach && g.xs[c.index] >= g.visibleLeft && g.xs[c.index] <= g.visibleRight) result.col = c.index
       }
       // Rows: along a boundary inside the table, or in the strip left of it.
       if (x <= g.visibleRight && y >= g.ys[0] - EDGE) {
         const r = nearest(g.ys, y)
         const reach = x < g.visibleLeft ? SIZE / 2 + 4 : EDGE
-        if (r.index >= 0 && r.distance <= reach) result.row = r.index
+        if (r.index >= 0 && r.distance <= reach && g.ys[r.index] >= g.visibleTop && g.ys[r.index] <= g.visibleBottom) result.row = r.index
       }
       return result
     }

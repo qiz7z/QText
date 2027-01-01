@@ -7,13 +7,14 @@
 //   3. FAB save persists them and a cold reopen is clean;
 //   4. multi-line plain text drops insert hardbreaks, not block splits.
 import assert from 'node:assert/strict'
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
+import { tmpdir } from 'node:os'
+import { enableHiddenFrames, launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
 import { pressKey } from './lib/human-input.mjs'
 
-const root = `/tmp/qtext-plain-drop-${process.pid}`
+const root = await mkdtemp(join(tmpdir(), 'qtext-plain-drop-'))
 const file = join(root, 'brdrop.md')
 const port = Number(process.env.CDP_PORT || 9870)
 const SOURCE = '# 投标文件检查报告\n\n**项目名称**: test1\n**生成时间**: 2026-09-04 22:47:01\n\n## 检查概要\n\n- 风险等级: ⚪ unknown\n\n## 详细检查结果\n\n| 检查项 | 要求 | 实际 | 状态 | 说明 |\n|--------|------|------|------|------|\n\n---\n*报告由 BidMaster Pro 自动生成*\n\n/'
@@ -73,8 +74,6 @@ const visibleSource = (evaluate) => evaluate(`(
 
 let failure = null
 try {
-  await rm(root, { recursive: true, force: true })
-  await mkdir(root, { recursive: true })
   await writeFile(file, SOURCE, 'utf8')
 
   const app = await launchBuiltElectron({
@@ -82,6 +81,7 @@ try {
     appArgs: process.env.DROP_TRACE ? [file, '--qtext-input-trace'] : [file]
   })
   try {
+    await enableHiddenFrames(app)
     const { evaluate, send } = app
 
     await waitFor(
@@ -163,6 +163,7 @@ try {
   // 4) Cold reopen: content intact, no warning.
   const reopened = await launchBuiltElectron({ profileDir: join(root, 'profile2'), port: port + 1, appArgs: [file] })
   try {
+    await enableHiddenFrames(reopened)
     const { evaluate } = reopened
     await waitFor(
       () => evaluate(`(() => {
@@ -188,7 +189,6 @@ try {
   failure = err
   console.error('\nplain-text drop UI FAILED:')
   console.error(err)
-} finally {
-  await rm(root, { recursive: true, force: true })
 }
+// Keep the unique temp fixture for diagnostics; never delete a fixed path.
 process.exit(failure ? 1 : 0)

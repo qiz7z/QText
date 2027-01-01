@@ -8,7 +8,10 @@
 //   useGlobalKeys({...}) — registers onMenu/onOpenFolderPath/
 //     onAppCloseRequest + the Ctrl+Tab, Ctrl+Shift+B, Ctrl+F keydowns.
 //   useCommands({t, handlers}) — the command-palette list (useMemo on [t]).
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { holdForQuit, releaseQuitHold } from './quit-hold.js'
+import { fireToast } from '../ui.js'
+import { closeInProgress } from './confirm-unsaved.js'
 import { isTabDirty } from './tab-state.js'
 import { REVIEW_KINDS } from '../reviewMarkup.js'
 import { COMMAND_DEFINITIONS, getCommandHandler, getCommandTitle, isCommandAvailable } from './commands/command-definitions.js'
@@ -308,6 +311,7 @@ export function useGlobalKeys({
   setSidebarOpen,
   commitAllLive,
   flushPendingRichEdits,
+  confirmClose,
   flushSession,
   tabsRef,
   tRef,
@@ -319,11 +323,13 @@ export function useGlobalKeys({
   effectiveKeybindings,
   onWindowCloseConfirmed
 }) {
+  const quitAttempt = useRef(0)
   const keybindings = effectiveKeybindings || getEffectiveKeybindingMap()
   const platform = window.api?.platform || (navigator.platform?.toLowerCase().includes('mac') ? 'darwin' : 'win32')
 
   useEffect(() => {
     const offMenu = window.api.onMenu((cmd) => {
+      if (closeInProgress()) return
       const handler = getCommandHandler(cmd) || cmd
       if (shouldBlockForSettings(handler, activeTabKind)) return
       handlers.current[handler]?.()
@@ -338,8 +344,19 @@ export function useGlobalKeys({
     })
     const onOpenFolderEvt = () => openFolder()
     window.addEventListener('mm:openFolder', onOpenFolderEvt)
+    const offQuitCancelled = window.api.onAppQuitCancelled?.(() => {
+      quitAttempt.current += 1
+      document.querySelector('.hm-close-prompt:not(.hm-quit-wait)')?.close('cancel')
+      releaseQuitHold()
+      fireToast(tRef.current('close.quitBlocked'))
+    })
     // Main asks before the window closes so we can warn about unsaved changes.
     const offClose = window.api.onAppCloseRequest?.(async (payload) => {
+      if (closeInProgress()) {
+        window.api.cancelAppClose?.()
+        return
+      }
+      const attempt = ++quitAttempt.current
       // Flush textarea edits still inside the per-tab debounce window, then write
       // the session — so a recent keystroke isn't lost on quit.
       commitAllLive()
@@ -359,24 +376,25 @@ export function useGlobalKeys({
         window.api.writeInputTrace?.({ t: Date.now(), kind: 'quit', step, closeToTray: Boolean(payload?.closeToTray), dirty: dirtyTabs.length, dirtyKinds: dirtyTabs.map((tab) => (tab.path ? 'file' : 'untitled')), ...(payload?.scope ? { scope: payload.scope } : {}), ...(extraDirty ? { extraDirty } : {}) })
       }
       trace('close-request-received')
-      // Closing to the tray only hides the window: every tab stays alive, so
-      // there is nothing to lose and no confirm is needed.
-      const ask = !payload?.closeToTray && dirty
       // The confirm is a modal of the window: shown in a minimized / hidden /
       // background window, nobody saw it and the quit seemed ignored.
-      if (ask) {
+      if (dirty) {
         try { await window.api.showForConfirm?.() } catch { /* best effort */ }
         trace('confirm-shown')
       }
-      const question = windowScope
-        ? tRef.current('confirm.closeWindowUnsaved', { n: dirtyCount })
-        : extraDirty > 0
-          ? tRef.current('confirm.quitUnsavedCount', { n: dirtyCount })
-          : tRef.current('confirm.quitUnsaved')
-      if (!ask || window.confirm(question)) {
+      let saved = false
+      const saveOthers = payload?.quitToken ? async () => {
+        const result = await window.api.saveQuitWindows?.(payload.quitToken)
+        saved = result?.ok === true
+        return result
+      } : undefined
+      if (!dirty || await confirmClose(() => true, { extraDirty, tray: !!payload?.closeToTray, documents: payload?.documents || [], saveOthers })) {
+        if (attempt !== quitAttempt.current) return
+        if (payload?.quitToken) holdForQuit(payload.quitToken, tRef.current)
+        if (dirty) flushSession()
         trace('confirmed')
         if (windowScope) onWindowCloseConfirmed?.()
-        window.api.confirmAppClose(payload?.scope)
+        window.api.confirmAppClose(payload?.closeToTray ? 'tray' : payload?.scope, payload?.quitToken ? { token: payload.quitToken, saved } : undefined)
       } else {
         trace('cancelled')
         window.api.cancelAppClose?.()
@@ -386,9 +404,10 @@ export function useGlobalKeys({
       offMenu()
       offFolder?.()
       offClose?.()
+      offQuitCancelled?.()
       window.removeEventListener('mm:openFolder', onOpenFolderEvt)
     }
-  }, [openFolder, isAbsolutePath, addFolderByPath, setSidebarMode, setSidebarOpen, commitAllLive, flushPendingRichEdits, flushSession, tabsRef, tRef, handlers, activeTabKind, onWindowCloseConfirmed])
+  }, [openFolder, isAbsolutePath, addFolderByPath, setSidebarMode, setSidebarOpen, commitAllLive, flushPendingRichEdits, confirmClose, flushSession, tabsRef, tRef, handlers, activeTabKind, onWindowCloseConfirmed])
 
   // Tab cycling uses the user keybinding map. The defaults intentionally remain
   // Ctrl+Tab / Ctrl+Shift+Tab on macOS to preserve the historical behavior.

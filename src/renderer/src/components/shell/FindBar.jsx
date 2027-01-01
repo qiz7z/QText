@@ -1,6 +1,7 @@
 // In-document find/replace bar. Extracted verbatim in behavior from App.jsx
 // (phase-2 refactor, US-7). Pure rendering — all behavior is passed in.
 import { Icon } from '../icons.jsx'
+import { isImeKeyEvent } from '../../lib/ime-key-event.js'
 
 export default function FindBar({
   find,
@@ -27,6 +28,7 @@ export default function FindBar({
           aria-label={t('find.placeholder')}
           onChange={(e) => onQuery(e.target.value)}
           onKeyDown={(e) => {
+            if (isImeKeyEvent(e)) return
             if (e.key === 'Enter') { e.preventDefault(); onPrev(e.shiftKey) }
             if (e.key === 'Escape') onClose()
           }}
@@ -55,6 +57,7 @@ export default function FindBar({
           aria-label={t('find.replace.placeholder')}
           onChange={(e) => onReplaceText(e.target.value)}
           onKeyDown={(e) => {
+            if (isImeKeyEvent(e)) return
             // Enter = replace this one; Shift+Enter = replace all.
             if (e.key === 'Enter') { e.preventDefault(); onReplace(e.shiftKey) }
             if (e.key === 'Escape') onClose()

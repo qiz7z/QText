@@ -166,7 +166,7 @@ try {
   assert.equal(await shownBlocks(), '文档|引言段|第二节|二节正文|尾段|第一节')
   const head = await textRect(block('h2', '第一节'))
   // The handle shows for the pointer in the leading gutter (block-handle guard).
-  const gutterX = await app.evaluate(`(() => { const pm = ${editor}; const host = pm.closest('.editor-host'); return Math.max((host?.getBoundingClientRect().left ?? pm.getBoundingClientRect().left - 60) + 2, pm.getBoundingClientRect().left - 8) })()`)
+  const gutterX = await app.evaluate(`(() => { const pm = ${editor}; const host = pm.closest('.editor-host'); return Math.max((host?.getBoundingClientRect().left ?? pm.getBoundingClientRect().left - 60) + 2, pm.getBoundingClientRect().left - 32) })()`)
   await hover({ x: gutterX, y: head.y })
   const grip = await waitFor(() => app.evaluate(`(() => {
     const handle = [...document.querySelectorAll('.milkdown-block-handle')].find((n) => n.dataset.show === 'true')
@@ -175,6 +175,7 @@ try {
     const r = item.getBoundingClientRect()
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
   })()`), 'block handle did not show')
+  assert.ok(await app.evaluate(`document.elementFromPoint(${grip.x}, ${grip.y})?.closest(".operation-item") != null`), 'fold toggle covers the drag handle')
   await hover(grip)
   await mouse('mousePressed', grip)
   const target = await textRect(block('h2', '第二节'))

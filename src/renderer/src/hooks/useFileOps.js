@@ -19,6 +19,7 @@
 //     view of a tab about to close (App.jsx, plain data) and the window's
 //     closed-tab stack (hooks/useClosedTabs.js)
 import { useCallback, useEffect, useRef } from 'react'
+import { closeInProgress, confirmUnsaved } from '../lib/confirm-unsaved.js'
 import { isTabDirty } from '../lib/tab-state.js'
 import {
   baseName,
@@ -327,36 +328,6 @@ export function useFileOps({
     ))
   }, [setTabs, tabsRef])
 
-  const closeTab = useCallback(
-    (id) => {
-      commitAllLive() // flush textarea edits so the unsaved-check below is accurate
-      // 重新打开关闭的标签页 (#197): its view while the editor is still
-      // mounted; recorded only once the close goes through.
-      const closing = captureClosedTab?.(id) || null
-      setTabs((prev) => {
-        const tab = prev.find((x) => x.id === id)
-        if (isTabDirty(tab)) {
-          if (!window.confirm(tRef.current('confirm.closeUnsaved', { name: tab.title }))) return prev
-        }
-        // Drop the closing tab's live-edit bookkeeping.
-        const timer = liveTimersRef.current.get(id)
-        if (timer) clearTimeout(timer)
-        liveTimersRef.current.delete(id)
-        liveContentRef.current.delete(id)
-        const idx = prev.findIndex((x) => x.id === id)
-        if (tab && closing) recordClosedTab?.(closing, idx)
-        const next = prev.filter((x) => x.id !== id)
-        setActiveId((cur) => {
-          if (cur !== id) return cur
-          if (next.length === 0) return null
-          return next[Math.min(idx, next.length - 1)].id
-        })
-        return next
-      })
-    },
-    [commitAllLive, setTabs, setActiveId, liveTimersRef, liveContentRef, tRef, captureClosedTab, recordClosedTab]
-  )
-
   // A tab that moved to another window (tab tear-off): drop it here WITHOUT
   // the unsaved-changes confirm — its content, dirty state included, lives on
   // in the other window. The per-file watcher is released by the effect below.
@@ -483,41 +454,6 @@ export function useFileOps({
   }, [tabsRef, setTabs, setActiveId, bumpRefresh, tRef, isMobile])
 
   // Close every tab except `keepId` (from the tab right-click menu).
-  const closeOthers = useCallback((keepId) => {
-    commitAllLive()
-    const closing = new Map()
-    if (captureClosedTab) {
-      for (const t of tabsRef.current) {
-        if (t.id === keepId) continue
-        const entry = captureClosedTab(t.id)
-        if (entry) closing.set(t.id, entry)
-      }
-    }
-    setTabs((prev) => {
-      const others = prev.filter((t) => t.id !== keepId)
-      const firstDirty = others.find(isTabDirty)
-      if (firstDirty && !window.confirm(tRef.current('confirm.closeUnsaved', { name: firstDirty.title }))) {
-        return prev
-      }
-      for (const t of others) {
-        const timer = liveTimersRef.current.get(t.id)
-        if (timer) clearTimeout(timer)
-        liveTimersRef.current.delete(t.id)
-        liveContentRef.current.delete(t.id)
-      }
-      // Recorded right to left, each at its own index (= the index it has
-      // when the tabs right of it are gone): reopening them one by one, the
-      // leftmost first, puts every tab back where it was.
-      for (let i = prev.length - 1; i >= 0; i -= 1) {
-        const entry = closing.get(prev[i].id)
-        if (entry && prev[i].id !== keepId) recordClosedTab?.(entry, i)
-      }
-      setActiveId(keepId)
-      setSplitId(null)
-      return prev.filter((t) => t.id === keepId)
-    })
-  }, [commitAllLive, setTabs, setActiveId, setSplitId, liveTimersRef, liveContentRef, tRef, tabsRef, captureClosedTab, recordClosedTab])
-
   // Put `content` (what is on disk now, at `mtimeMs`) into tab `id`, whose
   // state was `current`: a mounted rich editor takes it in place (the
   // replaceMarkdown path a source-mode edit uses — unchanged blocks keep their
@@ -833,6 +769,36 @@ export function useFileOps({
     ]
   )
 
+  const confirmClose = useCallback((include, options) => confirmUnsaved({
+    tabsRef, include, saveTab, commitAllLive, t: tRef.current, ...options
+  }), [tabsRef, saveTab, commitAllLive, tRef])
+
+  const closeMatching = useCallback(async (include, keepId) => {
+    if (closeInProgress()) return
+    commitAllLive()
+    if (tabsRef.current.some((tab) => include(tab) && isTabDirty(tab))) {
+      if (!(await confirmClose(include))) return
+    }
+    const current = tabsRef.current
+    if (keepId && !current.some((tab) => tab.id === keepId)) return
+    // Record from right to left so reopening restores the original order.
+    const ids = []
+    for (let i = current.length - 1; i >= 0; i -= 1) {
+      if (!include(current[i])) continue
+      const id = current[i].id
+      const entry = captureClosedTab?.(id)
+      if (entry) recordClosedTab?.(entry, i)
+      ids.push(id)
+    }
+    removeTabs(ids)
+    if (keepId) {
+      setActiveId(keepId)
+      setSplitId(null)
+    }
+  }, [commitAllLive, tabsRef, confirmClose, captureClosedTab, recordClosedTab, removeTabs, setActiveId, setSplitId])
+  const closeTab = useCallback((id) => closeMatching((tab) => tab.id === id), [closeMatching])
+  const closeOthers = useCallback((id) => closeMatching((tab) => tab.id !== id, id), [closeMatching])
+
   // Commit a mobile "save as": let the platform layer place the named file in
   // the local library (it returns a de-duplicated path), then write it.
   const commitMobileSave = useCallback(
@@ -979,6 +945,7 @@ export function useFileOps({
     reorderTabs,
     updateContent,
     markRichEditPending,
+    confirmClose,
     closeTab,
     closeOthers,
     removeTabs,

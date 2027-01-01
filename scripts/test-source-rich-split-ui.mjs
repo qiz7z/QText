@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { enableSelectionToolbar, launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
+import { tmpdir } from 'node:os'
+import { enableHiddenFrames, enableSelectionToolbar, launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
 import { pressKey, typeTextLikeUser } from './lib/human-input.mjs'
 
-const dir = '/tmp/qtext-source-rich-split'
+const dir = await mkdtemp(join(tmpdir(), 'qtext-source-rich-split-'))
 const file = join(dir, 'split-preview.md')
 const port = Number(process.env.CDP_PORT || 9885)
 const source = `# 双栏预览\n\n开头段落。\n\n## 页面对应关系\n\n${Array.from({ length: 80 }, (_, i) => `第 ${i + 1} 段：滚动联动与源码保真测试内容。`).join('\n\n')}\n\n- 保持短横线列表\n- 第二项\n`
@@ -116,11 +117,10 @@ async function assertLeadingSourceCaret({ evaluate, send }, selector, text) {
 
 
 async function main() {
-  await rm(dir, { recursive: true, force: true })
-  await mkdir(dir, { recursive: true })
   await writeFile(file, source, 'utf8')
   const app = await launchBuiltElectron({ profileDir: join(dir, 'profile'), port, appArgs: [file] })
   try {
+    await enableHiddenFrames(app)
     const { evaluate, send } = app
     await waitFor(
       () => evaluate(`!![...document.querySelectorAll('.ProseMirror')].find((node) => node.offsetParent && node.dataset.qtextReady === 'true')`),
@@ -296,7 +296,6 @@ async function main() {
     console.log('PASS source + rich split UI: context entry, source-only editing, leading caret, matched scroll room, preview contract, save, 10 scroll links, close')
   } finally {
     await stopBuiltElectron(app, { removeProfile: true })
-    await rm(dir, { recursive: true, force: true })
   }
 }
 

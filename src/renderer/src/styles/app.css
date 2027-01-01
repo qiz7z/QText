@@ -255,6 +255,12 @@ body.theme-morandi-dark {
   flex: 0 0 auto;
   border: 1px solid rgba(0, 0, 0, 0.18);
 }
+.statusbar .theme-menu { max-width: min(360px, calc(100vw - 56px)); }
+.statusbar .theme-menu .block-menu-name {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .theme-menu .block-menu-item {
   gap: 9px;
 }
@@ -1538,6 +1544,17 @@ button:focus-visible,
   min-width: 268px;
   animation: menuFadeIn 0.12s var(--ease-out);
 }
+/* Stay below the draggable title bar. Allow 8px on either side of the
+   panel and account for the glass workspace's bottom inset. */
+.statusbar .theme-menu,
+.statusbar .hm-layout-pop {
+  max-height: calc(100vh - var(--topbar-h) - var(--status-h) - var(--gutter, 0px) - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.hm-layout-pop .hm-pop-head { margin-bottom: 8px; }
+.hm-layout-pop .hm-seg { margin-bottom: 9px; }
+.hm-layout-pop .hm-pop-sep { margin-block: 10px; }
 
 /* ---- Mermaid live preview (rendered under a ```mermaid code block) ---- */
 /* Mermaid preview states (shown inside the code-block's built-in preview panel). */
@@ -2833,8 +2850,10 @@ body.hm-col-resizing * {
   transform: translateY(-50%);
   transition: width 0.18s var(--ease-out);
 }
+/* :focus-within avoids invalidating the whole hidden chapter list whenever
+   sampled dot nodes change; keyboard and pointer focus both keep it open. */
 .floating-outline:hover,
-.floating-outline:has(:focus-visible) {
+.floating-outline:focus-within {
   width: 278px;
 }
 .floating-outline-dots {
@@ -2897,7 +2916,7 @@ body.hm-col-resizing * {
   transition: width 0.18s var(--ease-out), opacity 0.14s var(--ease-out), transform 0.18s var(--ease-out), visibility 0s linear 0.18s;
 }
 .floating-outline:hover .floating-outline-panel,
-.floating-outline:has(:focus-visible) .floating-outline-panel {
+.floating-outline:focus-within .floating-outline-panel {
   width: 250px;
   visibility: visible;
   opacity: 1;
@@ -8915,8 +8934,7 @@ body.dark .milkdown .ProseMirror .hm-review-card-text {
 
 /* Heading folds (editor-heading-fold.js). Hidden blocks are top-level
    children with a decoration class (view-only, never in the Markdown). The
-   toggles live in an overlay after the editor DOM, right after the heading
-   text — the leading gutter belongs to the block handle. */
+   overlay shares the left gutter with the add and drag controls. */
 .milkdown .ProseMirror > .hm-fold-hidden {
   display: none !important;
 }
@@ -8927,7 +8945,15 @@ body.dark .milkdown .ProseMirror .hm-review-card-text {
   overflow: visible;
   z-index: 5;
 }
+.editor-host .milkdown .milkdown-block-handle[data-folded-heading] .operation-item {
+  width: 17px;
+  padding-inline: 1px;
+}
+.editor-host .milkdown .milkdown-block-handle[data-folded-heading] .operation-item svg {
+  width: 15px;
+}
 .hm-fold-layer .hm-fold-toggle {
+  transform: translateX(-100%);
   position: absolute;
   display: inline-flex;
   align-items: center;
@@ -8957,8 +8983,9 @@ body.dark .milkdown .ProseMirror .hm-review-card-text {
 .hm-fold-layer .hm-fold-toggle[data-folded="true"]:hover {
   background: var(--accent-glow);
 }
-.hm-fold-layer .hm-fold-dots {
-  letter-spacing: 1px;
+.app.is-mobile .hm-fold-layer .hm-fold-toggle {
+  min-width: 18px;
+  padding-inline: 2px;
 }
 @media print {
   .hm-fold-layer { display: none; }
@@ -10319,3 +10346,59 @@ body.dark .sync-provider-mark.generic {
 .sidebar-mobile-sync.confirm { color: var(--warning, #b7791f); }
 .sidebar-mobile-sync.error { color: var(--danger); }
 .sidebar-mobile-sync.off { color: var(--faint); }
+
+/* Confirmation and quit-progress surfaces share one restrained visual scale.
+   These are opaque for legibility; only the backdrop carries a little glass. */
+.hm-close-prompt {
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--chrome-panel-radius, 16px);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-family: var(--font-ui);
+  box-shadow: 0 8px 24px #10203014, 0 24px 70px #10203024;
+  -webkit-app-region: no-drag;
+}
+.hm-close-prompt::backdrop { background: #10152445; }
+@media (prefers-reduced-transparency: no-preference) {
+  .hm-close-prompt::backdrop { backdrop-filter: blur(3px); }
+}
+.hm-close-prompt h2 { font-size: 17px; font-weight: 600; line-height: 1.5; margin: 0 0 14px; }
+.hm-close-prompt ul { list-style: none; padding: 0; margin: 0; max-height: 28vh; overflow: auto; overscroll-behavior: contain; }
+.hm-close-prompt li {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--hover-elevated);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.hm-close-prompt li + li { margin-top: 4px; }
+.hm-close-prompt p { font-size: 13px; line-height: 1.7; margin: 12px 0 22px; color: var(--muted); }
+.hm-close-prompt div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.hm-close-prompt button {
+  min-height: 34px;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  padding: 7px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--chrome-control-radius, 9px);
+  background: var(--hover-elevated);
+  cursor: pointer;
+  transition: background-color .15s, box-shadow .15s;
+}
+.hm-close-prompt button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hm-close-prompt button[data-action=discard] { margin-right: auto; background: transparent; border-color: transparent; }
+.hm-close-prompt button[data-action=save] { background: var(--accent); border-color: transparent; color: var(--on-accent, #fff); }
+.hm-close-prompt button:hover { box-shadow: inset 0 0 0 100px #80808018; }
+@media (max-width: 480px) {
+  .hm-close-prompt { padding: 20px; }
+  .hm-close-prompt button { flex-grow: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm-close-prompt button { transition: none; }
+}

@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
+import { enableHiddenFrames, launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
 
-const root = `/tmp/qtext-session-restore-setting-${process.pid}`
+const normalClose = process.argv.includes('--normal-close')
+const rapid = process.argv.includes('--rapid')
+const root = await mkdtemp(join(tmpdir(), 'qtext-session-restore-setting-'))
 const profile = join(root, 'profile')
 const restoredFile = join(root, 'should-not-restore.md')
 const explicitFile = join(root, 'explicit-open.md')
@@ -20,12 +23,20 @@ const waitFor = async (check, message, attempts = 50) => {
   throw new Error(message)
 }
 
+const launch = async (appArgs = [], cleanProfile = false) => {
+  app = await launchBuiltElectron({ profileDir: profile, port, cleanProfile, appArgs })
+  await enableHiddenFrames(app)
+}
+const stop = async () => {
+  await stopBuiltElectron(app, { removeProfile: false })
+  app = null
+}
+
 try {
-  await mkdir(root, { recursive: true })
   await writeFile(restoredFile, '# SHOULD_NOT_RESTORE_98\n', 'utf8')
   await writeFile(explicitFile, '# EXPLICIT_OPEN_98\n', 'utf8')
 
-  app = await launchBuiltElectron({ profileDir: profile, port, appArgs: [restoredFile] })
+  await launch([restoredFile], true)
   await waitFor(
     () => app.evaluate(`document.body.textContent.includes('SHOULD_NOT_RESTORE_98')`),
     'initial startup file did not become active before opening settings'
@@ -45,43 +56,51 @@ try {
     const toggle = [...document.querySelectorAll('button[role="switch"]')]
       .find((node) => visible(node) && /restore previous documents|恢复上次打开的文档/i.test(node.getAttribute('aria-label') || ''))
     toggle?.click()
-    await sleep(350)
+    if (${rapid}) {
+      await sleep(50)
+      toggle?.click()
+      await sleep(50)
+      toggle?.click()
+    }
+    await sleep(${normalClose ? 0 : 350})
     return {
       found: Boolean(settingsButton && general && toggle),
       value: JSON.parse(localStorage.getItem('qtext.settings.v1') || '{}').restoreSession
     }
   })()`)
   assert.deepEqual(disabled, { found: true, value: false })
-  await stopBuiltElectron(app, { removeProfile: false })
-  app = null
+  if (normalClose) {
+    await app.evaluate('window.api.windowClose(); true').catch((error) => {
+      if (!/connection closed/i.test(error.message)) throw error
+    })
+    await waitFor(() => process.platform === 'darwin'
+      ? app.ws.readyState === WebSocket.CLOSED
+      : app.child.exitCode != null || app.child.signalCode != null, 'normal window close did not finish')
+  } else {
+    // SIGTERM is a graceful app quit on macOS; use an actual forced exit in
+    // the crash case on every platform. Only this test's child is terminated.
+    app.child.kill('SIGKILL')
+    await waitFor(() => app.child.exitCode != null || app.child.signalCode != null, 'forced process exit did not finish')
+  }
+  await stop()
 
-  app = await launchBuiltElectron({
-    profileDir: profile,
-    port,
-    cleanProfile: false
-  })
+  await launch()
   await sleep(700)
   const skipped = await app.evaluate(`(() => ({
     restored: document.body.textContent.includes('SHOULD_NOT_RESTORE_98'),
     setting: JSON.parse(localStorage.getItem('qtext.settings.v1') || '{}').restoreSession
   }))()`)
   assert.deepEqual(skipped, { restored: false, setting: false })
-  await stopBuiltElectron(app, { removeProfile: false })
-  app = null
+  await stop()
 
-  app = await launchBuiltElectron({
-    profileDir: profile,
-    port,
-    cleanProfile: false,
-    appArgs: [explicitFile]
-  })
+  await launch([explicitFile])
   await waitFor(
     () => app.evaluate(`document.body.textContent.includes('EXPLICIT_OPEN_98')`),
     'explicit startup file was blocked when session restore was disabled'
   )
-
-  console.log('PASS session restore setting UI: opt-out skips history while explicit startup files still open')
+  assert.equal(await app.evaluate(`JSON.parse(localStorage.getItem('qtext.settings.v1') || '{}').restoreSession`), false)
+  console.log('PASS session restore setting UI: ' + (normalClose ? 'immediate normal close' : rapid ? 'rapid toggles, force-stop at 350ms' : 'force-stop at 350ms') + ', opt-out persists and explicit files still open')
 } finally {
-  if (app) await stopBuiltElectron(app, { removeProfile: false })
-  await rm(root, { recursive: true, force: true })
+  if (app) await stop()
+  console.log('ARTIFACTS', root)
 }

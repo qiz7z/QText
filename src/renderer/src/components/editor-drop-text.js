@@ -38,7 +38,11 @@ const inlineTextFragment = (schema, text) => {
 export function attachPlainTextDropHandler(view, markUserEdit) {
   const onDrop = (event) => {
     const dataTransfer = event.dataTransfer
-    if (!dataTransfer || hasFilePayload(dataTransfer)) return
+    // A drag originating in this editor already carries the exact model
+    // Slice. Let ProseMirror move/copy it; text/plain is only a fallback for
+    // external payloads. Flattening it here turns images into Markdown text
+    // and loses marks on inline selections (even when there are no files).
+    if (view.dragging || !dataTransfer || hasFilePayload(dataTransfer)) return
 
     const text = dataTransfer.getData('text/plain')
     const html = dataTransfer.getData('text/html')

@@ -53,6 +53,18 @@ const titles = (cdp) => cdp.evaluate(`[...document.querySelectorAll('.tab .tab-t
 const activeTitle = (cdp) => cdp.evaluate(`document.querySelector('.tab.active .tab-title')?.textContent || null`)
 const ready = (cdp) => waitFor(() => cdp.evaluate(`Boolean((${pm})?.pmViewDesc) || Boolean(document.querySelector('.source-editor textarea, textarea.source-editor'))`), 'editor ready', 15000)
 
-const confirmStub = (cdp, answer = true) => cdp.evaluate(`(() => { window.__confirms = []; window.confirm = (m) => { window.__confirms.push(String(m)); return ${answer} }; return true })()`)
+const confirmStub = (cdp, answer = true) => cdp.evaluate(`(() => {
+  window.__confirms = []
+  window.confirm = (m) => { window.__confirms.push(String(m)); return ${answer} }
+  window.__closeObserver?.disconnect()
+  window.__closeObserver = new MutationObserver(() => {
+    const dialog = document.querySelector('.hm-close-prompt[open]')
+    if (!dialog) return
+    const action = window.confirm(dialog.textContent) ? 'discard' : 'cancel'
+    dialog.querySelector('[data-action=' + action + ']').click()
+  })
+  window.__closeObserver.observe(document.body, { childList: true, subtree: true })
+  return true
+})()`)
 
 export { launchWindows, pm, pageTargets, secondaryCount, waitFor, secondaryWith, titles, activeTitle, ready, confirmStub }

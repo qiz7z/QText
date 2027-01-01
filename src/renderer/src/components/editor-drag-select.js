@@ -291,7 +291,18 @@ export function createDragSelect({ view, scrollEl, cleanups }) {
 
   const onMouseDown = (event) => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.defaultPrevented) return
-    if (view.composing || !view.dom.contains(event.target) || event.target.closest?.(CONTROLS)) return
+    if (view.composing || !view.dom.contains(event.target)) return
+    const control = event.target.closest?.(CONTROLS)
+    // A cold document may retain a model NodeSelection (front matter, for
+    // example) with no native range. ProseMirror treats that as a possible drag
+    // of the old selection, then anchors at the FIRST MOVE rather than the
+    // press. Materialize it before its mousedown handler makes that decision.
+    // Do not steal CodeMirror/table/image interactions or touch a real native
+    // selection: dragging selected content must still work.
+    if (!view.state.selection.empty && (!control || control.matches('a')) &&
+        !event.target.closest?.(WRAPPERS) &&
+        !view.dom.ownerDocument.getSelection()?.rangeCount) view.focus()
+    if (control) return
     follow(event)
   }
   view.dom.addEventListener('mousedown', onMouseDown, true)

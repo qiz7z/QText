@@ -15,6 +15,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { confirmStub } from './lib/multi-window.mjs'
 import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
 import { diskDelay, pendingRestore, sameUntitled, withPendingRestore } from '../src/renderer/src/lib/session-snapshot.js'
@@ -133,7 +134,7 @@ try {
   assert.deepEqual(closing.untitled.slice(0, UNTITLED.length), UNTITLED.map((u) => u.content))
   assert.equal(extra.length, typedNew ? 1 : 0, `the new document is saved too: ${JSON.stringify(extra)} ${added.length}`)
   const exited = new Promise((resolve) => app.child.once('exit', resolve))
-  await app.evaluate(`window.confirm = () => true`)
+  await confirmStub(app)
   await main(`require('electron').app.quit()`).catch(() => {})
   await Promise.race([exited, sleep(10000)])
   await sleep(500)

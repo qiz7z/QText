@@ -7,8 +7,8 @@ import { pressKey, typeTextLikeUser } from './lib/human-input.mjs'
 
 const root = `/tmp/qtext-rich-list-source-${process.pid}`
 const file = join(root, 'paragraph-to-list.md')
-const port = Number(process.env.CDP_PORT || 9803)
-const hasFollowingParagraph = process.env.RICH_LIST_MIDDLE === '1'
+const hasFollowingParagraph = process.env.RICH_LIST_MIDDLE === '1' || process.argv.includes('--middle')
+const port = Number(process.env.CDP_PORT || (hasFollowingParagraph ? 9804 : 9803))
 const initial = hasFollowingParagraph
   ? '已有正文\n\n保留尾段\n'
   : '已有正文\n'

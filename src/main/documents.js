@@ -1,3 +1,4 @@
+import { dirname } from 'node:path'
 import { BrowserWindow, dialog } from 'electron'
 import { createPdfExportService } from './pdf-export.js'
 import { createPandocExportService } from './pandoc-export.js'
@@ -50,7 +51,9 @@ export function registerDocumentIpc(ipcMain, { getMainWindow, getUserDataPath, g
       filters: [{ name: 'Markdown', extensions: ['md', 'markdown'] }]
     })
     if (res.canceled || !res.filePath) return null
-    await grantPath?.(res.filePath)
+    // The chosen file need not exist yet. Authorize its existing parent,
+    // selected by this native dialog, without broadening any other IPC path.
+    await grantPath?.(dirname(res.filePath))
     return res.filePath
   })
 

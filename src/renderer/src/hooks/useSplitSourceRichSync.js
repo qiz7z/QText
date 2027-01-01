@@ -35,7 +35,7 @@ export function useSplitSourceRichSync({
   const stateFor = useCallback((id) => {
     let state = statesRef.current.get(id)
     if (!state) {
-      state = { revision: 0, timer: 0, composing: false }
+      state = { revision: 0, timer: 0, composing: false, source: null }
       statesRef.current.set(id, state)
     }
     return state
@@ -56,14 +56,14 @@ export function useSplitSourceRichSync({
     setTabs(apply)
   }, [setTabs, tabsRef])
 
-  const syncSourceToRich = useCallback((id, revision) => {
+  const syncSourceToRich = useCallback((id, revision, { source: pendingSource = null, allowInactive = false } = {}) => {
     const state = statesRef.current.get(id)
-    if (!state || state.revision !== revision || !isEnabledFor(id)) return
+    if (!state || state.revision !== revision || (!allowInactive && !isEnabledFor(id))) return
     state.timer = 0
     if (state.composing) return
 
     const sourceEl = sourceTextareas.current[id]
-    const source = getTextareaSourceValue(sourceEl)
+    const source = pendingSource ?? getTextareaSourceValue(sourceEl)
     // Commit before replacing the rich projection. Save/close can happen while
     // Crepe is parsing, and must still see the newest authored source.
     commitLive(id)
@@ -92,6 +92,7 @@ export function useSplitSourceRichSync({
     if (!isEnabledFor(id)) return
     const state = stateFor(id)
     state.revision += 1
+    state.source = source
     const revision = state.revision
     clearTimer(id)
     commitTabContent(id, source)
@@ -128,6 +129,22 @@ export function useSplitSourceRichSync({
       statesRef.current.delete(id)
     }
   }, [tabs])
+
+  // Exiting or switching tabs may unmount the textarea before the debounce
+  // fires. Settle that exact authored revision into the already-mounted rich
+  // editor before cancelling it, otherwise stale rich content becomes visible
+  // (and can later be saved). Keep the raw source captured by the input owner;
+  // do not read a different tab's textarea or serialize an outdated projection.
+  useEffect(() => {
+    if (!enabled) return
+    const id = activeId
+    return () => {
+      const state = statesRef.current.get(id)
+      if (!state?.timer || typeof state.source !== 'string') return
+      clearTimer(id)
+      syncSourceToRich(id, state.revision, { source: state.source, allowInactive: true })
+    }
+  }, [enabled, activeId, clearTimer, syncSourceToRich])
 
   useEffect(() => {
     if (enabled) return

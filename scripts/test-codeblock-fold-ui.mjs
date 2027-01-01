@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
+import { enableHiddenFrames, launchBuiltElectron, stopBuiltElectron } from './lib/electron-test-app.mjs'
 import { sleep } from './lib/cdp.mjs'
 import { pressKey } from './lib/human-input.mjs'
 
@@ -16,6 +16,7 @@ const long = Array.from({ length: 30 }, (_, i) => `line ${i + 1}`).join('\n')
 const original = `# Fold\n\nintro\n\n\`\`\`js\n${long}\n\`\`\`\n\nmiddle\n\n\`\`\`\nshort a\nshort b\n\`\`\`\n\nend\n`
 await writeFile(file, original)
 const app = await launchBuiltElectron({ profileDir: join(root, 'profile'), port: 29800 + process.pid % 60, appArgs: [file, '--qtext-input-trace'] })
+await enableHiddenFrames(app)
 const editor = "[...document.querySelectorAll('.ProseMirror')].find(e => e.offsetParent)"
 const waitFor = async (fn, label, attempts = 100) => {
   for (let i = 0; i < attempts; i++) { const v = await fn(); if (v) return v; await sleep(100) }

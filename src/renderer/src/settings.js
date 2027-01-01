@@ -168,10 +168,12 @@ export const writeFontStack = (latin, cjk) => {
   const l = clean(latin)
   const c = clean(cjk)
   if (!l && !c) return null
+  // Generic serif would select SimSun before DEFAULT_FONT_WRITE when
+  // the family chosen for Chinese lacks Han glyphs (e.g. Arial).
   const latinStack = !l
     ? DEFAULT_FONT_LATIN
     : l.toLowerCase() === 'times new roman'
-      ? "'Times New Roman', Times, 'Liberation Serif', Georgia, serif"
+      ? "'Times New Roman', Times, 'Liberation Serif', Georgia"
       : "'" + l + "'"
   const cjkStack = !c
     ? null
@@ -430,9 +432,10 @@ export function loadSettings() {
   }
 }
 
-// Written to disk soon after a change (main flushes the storage): Chromium
-// alone may keep it in memory for minutes, and a crash or forced quit lost it.
-let flushTimer = null
+// Ask Chromium to persist each successful preference write immediately. A
+// debounce left the latest settings only in memory if the process was killed
+// before its timer fired. This IPC is asynchronous; document typing does not
+// call saveSettings, and storage / session writes keep their own scheduling.
 export function saveSettings(s) {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(s))
@@ -441,8 +444,7 @@ export function saveSettings(s) {
     return
   }
   if (typeof window === 'undefined' || !window.api?.flushStorage) return
-  clearTimeout(flushTimer)
-  flushTimer = setTimeout(() => { try { window.api.flushStorage() } catch { /* ignore */ } }, 400)
+  try { window.api.flushStorage() } catch { /* best effort; keep the local write */ }
 }
 
 // Apply the page width to the document. The width is a CSS variable read by the
