@@ -6,7 +6,9 @@ QText is a **WYSIWYG Markdown editor for local files**. Drag a folder of notes i
 
 Planning a ride? Click a table cell to change the departure time, then check off a task. Press `Ctrl+/` to see how those edits look in the `.md` file. Press it again to return to the formatted page.
 
-**v1.1.0 · Moon White Glass** — The default Clear Ink desktop theme pairs a silver-gray workspace with a white writing surface. A raised tab marks the active document. The QText wordmark uses STLiti when installed, without changing the document font. No extra fonts are required.
+**Moon White Glass workspace** — The default Clear Ink desktop theme pairs a silver-gray workspace with a white writing surface. A raised tab marks the active document. The QText wordmark uses Georgia with serif fallbacks, independently of the document font setting. No extra fonts are required.
+
+> **Version note:** The current source version is **v1.1.43**, including accumulated fixes for unsaved-close prompts, font settings, find/replace, drag selection and large-document performance. See the [changelog](./CHANGELOG.md). The screenshots and download links below retain the **v1.1.0** release baseline; a source update does not imply that matching installers have been published.
 
 ![QText in Clear Ink: a folder of notes, two open tabs, and a cycling itinerary with a table and checklist](./docs/screenshots/workspace-en.png)
 

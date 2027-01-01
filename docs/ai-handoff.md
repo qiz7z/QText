@@ -1,6 +1,90 @@
 # QText AI 接手手册
 
-> **2026-12-15 当前状态（最新，优先于下文记录）**
+> **v1.1.43 GitHub 代码同步检查点**
+> - 本条随 v1.1.1–v1.1.43 累计修复、回归脚本、CHANGELOG 与教程一起提交；下方“未提交、未推送”是各次本地交付时的历史状态，当前同步状态以 Git 为准。
+> - 提交前重新通过 desktop/mobile build、test:core、guide:check 与 diff 检查。中英文 README 已区分当前源码 v1.1.43 与 v1.1.0 下载/截图基线，并同步书刊衬线字标说明。
+> - 不包含 dist/out/dist-mobile、out-followup/、src/renderer/out-followup/、scripts/.tmp-*，不创建版本标签或 GitHub Release，不替换生产安装。下一独立产品修复仍从 v1.1.44 开始。
+
+> **2027-01-01 v1.1.43 设置可靠性 / CodeMirror焦点性能（未提交、未推送、未发布；优先于下方记录）**
+> - 在41累计工作树上继续，保留其他修改。42修复设置成功写入后400ms延迟请求flush的异常退出窗口；43修复CodeMirror“.cm-content :focus ::selection”导致普通正文聚焦也连带失效整篇子树。每项专项通过立即独立升patch，package/lock当前1.1.43；未动heavy门槛、隐藏Crepe合同或源码校验。完整证据docs/detail-audit-2027-01-01-settings-focus.md。
+> - settings.js成功写入后立即请求原有flushStorage异步IPC，无同步磁盘IO；保留无桥接/异常处理。新增纯测试和UI三模式（350ms强杀、立即正常关闭、快速多次切换后350ms强杀）全部通过。强杀现在显式SIGKILL以免POSIX的SIGTERM误当异常退出；移动端仍使用原localStorage，无新增原生API。不能保证任意断电/IPC尚未送达时绝对耐久。
+> - vite.milkdown-fixes.mjs添加受保护的CodeMirror补丁：drawSelection的原生控件选择规则改局部.hm-cm-native-focus，由同扩展ViewPlugin跟踪contentDOM内原生控件焦点；主contentDOM不打标，保留绘制选区，销毁/重配清理。桌面/移动/开发预打包一致、依赖漂移构建失败，不编辑node_modules。实际41相同专项红测9次owner子树失效，43为0；代码输入、原生控件选择/光标、保存/冷重开通过。
+> - 正常性能交错两轮：79,153字符/240节/本地图片，41输入长任务121/126ms，43为无>50ms记录/76ms；逐字CDP往返最大163/169→83/84ms，input事件p95约10–11ms基本不变。回切与滚动p95未稳定改善；43首轮有1016.7ms背景帧间隔，第二轮未重现，未隐藏该极值。Timeline独立、不与正常样本混算；回切/原生焦点/退格/滚动仍未关闭，不宣称整体零卡顿。
+> - 最终43 desktop/mobile、core、guide、diff全部通过；源码15组UI通过，含source-reprint192、drag-select60、代码Tab/折叠/稳定滚动、受控composition、查找四项、统计全套、分屏、未保存关闭和独立设置窗口。实际43包9组12次调用通过，另单独source-reprint192通过；issue98入口退出0但原生剪贴板Windows SKIP，不能算该子项通过。17:30后90份trace无source-sync-integrity-failure。
+> - 本地包dist/QText Setup 1.1.43.exe（157405305 bytes，未签名）；SHA256 C64BFF16A393516105DB1CECAC657E3A36F1C7D8D09D67D10DC47973D9ACF01A。安装器/EXE/ASAR均43，421个out文件逐字节一致；源码18:14:52→renderer18:18:18→ASAR18:20:34→安装器18:21:39。未覆盖E:/QTEXT、未push/Release/deploy；旧安装器保留，win-unpacked现43，不再可作41基线。
+> - guide/customization/settings.md、guide/editing/code-blocks.md、guide/troubleshooting/performance.md及checklist/coverage/CHANGELOG已更新，无新截图/公开版本冒充发布。真实OS IME、macOS/Linux、移动真机与Windows原生剪贴板仍有验收空白；受控composition和CDP焦点模拟不替代真机。旧out-followup/、src/renderer/out-followup/与scripts/.tmp-*非交付源，勿清理/提交。下一独立bug专项完成后用1.1.44。
+
+> **2027-01-01 v1.1.41 拖选 / 图片拖动与后续复核（未提交、未推送、未发布；优先于下方记录）**
+> - 在39累计工作树上继续，保留其他未提交修改。40修复冷打开/DOM Range缺失时首次拖选漏首字；41修复内部图片拖动被plain-text drop提前转成字面Markdown。两个独立bug均专项通过后立即升patch，package/lock当前1.1.41。详见docs/detail-audit-2027-01-01-cold-selection.md。
+> - 正文拖选通过恢复既有model选区的DOM Range解决；内部拖动保留view.dragging的原生结构Slice，未放宽源码校验、未降低heavy门槛、未卸载隐藏Crepe。旧统计完整套件原5字断言现在通过，不再是未归因项；完整drag-select 60项通过。
+> - desktop/mobile构建、core、guide和diff检查通过。最终41实际包后台/隔离profile/trace的8组9次调用已全部收齐通过：图片移动/复制、首次拖选四场景、外部plain drop、统计idle与完整套件、新建Markdown保真、未保存关闭、workspace chrome。41未单独重跑source-reprint192，40通过不能冒充41结果。15:59以来42份trace未发现source-sync-integrity-failure。
+> - dist/QText Setup 1.1.41.exe已生成（157421265 bytes，未签名），SHA256 A1D9FB706A5DA29ADCE30C9A64C25D4E7536C857050798280B4130558FCB20DD。安装器/EXE/ASAR均41，421个out文件与ASAR逐字节一致。未覆盖E:/QTEXT生产安装，未commit/push/release/deploy；旧安装器保留，dist/win-unpacked现为41。
+> - test:issue-98-ui不能计绿：原生剪贴板在Windows为SKIP；会话设置脚本350ms后stopBuiltElectron(SIGTERM)导致设置恢复true。新增只读诊断对照：41正常关闭350ms保持false，强杀350ms变true，强杀1200ms保持false；39强杀350ms也变true。saveSettings现有400ms落盘请求防抖与该边界吻合，不是已证实的41正常退出新回归。原测试尚未改；异常退出前设置落盘窗口是可优化风险，不宣称所有设置均会丢失。
+> - 长文档回切/输入长任务仍未关闭，40/41无新的性能采样；保留39正常样本回切187/165/179/193ms、输入最长124ms，不能宣称整体无卡顿。真实OS IME、mac/Linux、移动真机与Windows原生剪贴板仍有验证空白。
+> - 本轮收集结果并补充诊断/交接文档，没有新的产品修复或升版。下一独立产品bug专项通过后立即升1.1.42。旧out-followup/、src/renderer/out-followup/与scripts/.tmp-*仍非交付源，勿清理或提交。
+
+> **2027-01-01 v1.1.39 字符统计布局复核（未提交、未推送、未发布；优先于下方记录）**
+> - 在37累计工作树上继续，禁止reset/clean。38先短路无效选区的host.offsetParent测量，39再用已有ProseMirror model selection在浏览器Selection.rangeCount之前排除仅光标/其他输入框。两个独立问题各自专项通过后立即升38/39，package/lock当前1.1.39；没有改Editor.jsx、卸载隐藏Crepe、放松源码校验或降低heavy门槛。
+> - 新入口test:text-stats-idle-layout-ui：每类6次通知，仅光标/无浏览器选择/其他输入框的统计owner host与rangeCount均0；正文外选择仍允许必要DOM检查、host为0。富文本/源码5 / 26、统计弹窗、原始Shift+ArrowRight选1字/2字及折叠、无dirty与磁盘不变均通过。旧统计脚本只补hidden frames、逐字输入及失败选区诊断，未改几何或断言。
+> - 旧test:text-stats-ui整套仍未通过：原37包、38源码、最终39包均在首项鼠标拖选处预期5字而实际为4字，统计也显示4。39包新增失败诊断确认为“们去公园”。不得把预期改4凑绿；还需区分后台CDP选择边界与既有产品问题，不能认定仅工具问题。证据/日志见docs/performance-audit-2027-01-01-stats.md。
+> - 最终39 desktop/mobile、core、guide、diff检查及统计/查找/分屏/源码预览/未保存关闭/源码重印192/新Markdown保真/工作区chrome和polish均通过。正常串行性能夹具79153字符、240节：回切187/165/179/193ms，输入最长124ms，滚动p95 33.4ms，保存精确；与37整体相近，不宣称稳定提速。独立Timeline六阶段统计read2同步样式/布局事件为0，但剩余reveal/原生布局和输入长任务仍未关闭。
+> - 已生成dist/QText Setup 1.1.39.exe（157418553 bytes、未签名），使用本地同版本Electron 45.8.1 electronDist且publish never。安装器/EXE/ASAR版本一致，421个out文件逐字节匹配。实际39包隔离后台/trace跑7组UI、14次脚本调用全部通过；额外旧统计拖选套件失败不计通过。详细SHA256与日志见本轮审计。
+> - 未覆盖E:\QTEXT生产安装，未push/release/deploy；旧安装器保留。dist/win-unpacked现为39，不再作为37基线。公开教程版本/下载/截图基线未冒充发布，真实OS输入法、mac/Linux和移动真机仍未验收，未重跑324673格式组合。旧out-followup/、src/renderer/out-followup/与scripts/.tmp-*仍非交付源，勿提交。
+
+
+> **2027-01-01 v1.1.37 查找 / 分屏 / 源码预览后续（未提交、未推送、未发布；优先于下方记录）**
+> - 在32累计工作树上继续，禁止reset/clean。五个独立修复专项通过后立即分别升33/34/35/36/37，package/lock当前1.1.37：33查找跟随聚焦文档（六种分屏组合）；34输入/撤销自动刷新及替换前核对快照、取消旧帧；35命令面板IME候选键避让；36源码替换通知只读预览；37预览待同步时退出/切标签先收尾该文档最新revision。
+> - 第36/37项是在三项原任务专项完成后的泛化测试中发现；修前trace33064/38216显示只有初始PM事务，没有替换后的同步事务，未报告integrity failure。修的是漏通知/过早取消，不关闭源码校验、不覆盖原始源文掩盖分歧。源码预览仍只读，隐藏Crepe不卸载，textarea仍uncontrolled；Editor.jsx本轮未改。
+> - 新入口test:find-pane-target-ui、test:find-live-edits-ui、test:command-palette-ime-ui、test:find-source-preview-ui（五次调用，含立即退出、CRLF、切标签及逐字输入）。旧模式切换/源码预览测试补Windows隐藏帧，后者改唯一临时目录，不再删除固定/tmp目录；测试工具不另升产品补丁。
+> - 标准out已构建37；desktop/mobile、core、guide、diff检查及16组UI/23次脚本调用全部通过（含source-reprint192/192与源码预览五项）。首次打包下载运行时超时，改用本地同版本45.8.1 electronDist命令行后成功；不改依赖或持久配置。实际37包后台/trace实跑8组UI、15次脚本调用全部通过。详见docs/detail-audit-2027-01-01-followup.md。
+> - 公开教程/下载版本与截图基线未冒充发布；真实OS输入法、mac/Linux实机、移动真机及旧长文回切/输入长任务仍未验收/关闭，本轮没有性能采样或重跑324673格式组合。
+> - 未覆盖E:\QTEXT生产安装，未push/release。dist/QText Setup 1.1.37.exe已生成（157416525 bytes、未签名）；安装器/EXE/ASAR版本一致，421个out文件逐字节匹配。旧安装器保留，dist/win-unpacked现为37，不再作为32基线。旧out-followup/、src/renderer/out-followup/及scripts/.tmp-*仍不是交付源，不得提交。
+
+
+> **2027-01-01 v1.1.32 查找/替换交互细检（未提交、未推送、未发布；优先于下方历史记录）**
+> - 保留1.1.0起累计工作树，禁止reset/clean。四项独立修复专项通过后分别立即升29/30/31/32，package/lock当前1.1.32：29 FindBar原生composition/229避让；30 GlobalSearchPanel同类按键避让；31 外部替换显式进入用户事务/dirty通道；32 保留替换框及按钮焦点。代码改动集中在ime-key-event.js、FindBar、GlobalSearchPanel、useFindReplace、editor-api；Editor.jsx仅5行接线，没有放松源码校验或改变挂载合同。
+> - 原28实际unpacked也复现“刚打开直接替换后doc已变、8秒仍未dirty”，不是32保焦点才引入。原trace可见docChanged替换却没有源码发布。新dispatchUserTransaction在真实修改前markUserEdit，dispatch后设置pending dirty并走既有reconcile；只读/销毁/非docChanged拒绝。保焦点独立在32完成。细节证据见docs/detail-audit-2027-01-01.md。
+> - 新npm入口test:search-interactions-ui共4脚本调用，覆盖txt/md、全局搜索、受控composition/229、连续Enter/Shift+Enter、真实按钮点击/Space、no-op clean、立即关闭提醒/取消、结构化源码精确往返、一次undo、阅读模式、保存关闭和完整重开。输入法只是受控事件测试，不代表真实OS输入法验收。--refocus仅用于隔离31的诊断，不能当32焦点验证。
+> - 标准out为32；desktop/mobile build、test:core、guide:check、diff-check及12组UI套件/15次脚本调用通过（包含source reprint192/192）。未重跑324673格式组合；本轮未重测长文性能，旧审计的回切/输入长任务仍未关闭。mac/Linux实机、移动真机、真实中文IME仍未验收。
+> - 已生成dist/QText Setup 1.1.32.exe，157330215 bytes、未签名；安装器/EXE/ASAR版本一致，421个out文件逐字节一致、修复标记存在。实际32包隔离后台/argv trace通过7项：新查找交互4项、未保存关闭、首次另存为、悬浮样式（仍7个重算列表项）。打包日志TEMP/qtext-final32-package.log；包内烟测TEMP/qtext-package32-*.log。
+> - 已更新查找教程、CHANGELOG及手工清单；大纲教程纠正“开左大纲会隐藏右圆点”的历史矛盾，当前产品明确两者可并存，未改该行为。公开教程版本/下载/截图基线未冒充发布。
+> - 未安装覆盖E:\QTEXT，未push/release；旧安装器保留。dist/win-unpacked现为32，不能作28基线。旧out-followup/、src/renderer/out-followup/与scripts/.tmp-*仍不得提交。未经明确授权不替换生产安装或对外发布。
+
+> **2027-01-01 v1.1.28 长文档热路径优化（未提交、未推送、未发布；优先于下方历史记录）**
+> - 继续保留 v1.1.0 起全部累计工作树修改，禁止 reset / clean。本轮四个独立专项分别完成后立即升25/26/27/28；package/lock 当前1.1.28。25 缓存大纲scrollTop，初次测量移到ResizeObserver；26 块间提示隐藏/根光标class幂等；27 隐藏表格菜单class幂等；28 收窄玻璃主题:has到固定外壳、悬浮导航用:focus-within，保留hover/键盘展开及原CSS specificity。
+> - 红/绿专项：旧24包六次跟随scrollTop读6→0；35次滚轮根class写36→0；30表菜单class写2160→0；六次章节切换隐藏悬浮列表重算项181→7。完整gap操作套件、宽表、大纲末项/缩放/手动滚动及悬浮键盘展开通过。新增npm入口test:scroll-control-idle-writes-ui和test:floating-outline-style-ui。
+> - 同夹具串行、无input trace/timeline的实际24包→28两轮：滚动样式计算2.5382s→1.0523/1.1384s，Layout约0.54→0.53s，滚动帧p95=66.7→50/50ms，>50ms任务9→1/1。磁盘全文精确相同。证据TEMP/qtext-responsiveness-y7mhtv、k4kjRH、NmI8D0；详细边界在docs/performance-audit-2026-12-30.md末尾。仍不能宣称60fps或全部不卡，回切约150–325ms、输入阶段169–217ms任务未关闭。
+> - 当前标准out为28；desktop/mobile build、test:core、guide:check、diff-check及17组当前源码UI回归通过（含源码重印192/192）。另有第26项完成时的完整gap套件通过；本轮未重跑324673项格式组合。已生成dist/QText Setup 1.1.28.exe（157327268 bytes，未签名），安装器/EXE/ASAR版本一致，421个out文件与ASAR逐字节相同；实际unpacked包以隔离profile/后台/argv trace通过7组专项：floating style、大纲跟随、gap idle、table idle、视口插入、未保存关闭和首次另存为。没有安装覆盖或发布。dist/win-unpacked现为28，不能再作为24基线。
+> - 保留原安装与旧安装器，未替换E:\QTEXT。未经明确授权不覆盖生产安装、push或release。out-followup/、src/renderer/out-followup/及scripts/.tmp-*仍是旧临时文件，不是交付源，不得提交。当前测试使用标准out。
+
+
+> **2026-12-31 v1.1.24 后续深检（未提交、未推送、未发布；优先于下方历史记录）**
+> - 继续保留从 v1.1.0 起累计工作树修改，禁止 reset / clean。20 修复 attention 转义合同失配；21 同一表格节点选区更新不重建；22 大纲 active-only 跟随不读 rect；23 缺省 title 的行内图片不再被 parser 静默丢弃；24 长表表头出屏后的插入控件约束到编辑视口。每个独立修复专项通过后分别消耗 patch，当前 package/lock 为1.1.24。
+> - 最新标准 `out/` 已包含以上修复。desktop/mobile build、test:core、guide:check、diff-check、20 组 UI/编辑回归通过；源码重印192/192、默认格式组合324673项全部通过。完整宽表现在通过，不再停在旧浮动菜单错误。
+> - 图片专项覆盖正文/列表/表格、缺省/空/显式 title 与 alt、逐字输入、精确保存和冷重开；插入控件覆盖1280×820与680×520、横移950、真实 hit-test、精确目标边界、保存及冷重开。大纲六处高亮测量12→0，保留末项居中/缩放/手动滚动。
+> - 旧列宽 transaction 脚本已迁移为兼容入口，新合同验证真实完整 live doc、源码/磁盘/dirty、BOM/CRLF、立即切源码及冷重开，不再依赖退役 journal。Windows 列表测试的 POSIX env 命令改CLI参数；首次另存为测试等待新 scratch 挂载且验证输入后才保存。这些是测法修正，不算产品修复。
+> - 单独串行性能复测在 TEMP/qtext-responsiveness-Kt9xqr：回切217/173/186/203ms，滚动帧p95=50.1ms，输入/退格仍有171/71ms长任务；保存全文字节正确。不能宣称整体不卡或已稳定60fps；详情见审计报告末尾。
+> - 已生成本地 `dist/QText Setup 1.1.24.exe`（157330642 bytes，未签名）；EXE/ASAR版本一致，421个构建文件逐字节一致，五项修复标记存在。实际包以隔离profile/后台/trace通过7组UI回归（attention、图片、视口插入、完整宽表、大纲跟随、关闭提醒、首次另存为）。未覆盖生产安装。旧 `out-followup/` 和 `src/renderer/out-followup/` 是先前临时构建，不是交付源，禁止提交。所有当前回归使用标准 `out/`。未经明确授权不得替换生产安装、push或release。
+
+> **2026-12-30 v1.1.19 本地深度检查（未提交、未推送、未发布；优先于下方历史记录）**
+> - 保留工作树累计 v1.1.1–19 修改，禁止 reset / clean。本轮性能修复分别立即消耗 patch：15 重印中未改标题精确快比较；16 最终 validator 的 heading-id 快比较；17 大纲可见层级线性缓存；18 表格 mutation 只检查变化子树而非共享根的整篇后代；19 无位移长按/拖回原点不写手动列宽，并撤销临时 colgroup。
+> - 600 个未改标题在重印和 validator 的投影各从 1200 次变为 0；大纲 500 组随机差分、2 万标题线性读取通过。实际文字、层级、marks、链接及图片仍走原有校验，未降低 heavy 门槛或改 Crepe 保活语义。
+> - 完整最新证据和未关闭项见 [2026-12-30 深度检查](performance-audit-2026-12-30.md)。当前源码 desktop build、mobile build、test:core、guide:check、19 组业务 UI 和真实 NSIS 清理保护通过。
+> - 串行同夹具基线 v1.1.14 / 当前 v1.1.19 两轮：输入阶段最长任务 295ms → 156/131ms；磁盘逐字节一致。受控复测未证明标签回切/整体滚动显著提速：回切多数仍约 170–230ms，滚动帧 p95 约 50ms。空闲采样无长任务，关闭 5 个标签后 GC 的 Crepe 数量 3 → 3；不要夸大为无任何泄漏/不卡顿。
+> - 源码重印仍 190/192，明确是原有 bold 后 HTML / 标点两项；宽表浮动列菜单在旧包和当前均无法激活，实际横向位置未变，综合 table-ui 在这里停止；旧 transaction-owned 列宽测试依赖已删除 journal，同样新旧失败。均未删断言、未算作通过。
+> - 修正两个后台 UI 测试的测法：代码行坐标不再误用块内 offsetTop，点击前验证 hit-test；代码块与宽表脚本启用 Windows hidden frames。长代码块原包/当前均测 4 处位置、最大偏移 1px，不为测法修正额外升版本。
+> - 已生成本地 dist/QText Setup 1.1.19.exe（157410500 bytes，未签名）；EXE / ASAR 版本一致，421 个 out/ 文件与 ASAR 逐字节一致，两项新修复标记均在包内。打包后 dist/win-unpacked 已更新为19，不能继续当14基线。新包在隔离 profile / trace / 默认后台模式通过 6 项 UI：表格 mutation、无位移列宽、关闭提醒、首次另存为、全部保存退出、大纲导航。
+> - 未替换 E:\QTEXT 生产安装，未请求用户测试旧安装。后续不得将本地打包等同于安装、发布或跨平台实机验收。
+
+> **v1.1.14 历史本地收口（未提交、未推送、未发布；优先于下方历史记录）**
+> - 工作树累积 v1.1.1–v1.1.14 的既有修改，禁止 reset / clean。当前本地新增范围包括标题折叠按钮左移、关闭前保存确认、大纲折叠内容跳转、多窗口全部保存并退出、首次另存为路径授权，以及桌面 chrome / 关闭弹窗统一。
+> - 本轮定位的“跳转后折叠按钮悬停失败”是测试竞态：目标刚入屏并不表示跳转结束，测试的程序化 scrollIntoView 被仍在执行的跳转拉回，读取到负 y 坐标。等待跳转释放临时 overflow-anchor / scroll-behavior 后，完整 heading-fold UI 回归通过；没有为此更改生产交互或额外升版本。
+> - test-outline-navigation-ui 现额外发送原生 CDP wheel / pointer 点击，验证动画中用户输入立即接管、临时样式还原且无延迟拉回；退出协调器单测纳入 test:core。
+> - 桌面 build、mobile build、test:core（包含 quit-coordinator）、guide:check 通过；导航、完整折叠、左侧按钮、折叠内容复制/拖动、空标题、块操作栏、多窗口、文件打开模式、保存关闭、视觉 chrome 等专项通过。Windows 的 renderer-crash / SIGTERM 专项明确跳过，不能当成已验证。
+> - 已生成 dist/QText Setup 1.1.14.exe；EXE / ASAR 版本核对一致，421 个构建文件与 out/ 逐字节一致。新包以隔离 profile / trace / 后台模式通过 7 项 UI 回归：全部保存退出、首次另存为、关闭提醒、完整标题折叠、大纲导航、视觉一致性及退出日志。仅本地生成，未覆盖生产安装，未提交、推送或发布。
+
+
+> **2026-12-15 历史状态（由上方 v1.1.14 记录覆盖）**
 > - 标题快捷键现支持切换：在当前 H1/H2 上再次按相同快捷键会转为普通段落；其他标题级别仍可切换，Ctrl/Cmd+0 保持转正文。版本升至 v1.0.16，真实 Electron 快捷键回归通过。
 > - 本轮针对诊断中“从 Slack 粘贴编号列表，保存时报 `rich-edit-not-mapped`”的问题，修正 Milkdown 7.21 列表节点 `spread` 属性的类型校验，使解析器输出的字符串布尔值可正常进入 ProseMirror 文档。
 > - 已新增 `npm run test:paste-list-markdown-save-ui` 精确回归：匹配 14 字原文、213 字粘贴内容、含粗体 HTML 编号列表与空代码块；验证保存后源码与编辑器等价且磁盘内容一致。该用例在隔离 profile 中运行并恢复原剪贴板 MIME 内容。
